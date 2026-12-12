@@ -25,3 +25,27 @@ import Testing
     #expect(SystemScreenshotKeys.anyEnabled(in: [:]))
   }
 }
+
+@Suite struct SystemKeysSwitch {
+  @Test func turningOffFreesEveryKeyAndLeavesOthersAlone() {
+    let other: [String: Any] = ["enabled": NSNumber(value: 1)]
+    let next = SystemScreenshotKeys.setting(["64": other], enabled: false)
+    #expect(!SystemScreenshotKeys.anyEnabled(in: next))
+    #expect((next["64"] as? [String: Any])?["enabled"] as? NSNumber == 1)
+  }
+
+  @Test func aMissingEntryGetsTheMacOSDefaultKeys() {
+    let next = SystemScreenshotKeys.setting(nil, enabled: false)
+    let value = (next["30"] as? [String: Any])?["value"] as? [String: Any]
+    #expect(value?["parameters"] as? [Int] == [52, 21, 1_179_648])
+  }
+
+  @Test func turningBackOnKeepsTheUsersOwnKeys() {
+    let own: [String: Any] = ["enabled": NSNumber(value: 0), "value": ["parameters": [65535, 18, 1_179_648], "type": "standard"]]
+    let next = SystemScreenshotKeys.setting(["30": own], enabled: true)
+    let entry = next["30"] as? [String: Any]
+    #expect(entry?["enabled"] as? NSNumber == 1)
+    #expect((entry?["value"] as? [String: Any])?["parameters"] as? [Int] == [65535, 18, 1_179_648])
+    #expect(SystemScreenshotKeys.anyEnabled(in: next))
+  }
+}

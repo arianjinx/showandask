@@ -67,7 +67,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     let entry = NSMenuItem(title: MenuModel.keysWarning, action: nil, keyEquivalent: "")
     entry.subtitle = MenuModel.keysWarningDetail
     entry.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Warning")
-    wire(entry, to: .openKeyboardShortcuts)
+    wire(entry, to: .turnOffSystemKeys)
     return entry
   }
 

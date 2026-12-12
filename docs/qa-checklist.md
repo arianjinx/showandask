@@ -38,3 +38,4 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Design match, onboarding: the app icon shows from the installed bundle, the default button is accent colored in a key window, and the callout shows only while the system keys are on. ONB-1, ONB-2
 - [ ] Design match, menu: Ready is green and sits at the right edge, and "⇧⌘4  Space" shares the line of Capture window or element on a real menu bar, with every row the same height. MENU-2
 - [ ] Design match, settings: Record and Cancel work, the recording capsule reads Press new shortcut…, and the read-only window row follows the area key after a re-record. SET-2
+- [ ] Keys take over in one click (ONB-2, SET-2): with the macOS screenshot shortcuts on, choose Use my screenshot keys. Keyboard Shortcuts › Screenshots shows all five boxes unticked, and ⇧⌘4 opens Snapnote with no restart. Turning the switch off in Settings ticks them again and ⇧⌘4 opens the macOS tool.

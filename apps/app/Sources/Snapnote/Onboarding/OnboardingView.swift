@@ -98,7 +98,7 @@ struct OnboardingView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       if status.systemKeysOn {
-        Text("Next, System Settings opens at Keyboard Shortcuts › Screenshots. Untick the boxes for \(key(.captureFullScreen)), \(key(.captureArea)) and \(key(.openTray)), plus their ⌃ copies. Snapnote takes over right away.")
+        Text("Snapnote turns off the macOS screenshot shortcuts for you. To get them back, turn off Use macOS screenshot keys in Settings.")
           .foregroundStyle(.blue)
           .fixedSize(horizontal: false, vertical: true)
           .padding(12)
@@ -191,7 +191,9 @@ struct OnboardingView: View {
 
   private func choose(_ event: OnboardingEvent) {
     store.settings = OnboardingFlow.settings(after: event, store.settings)
-    if event == .useScreenshotKeys, status.systemKeysOn { SystemScreenshotKeys.openSettings() }
+    if event == .useScreenshotKeys, status.systemKeysOn, !SystemScreenshotKeys.setEnabled(false) {
+      SystemScreenshotKeys.openSettings()
+    }
     send(event)
   }
 

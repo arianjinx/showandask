@@ -114,12 +114,12 @@ struct ShortcutsPane: View {
         }
         if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
           notice(
-            "macOS still uses \(KeySet.screenshotKeys), so Snapnote uses \(KeySet.display(.captureArea, in: .fallback)) for now. To finish, untick the Screenshots boxes in Keyboard Shortcuts.",
-            symbol: "exclamationmark.triangle.fill", tint: .orange)
+            "macOS still uses \(KeySet.screenshotKeys), so Snapnote uses \(KeySet.display(.captureArea, in: .fallback)) for now.",
+            symbol: "exclamationmark.triangle.fill", tint: .orange, action: "Turn Off macOS Keys", systemKeys: false)
         } else if !store.settings.useSystemKeys && !status.systemKeysOn {
           notice(
-            "Snapnote no longer uses \(KeySet.screenshotKeys). You can turn the macOS screenshot keys back on in Keyboard Shortcuts.",
-            symbol: "info.circle", tint: .secondary)
+            "Snapnote no longer uses \(KeySet.screenshotKeys), and the macOS screenshot keys are still off.",
+            symbol: "info.circle", tint: .secondary, action: "Turn On macOS Keys", systemKeys: true)
         }
       } footer: {
         Text(
@@ -159,15 +159,24 @@ struct ShortcutsPane: View {
   private var useSystemKeys: Binding<Bool> {
     Binding(
       get: { store.settings.useSystemKeys },
-      set: { store.settings = KeySet.choosing(systemKeys: $0, in: store.settings) })
+      set: {
+        store.settings = KeySet.choosing(systemKeys: $0, in: store.settings)
+        switchSystemKeys(on: !$0)
+      })
   }
 
-  private func notice(_ text: String, symbol: String, tint: some ShapeStyle) -> some View {
+  private func notice(_ text: String, symbol: String, tint: some ShapeStyle, action: String, systemKeys: Bool) -> some View {
     HStack(alignment: .firstTextBaseline) {
       Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
       Spacer()
-      Button("Open Keyboard Shortcuts…") { SystemScreenshotKeys.openSettings() }
+      Button(action) { switchSystemKeys(on: systemKeys) }
     }
+  }
+
+  /// Flips the macOS screenshot shortcuts, and opens Keyboard Shortcuts if macOS did not take the change.
+  private func switchSystemKeys(on: Bool) {
+    if !SystemScreenshotKeys.setEnabled(on) { SystemScreenshotKeys.openSettings() }
+    status.refresh()
   }
 
   private func record(_ combo: KeyCombo, for action: ShortcutAction) -> String? {

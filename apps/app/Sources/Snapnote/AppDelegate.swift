@@ -75,7 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     case .capture(let mode): OverlayCoordinator.shared.begin(mode)
     case .settings: openSettings()
     case .fix(let permission): permission.openSettings()
-    case .openKeyboardShortcuts: SystemScreenshotKeys.openSettings()
+    case .turnOffSystemKeys:
+      if !SystemScreenshotKeys.setEnabled(false) { SystemScreenshotKeys.openSettings() }
+      SystemStatus.shared.refresh()
     case .repeatLastArea, .openTray, .copyTray: break
     }
   }

@@ -6,7 +6,7 @@ enum MenuCommand: Hashable {
   case capture(CaptureMode)
   case repeatLastArea, openTray, copyTray, settings
   case fix(Permission)
-  case openKeyboardShortcuts
+  case turnOffSystemKeys
 }
 
 /// The shortcut text a row shows. Global keys come from the active set, so a recorded key shows at once.
@@ -60,7 +60,7 @@ enum MenuStatus: Hashable {
 struct MenuModel: Hashable {
   static let appName = "Snapnote"
   static let keysWarning = "macOS screenshot keys are still on"
-  static let keysWarningDetail = "Untick them in Keyboard Shortcuts to use \(KeySet.display(.captureArea, in: .takeover))"
+  static let keysWarningDetail = "Click to turn them off and use \(KeySet.display(.captureArea, in: .takeover))"
 
   var status: MenuStatus
   /// Takeover is chosen but macOS still owns the screenshot keys. Section 11.

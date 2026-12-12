@@ -120,20 +120,57 @@ private func carbonHotkeyPressed(
 public enum SystemScreenshotKeys {
   static let domain = "com.apple.symbolichotkeys"
   static let key = "AppleSymbolicHotKeys"
-  static let screenshotShortcutIDs = ["28", "29", "30", "31", "184"]
+  /// Each screenshot shortcut's id and its macOS default: character, virtual key code, modifier mask.
+  /// ⇧⌘3 save, ⌃⇧⌘3 copy, ⇧⌘4 save, ⌃⇧⌘4 copy, ⇧⌘5 options.
+  static let defaults: [String: [Int]] = [
+    "28": [51, 20, 1_179_648], "29": [51, 20, 1_441_792],
+    "30": [52, 21, 1_179_648], "31": [52, 21, 1_441_792],
+    "184": [53, 23, 1_179_648],
+  ]
+  static let activateSettings = "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings"
 
   /// Reads the live system state, re-syncing first so polling sees a change made in System Settings.
   public static func anyEnabled() -> Bool {
-    CFPreferencesAppSynchronize(domain as CFString)
-    let hotKeys = CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? [String: Any]
-    return anyEnabled(in: hotKeys)
+    anyEnabled(in: current())
   }
 
   static func anyEnabled(in hotKeys: [String: Any]?) -> Bool {
-    screenshotShortcutIDs.contains { id in
+    defaults.keys.contains { id in
       guard let entry = hotKeys?[id] as? [String: Any], let enabled = entry["enabled"] else { return true }
       return (enabled as? NSNumber)?.boolValue ?? true
     }
+  }
+
+  /// `hotKeys` with every screenshot shortcut switched to `enabled`. A missing entry gets the macOS default
+  /// keys, and a user's own keys for that shortcut are kept. Other shortcuts are untouched.
+  static func setting(_ hotKeys: [String: Any]?, enabled: Bool) -> [String: Any] {
+    var next = hotKeys ?? [:]
+    for (id, parameters) in defaults {
+      var entry = next[id] as? [String: Any] ?? [:]
+      entry["enabled"] = NSNumber(value: enabled)
+      if entry["value"] == nil { entry["value"] = ["parameters": parameters, "type": "standard"] }
+      next[id] = entry
+    }
+    return next
+  }
+
+  /// Turns the macOS screenshot shortcuts off or back on and makes the change live at once, the same as the
+  /// boxes in Keyboard Shortcuts › Screenshots. Returns whether they now match. ONB-2, SET-2.
+  @discardableResult
+  public static func setEnabled(_ enabled: Bool) -> Bool {
+    CFPreferencesSetAppValue(key as CFString, setting(current(), enabled: enabled) as CFDictionary, domain as CFString)
+    CFPreferencesAppSynchronize(domain as CFString)
+    let apply = Process()
+    apply.executableURL = URL(fileURLWithPath: activateSettings)
+    apply.arguments = ["-u"]
+    try? apply.run()
+    apply.waitUntilExit()
+    return anyEnabled() == enabled
+  }
+
+  private static func current() -> [String: Any]? {
+    CFPreferencesAppSynchronize(domain as CFString)
+    return CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? [String: Any]
   }
 
   /// Opens System Settings at Keyboard. macOS 13 and later have no link to the Keyboard Shortcuts
