@@ -30,15 +30,22 @@ public enum Permission: String, CaseIterable, Sendable {
     if let url = settingsURL { NSWorkspace.shared.open(url) }
   }
 
-  var settingsURL: URL? {
-    URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(settingsAnchor)")
+  /// Where each permission lives in System Settings. The one table to change when a macOS update
+  /// moves a list (27.3 may split Accessibility).
+  struct Pane: Sendable {
+    let anchor: String
+    let name: String
   }
 
-  var settingsAnchor: String {
+  var pane: Pane {
     switch self {
-    case .screenRecording: "Privacy_ScreenCapture"
-    case .accessibility: "Privacy_Accessibility"
+    case .screenRecording: Pane(anchor: "Privacy_ScreenCapture", name: "Screen & System Audio Recording")
+    case .accessibility: Pane(anchor: "Privacy_Accessibility", name: "Accessibility")
     }
+  }
+
+  var settingsURL: URL? {
+    URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(pane.anchor)")
   }
 
   static let accessibilityPromptOption = "AXTrustedCheckOptionPrompt"
