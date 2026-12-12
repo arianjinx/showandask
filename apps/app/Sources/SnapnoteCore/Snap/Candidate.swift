@@ -50,6 +50,7 @@ public struct CandidateIndex: Sendable {
 
   /// Adds candidates that arrived later, such as Accessibility or Vision results. Ids must be new.
   public mutating func merge(_ more: [Candidate]) {
+    assert(Set(more.map(\.id)).count == more.count && more.allSatisfy { byID[$0.id] == nil }, "candidate ids must be new")
     candidates += more
     for candidate in more { byID[candidate.id] = candidate }
     hoverable = candidates.filter(Self.isHoverable).sorted(by: Self.hoversFirst)
