@@ -57,6 +57,6 @@ extension ShortcutAction {
     }
   }
 
-  /// Tray and Repeat last area come in a later release; their keys are kept but do nothing yet.
+  /// Not built yet: the key is kept but registers nothing.
   var isLater: Bool { self == .openTray || self == .repeatLastArea }
 }

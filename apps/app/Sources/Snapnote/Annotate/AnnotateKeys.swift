@@ -44,7 +44,7 @@ struct KeyPress: Hashable, Sendable {
 }
 
 extension KeyPress {
-  /// A recorded global shortcut. SET-2.
+  /// The `KeyCombo` a recorder saves for this key press. SET-2.
   static func combo(keyCode: UInt16, flags: NSEvent.ModifierFlags) -> KeyCombo {
     KeyCombo(keyCode: UInt32(keyCode), modifiers: KeyModifiers(flags))
   }
