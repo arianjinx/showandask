@@ -60,6 +60,18 @@ import Testing
     pasteboard.releaseGlobally()
   }
 
+  @Test func dragOutWritesTheRenderAndLeavesTheClipboardAlone() throws {
+    pasteboard.clearContents()
+    let before = pasteboard.changeCount
+    let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80))
+    let exported = try #require(ShotOutput(directory: directory).export(shot, from: frozen, settings: AppSettings()))
+    let file = try #require(PixelImage(png: try Data(contentsOf: exported.fileURL)))
+    #expect(file.width == 200 && file.height == 160)
+    #expect(exported.fileURL.lastPathComponent.hasPrefix("Snapnote "))
+    #expect(pasteboard.changeCount == before)
+    pasteboard.releaseGlobally()
+  }
+
   @Test func flushLeavesEveryTypeReadable() throws {
     let output = ShotOutput(directory: directory)
     let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80), prompt: "Hi")

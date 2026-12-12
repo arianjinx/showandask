@@ -2,13 +2,19 @@ import AppKit
 import Foundation
 
 /// Drags a rendered shot out of the app as a PNG file URL plus its image data, so Finder, browsers,
-/// Slack and editors all take it. Used by the thumbnail and the Drag out button. Section 10, OUT-3.
+/// Slack and editors all take it. Used by the Drag out button. Section 10, OUT-3.
 public enum ShotDrag {
   @MainActor private static var active: DragSource?
 
-  /// Starts a drag session from `view` for the mouse-down or mouse-dragged `event`.
-  @MainActor public static func begin(from view: NSView, event: NSEvent, fileURL: URL, image: NSImage) {
-    let source = DragSource(fileURL: fileURL) { active = nil }
+  /// Starts a drag session from `view` for the mouse-down or mouse-dragged `event`, and calls
+  /// `onEnd` when the drop lands or the drag is abandoned.
+  @MainActor public static func begin(
+    from view: NSView, event: NSEvent, fileURL: URL, image: NSImage, onEnd: @escaping @MainActor () -> Void = {}
+  ) {
+    let source = DragSource(fileURL: fileURL) {
+      active = nil
+      onEnd()
+    }
     active = source
     let item = NSDraggingItem(pasteboardWriter: source.pasteboardItem())
     let start = view.convert(event.locationInWindow, from: nil)

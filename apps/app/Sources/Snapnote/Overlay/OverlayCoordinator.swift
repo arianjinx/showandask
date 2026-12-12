@@ -40,6 +40,7 @@ final class OverlayCoordinator {
 
   /// Creates and hides the panels. Call once at launch.
   func prepare() {
+    ScreenCapture.warmUp()
     buildPanels()
     refreshWindows()
     observers = [
@@ -203,7 +204,27 @@ final class OverlayCoordinator {
     let view = AnnotateView(frozen: display, shot: shot)
     view.onCopy = { [weak self] shot in self?.apply(.copy(shot)) }
     view.onCancel = { [weak self] in self?.apply(.cancel) }
+    view.onDragOut = { [weak self, weak view] event in
+      guard let self, let view else { return }
+      self.dragOut(view.shot, from: view, event: event)
+    }
     panel.swap(to: view)
+  }
+
+  /// Drags the current render out as a file. The overlay turns see-through and click-through so the
+  /// drop reaches the app below, and closes once the drop ends. PRM-1.
+  private func dragOut(_ shot: Shot, from view: AnnotateView, event: NSEvent) {
+    guard let display = frozen[shot.displayID],
+      let exported = ShotOutput.shared.export(shot, from: display, settings: SettingsStore.shared.settings)
+    else { return }
+    for panel in panels.values {
+      panel.alphaValue = 0
+      panel.ignoresMouseEvents = true
+    }
+    let image = NSImage(cgImage: exported.image, size: NSSize(width: shot.selection.width, height: shot.selection.height))
+    ShotDrag.begin(from: view, event: event, fileURL: exported.fileURL, image: image) { [weak self] in
+      self?.apply(.cancel)
+    }
   }
 
   private func copy(_ shot: Shot) {
@@ -219,7 +240,11 @@ final class OverlayCoordinator {
     prefetches.forEach { $0.cancel() }
     prefetches = []
     lookedUpWindows = []
-    panels.values.forEach { $0.dismiss() }
+    for panel in panels.values {
+      panel.dismiss()
+      panel.alphaValue = 1
+      panel.ignoresMouseEvents = false
+    }
     captureViews.values.forEach { $0.prepare(frozen: nil, scale: 1, elementsAvailable: true) }
     if machine.isOpen { machine.send(.cancel) }
     frozen = [:]

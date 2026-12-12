@@ -55,6 +55,21 @@ public final class ShotOutput {
     return ExportedShot(shot: shot, fileURL: fileURL)
   }
 
+  /// Renders `shot` and writes it to a temp PNG now, leaving the clipboard alone. For Drag out. PRM-1.
+  public func export(_ shot: Shot, from frozen: FrozenDisplay, settings: AppSettings) -> (fileURL: URL, image: CGImage)? {
+    guard let image = ShotRenderer.render(shot, from: frozen, options: RenderOptions(settings)),
+      let data = ShotRenderer.png(image)
+    else { return nil }
+    let fileURL = temporaryFileURL()
+    do {
+      try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try data.write(to: fileURL, options: .atomic)
+    } catch {
+      return nil
+    }
+    return (fileURL, image)
+  }
+
   /// Writes any pending lazy PNG now. Call from applicationWillTerminate.
   public func flush() {
     guard let (export, pasteboard, changeCount) = pending else { return }
