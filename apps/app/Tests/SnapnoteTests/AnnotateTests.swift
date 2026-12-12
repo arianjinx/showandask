@@ -82,6 +82,15 @@ import Testing
     #expect(AnnotationGeometry.hit(Point(x: 50, y: 20), in: [arrow], textSize: size) == nil)
   }
 
+  @Test func theTopmostAnnotationWinsAHit() {
+    let rect = Rect(x: 0, y: 0, width: 50, height: 50)
+    let below = Annotation(id: 1, shape: .highlight(rect), color: .red)
+    let above = Annotation(id: 2, shape: .redact(rect), color: .red)
+    let size: (String) -> Size = { _ in Size(width: 10, height: 10) }
+    #expect(AnnotationGeometry.hit(Point(x: 10, y: 10), in: [below, above], textSize: size) == 2)
+    #expect(AnnotationGeometry.hit(Point(x: 300, y: 300), in: [below, above], textSize: size) == nil)
+  }
+
   @Test func draggingACornerKeepsTheOppositeCorner() {
     let box = AnnotationShape.box(Rect(x: 10, y: 10, width: 20, height: 20))
     let resized = AnnotationGeometry.resized(box, dragging: .corner(horizontal: .right, vertical: .bottom), to: Point(x: 50, y: 40))

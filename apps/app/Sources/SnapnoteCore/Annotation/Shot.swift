@@ -61,23 +61,6 @@ extension AnnotationShape {
     }
   }
 
-  /// Whether `point` hits the mark, allowing `tolerance` points of slack. A box hits on its outline;
-  /// filled marks hit anywhere inside.
-  public func contains(_ point: Point, tolerance: Double) -> Bool {
-    switch self {
-    case .arrow(let from, let to):
-      return point.distance(toSegmentFrom: from, to: to) <= tolerance
-    case .box(let rect):
-      let outer = rect.outset(by: tolerance)
-      let inner = rect.outset(by: -tolerance)
-      return outer.containsClosed(point) && (inner.isEmpty || !inner.contains(point))
-    case .marker(let center, _):
-      return point.distance(to: center) <= MarkMetrics.markerRadius + tolerance
-    case .highlight, .redact, .text:
-      return bounds.outset(by: tolerance).containsClosed(point)
-    }
-  }
-
   /// The same mark shifted by `dx`, `dy`.
   public func moved(dx: Double, dy: Double) -> AnnotationShape {
     let shift = { (p: Point) in Point(x: p.x + dx, y: p.y + dy) }
@@ -114,25 +97,7 @@ extension AnnotationShape {
   }
 }
 
-extension Point {
-  func distance(to other: Point) -> Double {
-    ((x - other.x) * (x - other.x) + (y - other.y) * (y - other.y)).squareRoot()
-  }
-
-  func distance(toSegmentFrom a: Point, to b: Point) -> Double {
-    let dx = b.x - a.x, dy = b.y - a.y
-    let lengthSquared = dx * dx + dy * dy
-    guard lengthSquared > 0 else { return distance(to: a) }
-    let t = min(1, max(0, ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared))
-    return distance(to: Point(x: a.x + t * dx, y: a.y + t * dy))
-  }
-}
-
 extension Rect {
-  func containsClosed(_ point: Point) -> Bool {
-    point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY
-  }
-
   func map(_ point: Point, into target: Rect) -> Point {
     let u = width > 0 ? (point.x - minX) / width : 0
     let v = height > 0 ? (point.y - minY) / height : 0
@@ -153,10 +118,6 @@ public struct Annotation: Hashable, Sendable, Codable, Identifiable {
   }
 
   public var bounds: Rect { shape.bounds }
-
-  public func contains(_ point: Point, tolerance: Double) -> Bool {
-    shape.contains(point, tolerance: tolerance)
-  }
 
   /// The marker number, when this annotation is a marker.
   public var markerNumber: Int? {

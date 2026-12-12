@@ -38,38 +38,9 @@ import Testing
     #expect(recropped.annotations == shot.annotations)
   }
 
-  @Test func hitTestingFollowsEachShape() {
-    let arrow = AnnotationShape.arrow(from: Point(x: 0, y: 0), to: Point(x: 100, y: 0))
-    #expect(arrow.contains(Point(x: 50, y: 3), tolerance: 4))
-    #expect(!arrow.contains(Point(x: 50, y: 10), tolerance: 4))
-    #expect(!arrow.contains(Point(x: 110, y: 0), tolerance: 4))
-
-    let box = AnnotationShape.box(Rect(x: 0, y: 0, width: 100, height: 100))
-    #expect(box.contains(Point(x: 2, y: 50), tolerance: 4))
-    #expect(!box.contains(Point(x: 50, y: 50), tolerance: 4))
-
-    let highlight = AnnotationShape.highlight(Rect(x: 0, y: 0, width: 100, height: 100))
-    #expect(highlight.contains(Point(x: 50, y: 50), tolerance: 0))
-
-    let marker = AnnotationShape.marker(center: Point(x: 50, y: 50), number: 1)
-    #expect(marker.contains(Point(x: 60, y: 50), tolerance: 0))
-    #expect(!marker.contains(Point(x: 80, y: 50), tolerance: 4))
-
-    let text = AnnotationShape.text(origin: Point(x: 10, y: 10), string: "hello")
-    #expect(text.contains(Point(x: 12, y: 15), tolerance: 0))
-  }
-
   @Test func resizingAnArrowMapsItsEnds() {
     let arrow = AnnotationShape.arrow(from: Point(x: 0, y: 0), to: Point(x: 100, y: 50))
     #expect(arrow.resized(to: Rect(x: 10, y: 10, width: 200, height: 100))
       == .arrow(from: Point(x: 10, y: 10), to: Point(x: 210, y: 110)))
-  }
-
-  @Test func theTopmostAnnotationWinsAHit() {
-    let rect = Rect(x: 0, y: 0, width: 50, height: 50)
-    let (one, _) = base.adding(.highlight(rect), color: .red)
-    let (two, top) = one.adding(.redact(rect), color: .red)
-    #expect(two.annotation(at: Point(x: 10, y: 10), tolerance: 2)?.id == top)
-    #expect(two.annotation(at: Point(x: 300, y: 300), tolerance: 2) == nil)
   }
 }

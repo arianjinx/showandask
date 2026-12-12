@@ -74,11 +74,6 @@ extension Shot {
     return shot
   }
 
-  /// The topmost annotation under `point`, if any.
-  public func annotation(at point: Point, tolerance: Double) -> Annotation? {
-    annotations.last { $0.contains(point, tolerance: tolerance) }
-  }
-
   private func updating(_ id: Int, _ change: (inout Annotation) -> Void) -> Shot {
     var shot = self
     guard let index = shot.annotations.firstIndex(where: { $0.id == id }) else { return self }
