@@ -87,6 +87,7 @@ final class AnnotateToolbar: NSVisualEffectView {
     button.imagePosition = .imageOnly
     button.bezelStyle = .accessoryBar
     button.isBordered = true
+    button.showsBorderOnlyWhileMouseInside = true
     button.toolTip = tip
     button.target = self
     button.action = action

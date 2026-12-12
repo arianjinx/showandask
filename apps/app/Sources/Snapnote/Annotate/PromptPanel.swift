@@ -31,6 +31,11 @@ final class PromptTextView: NSTextView {
   }
 }
 
+/// A label that lets every click through to the view under it.
+final class PlaceholderLabel: NSTextField {
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 /// A button that hands its mouse-down to a drag session instead of clicking.
 final class DragOutButton: NSButton {
   var onPress: ((NSEvent) -> Void)?
@@ -56,6 +61,8 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
   var onHeightChange: (() -> Void)?
 
   private let title = NSTextField(labelWithString: "Prompt for your AI")
+  /// Plain English hint, in secondary color while the prompt is empty.
+  private let placeholder = PlaceholderLabel(labelWithString: "Ask your AI… ⏎ copies")
   private let scroll = NSScrollView()
   private let dragOut = DragOutButton(title: "Drag out", target: nil, action: nil)
   private let cancel = NSButton(title: "Cancel", target: nil, action: nil)
@@ -74,8 +81,10 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     title.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
     title.textColor = .secondaryLabelColor
     configureText()
+    placeholder.font = textView.font
+    placeholder.textColor = .secondaryLabelColor
     configureButtons()
-    [title, scroll, dragOut, cancel, copyButton].forEach(addSubview)
+    [title, scroll, placeholder, dragOut, cancel, copyButton].forEach(addSubview)
   }
 
   @available(*, unavailable)
@@ -116,6 +125,11 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     title.frame = NSRect(x: Self.padding, y: Self.padding, width: width, height: titleHeight)
     let textTop = title.frame.maxY + Self.spacing
     scroll.frame = NSRect(x: Self.padding, y: textTop, width: width, height: textHeight(width: bounds.width))
+    let placeholderSize = placeholder.intrinsicContentSize
+    let padding = textView.textContainer?.lineFragmentPadding ?? 0
+    placeholder.frame = NSRect(
+      x: scroll.frame.minX + Self.textInset.width + padding, y: scroll.frame.minY + Self.textInset.height,
+      width: min(placeholderSize.width, width), height: placeholderSize.height)
     let buttonsTop = scroll.frame.maxY + Self.spacing
     layoutButtons(top: buttonsTop)
   }
@@ -135,13 +149,24 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
   }
 
   private func textHeight(width: Double) -> Double {
-    guard let layout = textView.textLayoutManager, let font = textView.font else { return 0 }
+    guard let font = textView.font else { return 0 }
     let lineHeight = ceil(font.ascender - font.descender + font.leading)
     let textWidth = max(1, width - 2 * Self.padding)
     if textView.frame.width != textWidth { textView.setFrameSize(NSSize(width: textWidth, height: textView.frame.height)) }
-    layout.ensureLayout(for: layout.documentRange)
-    let used = max(lineHeight, layout.usageBoundsForTextContainer.height)
+    let used = max(lineHeight, laidOutTextHeight())
     return min(used, lineHeight * Double(Self.maxVisibleLines)) + 2 * Self.textInset.height
+  }
+
+  /// The height of the laid-out text, on whichever text system the view runs. A view made with
+  /// `NSTextView()` runs TextKit 1, where `textLayoutManager` is nil.
+  private func laidOutTextHeight() -> Double {
+    if let layout = textView.textLayoutManager {
+      layout.ensureLayout(for: layout.documentRange)
+      return layout.usageBoundsForTextContainer.height
+    }
+    guard let layout = textView.layoutManager, let container = textView.textContainer else { return 0 }
+    layout.ensureLayout(for: container)
+    return layout.usedRect(for: container).height
   }
 
   private func configureText() {

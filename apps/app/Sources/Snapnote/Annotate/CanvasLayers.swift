@@ -73,7 +73,7 @@ final class CanvasLayers {
       return [fill]
     case .redact(let rect): return [pixelated(rect.cg)]
     case .marker(let center, let number): return marker(center: center, number: number, color: annotation.color)
-    case .text(let origin, let string): return [text(string, origin: origin, color: color)]
+    case .text(let origin, let string): return text(string, origin: origin, color: color)
     }
   }
 
@@ -126,18 +126,21 @@ final class CanvasLayers {
     return [disc, label]
   }
 
-  private func text(_ string: String, origin: Point, color: CGColor) -> CALayer {
+  /// The string over a dark rounded backing, the same as the export draws it.
+  private func text(_ string: String, origin: Point, color: CGColor) -> [CALayer] {
     let layer = CATextLayer()
     layer.string = string
     layer.font = AnnotatePalette.textFont
     layer.fontSize = AnnotatePalette.textFont.pointSize
     layer.foregroundColor = color
     layer.contentsScale = frozen.info.scale
-    layer.shadowOpacity = 0.6
-    layer.shadowRadius = 1.5
-    layer.shadowOffset = .zero
-    layer.frame = Rect(origin: origin, size: AnnotatePalette.textSize(string)).cg
-    return layer
+    let frame = Rect(origin: origin, size: AnnotatePalette.textSize(string)).cg
+    layer.frame = frame
+    let backing = CALayer()
+    backing.backgroundColor = CGColor(gray: 0, alpha: MarkStyle.textBackingAlpha)
+    backing.cornerRadius = MarkStyle.textBackingRadius
+    backing.frame = frame.insetBy(dx: -MarkStyle.textBackingPadding, dy: -MarkStyle.textBackingPadding)
+    return [backing, layer]
   }
 
   private func pixelated(_ rect: CGRect) -> CALayer {

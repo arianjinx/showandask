@@ -108,8 +108,21 @@ import Testing
     let display = Rect(x: 0, y: 0, width: 800, height: 600)
     let label = Size(width: 100, height: 20)
     let selection = Rect(x: 200, y: 0, width: 300, height: 200)
-    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: Rect(x: 0, y: 500, width: 10, height: 10), display: display)
+    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: Rect(x: 0, y: 500, width: 10, height: 10),
+      panel: Rect(x: 0, y: 520, width: 10, height: 10), display: display)
     #expect(selection.contains(Point(x: origin.x, y: origin.y)))
+  }
+
+  @Test func staysOffThePanelWhenTheSelectionIsAtTheBottom() {
+    let display = Rect(x: 0, y: 0, width: 800, height: 600)
+    let label = Size(width: 100, height: 20)
+    let selection = Rect(x: 200, y: 480, width: 300, height: 100)
+    let panel = Rect(x: 200, y: 420, width: 300, height: 52)
+    let toolbar = Rect(x: 200, y: 360, width: 300, height: 44)
+    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: toolbar, panel: panel, display: display)
+    let pill = Rect(origin: origin, size: label)
+    #expect(pill.intersection(panel.outset(by: Docking.gap / 2)) == nil)
+    #expect(pill.intersection(toolbar.outset(by: Docking.gap / 2)) == nil)
   }
 }
 

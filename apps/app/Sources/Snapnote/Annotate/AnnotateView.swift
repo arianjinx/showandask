@@ -384,7 +384,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     sizeText.stringValue = SizeLabel.text(for: shot.selection, scale: shot.scale)
     let textSize = sizeText.fittingSize
     let pill = Size(width: textSize.width + 2 * Self.labelPadding.width, height: textSize.height + 2 * Self.labelPadding.height)
-    let origin = SizeLabel.origin(size: pill, selection: shot.selection, toolbar: docked.toolbar, display: display)
+    let origin = SizeLabel.origin(size: pill, selection: shot.selection, toolbar: docked.toolbar, panel: docked.panel, display: display)
     sizePill.frame = Rect(origin: origin, size: pill).cg
     sizeText.frame = NSRect(origin: NSPoint(x: Self.labelPadding.width, y: Self.labelPadding.height), size: textSize)
   }

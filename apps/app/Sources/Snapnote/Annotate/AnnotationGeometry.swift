@@ -151,10 +151,10 @@ enum SizeLabel {
   }
 
   /// Above the selection's right end, or inside its top-right corner when that spot would overlap
-  /// the toolbar or leave the display.
-  static func origin(size: Size, selection: Rect, toolbar: Rect, display: Rect) -> Point {
+  /// the toolbar or the panel, or leave the display.
+  static func origin(size: Size, selection: Rect, toolbar: Rect, panel: Rect, display: Rect) -> Point {
     let above = Rect(x: selection.maxX - size.width, y: selection.minY - Docking.gap - size.height, width: size.width, height: size.height)
-    let fits = display.contains(above) && above.intersection(toolbar.outset(by: Docking.gap / 2)) == nil
+    let fits = display.contains(above) && [toolbar, panel].allSatisfy { above.intersection($0.outset(by: Docking.gap / 2)) == nil }
     let chosen = fits ? above.origin : Point(x: selection.maxX - size.width - inset, y: selection.minY + inset)
     return Point(x: max(display.minX, chosen.x), y: max(display.minY, chosen.y))
   }
