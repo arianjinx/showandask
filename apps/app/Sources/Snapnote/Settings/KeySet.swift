@@ -32,8 +32,7 @@ enum KeySet {
   /// Refuses a combo with only Shift or no modifier, and one another Snapnote action already uses.
   static func refusal(for combo: KeyCombo, action: ShortcutAction, in set: ShortcutSet) -> Refusal? {
     guard !combo.modifiers.isDisjoint(with: globalModifiers) else { return .needsModifier }
-    let other = ShortcutAction.allCases.first { $0 != action && set.bindings[$0] == combo }
-    return other.map(Refusal.takenBy)
+    return set.conflict(binding: action, to: combo).map(Refusal.takenBy)
   }
 }
 
