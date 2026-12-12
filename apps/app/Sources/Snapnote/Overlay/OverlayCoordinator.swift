@@ -127,7 +127,7 @@ final class OverlayCoordinator {
 
   private func showPanels(_ displays: [FrozenDisplay], key: CGDirectDisplayID) {
     let elementsAvailable = Permission.accessibility.isGranted
-    let keyLast = displays.sorted { first, _ in first.info.id != key }
+    let keyLast = displays.filter { $0.info.id != key } + displays.filter { $0.info.id == key }
     for display in keyLast {
       guard let panel = panels[display.info.id], let view = captureViews[display.info.id] else { continue }
       view.prepare(frozen: display.image, scale: display.info.scale, elementsAvailable: elementsAvailable)
