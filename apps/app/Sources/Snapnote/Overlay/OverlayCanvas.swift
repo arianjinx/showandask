@@ -142,7 +142,7 @@ final class OverlayCanvas: NSView {
       return
     }
     if let text = scene.label {
-      let size = label.set(text, chips: ["click"])
+      let size = label.set(text, chips: scene.labelChips)
       let above = frame.minY - Metric.labelGap - size.height
       label.place(at: CGPoint(x: frame.minX, y: above >= area.minY ? above : frame.minY + Metric.labelGap), inside: area)
     } else {

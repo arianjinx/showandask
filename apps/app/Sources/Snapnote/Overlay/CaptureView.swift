@@ -110,6 +110,7 @@ final class CaptureView: NSView {
 
   override func flagsChanged(with event: NSEvent) {
     if case .choosing = phase { send(.tightChanged(event.modifierFlags.contains(.option))) }
+    if capturing { send(.commandChanged(event.modifierFlags.contains(.command))) }
     guard case .dragging = phase, let lastDragPoint else { return }
     send(.mouseDragged(lastDragPoint, Self.modifiers(event.modifierFlags), moving: false))
   }

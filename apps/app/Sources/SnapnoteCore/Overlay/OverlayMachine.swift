@@ -29,6 +29,21 @@ public struct DisplayPoint: Hashable, Sendable {
   }
 }
 
+/// Whether holding ⌘ previews the whole window. ⌘ is often still down when ⇧⌘4 opens the overlay, so
+/// the peek arms only after ⌘ has been seen up once. CAP-7.
+public enum WindowPeek: Hashable, Sendable {
+  case waitingForRelease, off, on
+
+  /// The peek after ⌘ goes down or up.
+  func commandChanged(_ down: Bool) -> WindowPeek {
+    switch (self, down) {
+    case (.waitingForRelease, true): .waitingForRelease
+    case (_, true): .on
+    case (_, false): .off
+    }
+  }
+}
+
 /// The hover phase: the cursor, window mode and the outlined candidate. CAP-4, CAP-5, CAP-7.
 public struct Hover: Hashable, Sendable {
   public var display: UInt32
@@ -37,6 +52,10 @@ public struct Hover: Hashable, Sendable {
   public var pick: HoverPick
   /// ⌥ is held, so a click takes the candidate with no padding. CAP-6.
   public var tight = false
+  /// ⌘ is held: the pick is the whole window under the cursor. CAP-7.
+  public var peek = WindowPeek.off
+
+  var windowsOnly: Bool { windowMode || peek == .on }
 }
 
 /// The drag phase. `anchor` is the fixed corner, `pointer` the raw cursor and `press` where the
@@ -46,6 +65,7 @@ public struct Drag: Hashable, Sendable {
   /// The candidate under the press, which a click takes; a click on nothing goes back to hovering.
   public var hovered: Candidate?
   public var windowMode: Bool
+  public var peek: WindowPeek
   public var press: Point
   public var anchor: Point
   public var pointer: Point
@@ -63,7 +83,8 @@ public enum OverlayPhase: Hashable, Sendable {
 /// Everything the person or the system does to the overlay.
 public enum OverlayEvent: Hashable, Sendable {
   /// A capture hotkey. While open, only full screen counts. Section 11.
-  case open(CaptureMode, displays: [OverlayDisplay], cursor: DisplayPoint)
+  /// `commandHeld` is ⌘ down at open, as with ⇧⌘4. CAP-7.
+  case open(CaptureMode, displays: [OverlayDisplay], cursor: DisplayPoint, commandHeld: Bool = false)
   /// Opens a copied shot again for editing. OUT-3.
   case reopen(Shot, display: OverlayDisplay)
   /// Candidates found after the overlay opened, merged into that display's index. Ids must be new.
@@ -76,6 +97,8 @@ public enum OverlayEvent: Hashable, Sendable {
   case parent, child, cycle
   /// ⌥ went down or up while hovering: the outline shows the tight crop. CAP-6.
   case tightChanged(Bool)
+  /// ⌘ went down or up while choosing: the outline previews the whole window. CAP-7.
+  case commandChanged(Bool)
   case mouseDown(DisplayPoint)
   /// A drag step in the dragging display's points. `moving` is Space held: the whole selection moves.
   case mouseDragged(Point, DragModifiers, moving: Bool)
@@ -122,8 +145,8 @@ public struct OverlayMachine: Sendable {
   @discardableResult
   public mutating func send(_ event: OverlayEvent) -> OverlayEffect? {
     switch event {
-    case .open(let mode, let displays, let cursor):
-      return open(mode, displays: displays, cursor: cursor)
+    case .open(let mode, let displays, let cursor, let commandHeld):
+      return open(mode, displays: displays, cursor: cursor, commandHeld: commandHeld)
     case .reopen(let shot, let display):
       guard phase == .closed else { return nil }
       displays = [display]
@@ -152,7 +175,7 @@ public struct OverlayMachine: Sendable {
     }
   }
 
-  private mutating func open(_ mode: CaptureMode, displays newDisplays: [OverlayDisplay], cursor: DisplayPoint) -> OverlayEffect? {
+  private mutating func open(_ mode: CaptureMode, displays newDisplays: [OverlayDisplay], cursor: DisplayPoint, commandHeld: Bool) -> OverlayEffect? {
     if isOpen {
       guard mode == .fullScreen, let display = display(cursor.display) ?? displays.first else { return nil }
       return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: display.bounds))
@@ -165,7 +188,8 @@ public struct OverlayMachine: Sendable {
     }
     let windowMode = mode == .window
     phase = .choosing(Hover(display: display.id, cursor: cursor.point, windowMode: windowMode,
-                            pick: pick(at: cursor.point, on: display.id, windowMode: windowMode)))
+                            pick: pick(at: cursor.point, on: display.id, windowsOnly: windowMode),
+                            peek: commandHeld ? .waitingForRelease : .off))
     return nil
   }
 
@@ -176,17 +200,22 @@ public struct OverlayMachine: Sendable {
       guard display(at.display) != nil else { return nil }
       hover.display = at.display
       hover.cursor = at.point
-      hover.pick = pick(at: at.point, on: at.display, windowMode: hover.windowMode)
+      hover.pick = pick(at: at.point, on: at.display, windowsOnly: hover.windowsOnly)
     case .toggleWindowMode:
       hover.windowMode.toggle()
-      hover.pick = pick(at: hover.cursor, on: hover.display, windowMode: hover.windowMode)
+      hover.pick = pick(at: hover.cursor, on: hover.display, windowsOnly: hover.windowsOnly)
     case .tightChanged(let tight): hover.tight = tight
+    case .commandChanged(let down):
+      let peek = hover.peek.commandChanged(down)
+      guard peek != hover.peek else { return nil }
+      hover.peek = peek
+      hover.pick = pick(at: hover.cursor, on: hover.display, windowsOnly: hover.windowsOnly)
     case .parent: hover.pick.parent()
     case .child: hover.pick.child()
     case .cycle: hover.pick.cycle()
     case .mouseDown(let at):
       let hovered = at.display == hover.display ? hover.pick.current : nil
-      return startDrawing(at, hovered: hovered, windowMode: hover.windowMode)
+      return startDrawing(at, hovered: hovered, windowMode: hover.windowMode, peek: hover.peek)
     case .take(let tight):
       guard let candidate = hover.pick.current, let display = display(hover.display) else { return nil }
       return take(candidate, tight: tight, on: display)
@@ -201,6 +230,10 @@ public struct OverlayMachine: Sendable {
     guard let display = display(drag.display) else { return nil }
     var drag = drag
     switch event {
+    case .commandChanged(let down):
+      drag.peek = drag.peek.commandChanged(down)
+      phase = .dragging(drag)
+      return nil
     case .mouseDragged(let point, let modifiers, let moving):
       if moving {
         drag.anchor = Point(x: drag.anchor.x + point.x - drag.pointer.x, y: drag.anchor.y + point.y - drag.pointer.y)
@@ -225,14 +258,15 @@ public struct OverlayMachine: Sendable {
   private mutating func click(_ drag: Drag, at point: Point, tight: Bool, on display: OverlayDisplay) -> OverlayEffect? {
     if let hovered = drag.hovered { return take(hovered, tight: tight, on: display) }
     phase = .choosing(Hover(display: display.id, cursor: point, windowMode: drag.windowMode,
-                            pick: pick(at: point, on: display.id, windowMode: drag.windowMode)))
+                            pick: pick(at: point, on: display.id, windowsOnly: drag.windowMode || drag.peek == .on),
+                            peek: drag.peek))
     return nil
   }
 
-  private mutating func startDrawing(_ at: DisplayPoint, hovered: Candidate?, windowMode: Bool) -> OverlayEffect? {
+  private mutating func startDrawing(_ at: DisplayPoint, hovered: Candidate?, windowMode: Bool, peek: WindowPeek) -> OverlayEffect? {
     guard display(at.display) != nil else { return nil }
     let result = DragResult(rect: Rect(origin: at.point, size: Size(width: 0, height: 0)), guides: [], equalPadding: false)
-    phase = .dragging(Drag(display: at.display, hovered: hovered, windowMode: windowMode,
+    phase = .dragging(Drag(display: at.display, hovered: hovered, windowMode: windowMode, peek: peek,
                            press: at.point, anchor: at.point, pointer: at.point, result: result))
     return nil
   }
@@ -252,7 +286,7 @@ public struct OverlayMachine: Sendable {
     change(&indexes[display]!)
     if case .choosing(var hover) = phase, hover.display == display {
       let outlined = hover.pick.current
-      hover.pick = pick(at: hover.cursor, on: display, windowMode: hover.windowMode)
+      hover.pick = pick(at: hover.cursor, on: display, windowsOnly: hover.windowsOnly)
       hover.pick.select(outlined)
       phase = .choosing(hover)
     }
@@ -264,7 +298,7 @@ public struct OverlayMachine: Sendable {
     indexes = [:]
   }
 
-  private func pick(at point: Point, on display: UInt32, windowMode: Bool) -> HoverPick {
-    HoverPick(stack: indexes[display]?.stack(at: point, windowsOnly: windowMode) ?? [])
+  private func pick(at point: Point, on display: UInt32, windowsOnly: Bool) -> HoverPick {
+    HoverPick(stack: indexes[display]?.stack(at: point, windowsOnly: windowsOnly) ?? [])
   }
 }

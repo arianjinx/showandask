@@ -17,7 +17,7 @@ extension OverlayScene.Hint {
   public var items: [HintItem] {
     switch self {
     case .choosing(windowMode: false):
-      [HintItem("⏎", "Take element"), HintItem("drag", "Draw area"), HintItem("Space", "Window mode"),
+      [HintItem("⏎", "Take element"), HintItem("⌘ click", "Whole window"), HintItem("drag", "Draw area"),
        HintItem("↑↓", "Parent / child"), HintItem("⌥", "Tight crop"), HintItem("esc", "Cancel")]
     case .choosing(windowMode: true):
       [HintItem("⏎", "Take window"), HintItem("drag", "Draw area"), HintItem("Space", "Element mode"),
@@ -49,6 +49,8 @@ public struct OverlayScene: Hashable, Sendable {
   public var neighbors: [Rect] = []
   /// The name and the crop's size in points, above the crop. CAP-4.
   public var label: String?
+  /// The chips after `label`: "click", and "⌘ window" over an element while ⌘ would pick the window. CAP-7.
+  public var labelChips: [String] = []
   /// The hierarchy, outermost first, below the crop. Empty when there is only one level. CAP-4.
   public var breadcrumb: [String] = []
   /// The selection being drawn. SEL-1.
@@ -79,6 +81,7 @@ public struct OverlayScene: Hashable, Sendable {
       crop = taken
       outline = candidate.frame
       label = "\(Self.name(of: candidate))  \(Self.size(taken)) pt"
+      labelChips = candidate.source == .window || hover.windowsOnly ? ["click"] : ["click", "⌘ window"]
       let index = machine.indexes[display]
       neighbors = hover.windowMode ? [] : index?.neighbors(of: candidate) ?? []
       let chain = index?.breadcrumb(for: candidate) ?? []

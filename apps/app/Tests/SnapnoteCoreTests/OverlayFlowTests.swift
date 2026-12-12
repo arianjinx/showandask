@@ -25,6 +25,13 @@ private func dragged(to point: Point) -> OverlayMachine {
   return machine
 }
 
+private func opened(commandHeld: Bool) -> OverlayMachine {
+  var machine = OverlayMachine(padding: 16, snapping: true)
+  machine.send(.open(.area, displays: [main, side], cursor: at(150, 150), commandHeld: commandHeld))
+  machine.send(.candidatesArrived([window, card, cornerCard], display: main.id))
+  return machine
+}
+
 @Suite struct OverlayFlow {
   @Test func escCancelsFromEveryPhase() {
     var annotating = opened()
@@ -173,9 +180,82 @@ private func dragged(to point: Point) -> OverlayMachine {
 
   @Test func theHoverHintsKeepTheCap8Wording() {
     let element = OverlayScene.Hint.choosing(windowMode: false).items
-    #expect(element.map(\.key) == ["⏎", "drag", "Space", "↑↓", "⌥", "esc"])
-    #expect(element.map(\.action) == ["Take element", "Draw area", "Window mode", "Parent / child", "Tight crop", "Cancel"])
+    #expect(element.map(\.key) == ["⏎", "⌘ click", "drag", "↑↓", "⌥", "esc"])
+    #expect(element.map(\.action) == ["Take element", "Whole window", "Draw area", "Parent / child", "Tight crop", "Cancel"])
     #expect(OverlayScene.Hint.choosing(windowMode: true).items.first == HintItem("⏎", "Take window"))
+  }
+}
+
+@Suite struct WindowPeekFlow {
+  @Test func holdingCommandOutlinesTheWholeWindowAndReleasingRestoresTheElement() {
+    var machine = opened()
+    #expect(OverlayScene(machine, display: main.id).outline == card.frame)
+    machine.send(.commandChanged(true))
+    let peeking = OverlayScene(machine, display: main.id)
+    #expect(peeking.outline == window.frame)
+    #expect(peeking.label == "Browser  832 × 632 pt")
+    machine.send(.mouseMoved(at(160, 160)))
+    #expect(OverlayScene(machine, display: main.id).outline == window.frame)
+    machine.send(.commandChanged(false))
+    #expect(OverlayScene(machine, display: main.id).outline == card.frame)
+  }
+
+  @Test func commandClickTakesTheWindowPadded() {
+    var machine = opened()
+    machine.send(.commandChanged(true))
+    machine.send(.mouseDown(at(150, 150)))
+    let padded = Shot(displayID: main.id, scale: 2, selection: Rect(x: 34, y: 34, width: 832, height: 632))
+    #expect(machine.send(.mouseUp(Point(x: 150, y: 150), tight: false)) == .annotate(padded))
+  }
+
+  @Test func commandHeldFromTheHotkeyDoesNotPeekUntilReleasedOnce() {
+    var machine = opened(commandHeld: true)
+    #expect(OverlayScene(machine, display: main.id).outline == card.frame)
+    machine.send(.commandChanged(true))
+    #expect(OverlayScene(machine, display: main.id).outline == card.frame)
+    machine.send(.commandChanged(false))
+    machine.send(.commandChanged(true))
+    #expect(OverlayScene(machine, display: main.id).outline == window.frame)
+    #expect(OverlayScene(opened(commandHeld: false), display: main.id).outline == card.frame)
+  }
+
+  @Test func commandDragStillDrawsAnArea() {
+    var machine = opened()
+    machine.send(.commandChanged(true))
+    machine.send(.mouseDown(at(400, 300)))
+    machine.send(.mouseDragged(Point(x: 600, y: 500), [.noSnap], moving: false))
+    let drawn = Shot(displayID: main.id, scale: 2, selection: Rect(x: 400, y: 300, width: 200, height: 200))
+    #expect(machine.send(.mouseUp(Point(x: 600, y: 500), tight: false)) == .annotate(drawn))
+  }
+
+  @Test func aClickOnNothingKeepsThePeekState() {
+    var machine = opened()
+    machine.send(.commandChanged(true))
+    machine.send(.mouseMoved(at(1000, 800)))
+    machine.send(.mouseDown(at(1000, 800)))
+    machine.send(.mouseUp(Point(x: 1000, y: 800), tight: false))
+    guard case .choosing(let hover) = machine.phase else { Issue.record("not choosing"); return }
+    #expect(hover.peek == .on)
+  }
+
+  @Test func labelOffersTheWindowChipOnlyOverAnElement() {
+    var machine = opened()
+    #expect(OverlayScene(machine, display: main.id).labelChips == ["click", "⌘ window"])
+    machine.send(.commandChanged(true))
+    #expect(OverlayScene(machine, display: main.id).labelChips == ["click"])
+    machine.send(.commandChanged(false))
+    machine.send(.toggleWindowMode)
+    #expect(OverlayScene(machine, display: main.id).labelChips == ["click"])
+    machine.send(.toggleWindowMode)
+    machine.send(.mouseMoved(at(700, 600)))
+    #expect(OverlayScene(machine, display: main.id).labelChips == ["click"])
+  }
+
+  @Test func elementModeHintListsCommandClickForWholeWindow() {
+    let items = OverlayScene.Hint.choosing(windowMode: false).items
+    #expect(items[1] == HintItem("⌘ click", "Whole window"))
+    #expect(!items.contains { $0.key == "Space" })
+    #expect(OverlayScene.Hint.choosing(windowMode: true).items.map(\.key) == ["⏎", "drag", "Space", "⌥", "esc"])
   }
 }
 

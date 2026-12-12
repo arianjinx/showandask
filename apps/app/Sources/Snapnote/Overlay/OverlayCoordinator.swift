@@ -122,7 +122,8 @@ final class OverlayCoordinator {
     machine.snapping = settings.edgeSnapping
     stage = .open
     let cursor = cursor(on: displays.map(\.info))
-    let effect = machine.send(.open(mode, displays: displays.map(Self.overlayDisplay), cursor: cursor))
+    let effect = machine.send(.open(mode, displays: displays.map(Self.overlayDisplay), cursor: cursor,
+                                      commandHeld: NSEvent.modifierFlags.contains(.command)))
     for display in displays {
       machine.send(.candidatesArrived(windows.candidates(on: display.info, firstID: FirstID.windows), display: display.info.id))
     }
