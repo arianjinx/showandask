@@ -23,4 +23,31 @@ public struct AppSettings: Hashable, Sendable, Codable {
   public init() {}
 
   public static let paddingRange = 0.0...64.0
+
+  enum CodingKeys: String, CodingKey {
+    case onboarded, useSystemKeys, shortcuts, burnPrompt, copyPromptText, savePNG, exportScale
+    case padding, edgeSnapping, launchAtLogin, checkForUpdates
+  }
+
+  /// Decodes each key on its own: a missing or unreadable key keeps its default, so one bad
+  /// value never resets the rest.
+  public init(from decoder: any Decoder) throws {
+    self.init()
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    func read<Value: Decodable>(_ key: CodingKeys, into value: inout Value) {
+      if let decoded = try? container.decodeIfPresent(Value.self, forKey: key) { value = decoded }
+    }
+    read(.onboarded, into: &onboarded)
+    read(.useSystemKeys, into: &useSystemKeys)
+    read(.shortcuts, into: &shortcuts)
+    read(.burnPrompt, into: &burnPrompt)
+    read(.copyPromptText, into: &copyPromptText)
+    read(.savePNG, into: &savePNG)
+    read(.exportScale, into: &exportScale)
+    read(.padding, into: &padding)
+    read(.edgeSnapping, into: &edgeSnapping)
+    read(.launchAtLogin, into: &launchAtLogin)
+    read(.checkForUpdates, into: &checkForUpdates)
+    padding = min(max(padding, Self.paddingRange.lowerBound), Self.paddingRange.upperBound)
+  }
 }
