@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# The meter for GOAL.md. Prints one JSON object with a score and a first_fail for each rung.
+#   scripts/score          R0 and R1, offline, about 10 seconds
+#   scripts/score --all    lists every failing rule of R1, not only the first
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+all=0
+for arg in "$@"; do
+  case $arg in
+
+    --all) all=1 ;;
+    *) echo "usage: scripts/score [--all]" >&2; exit 2 ;;
+  esac
+done
+
+tmp=$(mktemp -d)
+pids=()
+cleanup() {
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+json_str() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+
+# R0: the gate.
+r0=no r0_fail=""
+if scripts/verify.sh >"$tmp/verify.log" 2>&1; then r0=yes; else r0_fail=$(tail -1 "$tmp/verify.log"); fi
+
+# R1: every rule of the brief has a test, and every test that holds it passes.
+# One rule per line: name|Suite.test Suite.test ...  A rule with no test fails until one is written.
+RULES='
+CAP-4 hover picks the smallest candidate of at least 24 pt|Hover.picksTheSmallestCandidateAtLeast24pt
+CAP-5 up and down walk the hierarchy, Tab cycles|Hover.upGoesToTheParentAndDownBack Hover.tabCyclesOverlappingCandidates
+CAP-6 a click crop is padded and clamped, option-click is tight|Crop.paddingGrowsEverySideAndClampsToTheDisplay Crop.optionClickIsTight
+CAP-7 window mode picks only windows|Hover.windowModePicksOnlyWindows
+SEL-1 drag edges snap to candidate edges and equal padding|DragSnap.anEdgeNearACandidateEdgeSnaps DragSnap.equalPaddingSnapsAndIsReported DragSnap.commandReleasesTheSnap
+SEL-2 shift draws a square, option draws from the center|DragSnap.shiftLocksASquare DragSnap.optionDrawsFromTheCenter
+SEL-3 a drag under 4 pt is a click, a drag past the edge clamps|DragSnap.aTinyDragCountsAsAClick DragSnap.aDragPastTheDisplayEdgeClamps
+SEL-4 nudges move the active edge on the pixel grid|Nudge.arrowsMoveTheActiveEdgeOnThePixelGrid Geometry.aTwoXGridRoundsEdgesToHalfPoints
+ANN-1 toolbar and prompt stay on screen|Docking.bothStayOnScreenAtTheTopEdge Docking.bothStayOnScreenAtTheBottomEdge
+ANN-2 one key per tool and C cycles four colors|Tools.eachKeyPicksItsTool Tools.cCyclesFourColors
+ANN-2 undo keeps 50 steps|Undo.keepsFiftySteps Undo.redoFollowsUndo Undo.aNewEditClearsRedo
+ANN-4 redaction destroys the pixels|Redaction.noOriginalPixelsRemain
+ANN-5 markers and prompt lines stay in step|Markers.threeMarkersGiveThreeLines Markers.deletingMarkerTwoRenumbersTheRest Markers.numbersKeepCountingPastNine
+OUT-1 the clipboard holds one item with png, text and file|Clipboard.oneItemWithPngTextAndFile Clipboard.anEmptyPromptAddsNoText
+OUT-2 the caption bar carries the prompt lines and their markers|Prompt.linesStartingWithANumberCarryTheirMarker Caption.aBarOnlyWithAPrompt CaptionSize.scalesWithWidthAndNeverBelow12
+OUT-3 the dragged file has the spec name|FileName.matchesTheSpec
+SEL-3 a 2x export is twice the point size|Export.twoXIsTwiceThePointSize
+TRAY-3 tray prompts join under Shot headings|Prompt.trayJoinsBlocksHeadedShotN
+SET-2 shortcut sets match section 9 and conflicts are refused|Shortcuts.takeoverAndFallbackMatchSection9 Shortcuts.aConflictIsRefused Shortcuts.displayUsesMacOrder
+SET-1 every setting persists and new keys take defaults|SettingsCoding.roundTrips SettingsCoding.missingKeysTakeDefaults
+OUT-5 the overlay flow: esc cancels, a click takes, a second hotkey is ignored|OverlayFlow.escCancelsFromEveryPhase OverlayFlow.aClickTakesThePaddedCandidate OverlayFlow.aSecondHotkeyIsIgnoredExceptFullScreen
+PRM-3 return copies, shift-return adds a line, tool letters type in the prompt|PromptKeys.returnCopiesAndShiftReturnAddsALine PromptKeys.toolLettersTypeInThePrompt
+MENU-2 the menu lists every item with its shortcut|Menu.listsEveryItemWithItsShortcut
+'
+swift test --package-path apps/app --xunit-output "$tmp/x.xml" >"$tmp/test.log" 2>&1 || true
+results=$(cat "$tmp"/x*.xml 2>/dev/null || true)
+r1_pass=0 r1_total=0 r1_fail="" r1_fails=()
+while IFS='|' read -r name tests; do
+  [ -n "$name" ] || continue
+  r1_total=$((r1_total + 1))
+  why=""
+  if [ -z "$tests" ]; then
+    why="$name: no test holds it"
+  else
+    for t in $tests; do
+      suite=${t%%.*} fn=${t#*.}
+      [ "$fn" = "$t" ] && fn=""
+      # A test passes when its testcase line closes itself; a failure opens it to hold <failure>.
+      lines=$(printf '%s\n' "$results" | grep -E "classname=\"[A-Za-z]+\.$suite\" name=\"$fn[^\"]*\"" || true)
+      if [ -z "$lines" ]; then why="$name: $t did not run"; break; fi
+      if printf '%s\n' "$lines" | grep -qv '/>$'; then why="$name: $t failed"; break; fi
+    done
+  fi
+  if [ -z "$why" ]; then r1_pass=$((r1_pass + 1)); else
+    [ -n "$r1_fail" ] || r1_fail=$why
+    r1_fails+=("$why")
+  fi
+done <<<"$RULES"
+
+out="{\"commit\":\"$(git rev-parse --short HEAD)\""
+out+=",\"R0\":{\"score\":\"$r0\",\"first_fail\":$(json_str "$r0_fail")}"
+out+=",\"R1\":{\"score\":\"$r1_pass/$r1_total\",\"first_fail\":$(json_str "$r1_fail")"
+if [ "$all" = 1 ]; then
+  out+=",\"fails\":["
+  sep=""
+  for f in "${r1_fails[@]+"${r1_fails[@]}"}"; do out+="$sep$(json_str "$f")"; sep=","; done
+  out+="]"
+fi
+printf '%s}}\n' "$out"

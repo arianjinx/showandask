@@ -14,5 +14,6 @@ let package = Package(
     ),
     .testTarget(name: "SnapnoteCoreTests", dependencies: ["SnapnoteCore"]),
     .testTarget(name: "SnapnoteMacTests", dependencies: ["SnapnoteMac", "SnapnoteCore"]),
+    .testTarget(name: "SnapnoteTests", dependencies: ["Snapnote", "SnapnoteMac", "SnapnoteCore"]),
   ]
 )
