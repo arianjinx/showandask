@@ -44,7 +44,9 @@ PLIST
 identity=$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development|Developer ID Application/ { print $2; exit }')
 codesign --force --options runtime --timestamp=none --sign "${identity:--}" "$app"
 codesign --verify --strict "$app"
-echo "built $app (signed ${identity:+with a development identity}${identity:-ad hoc})"
+signed_with="ad hoc"
+[ -n "$identity" ] && signed_with="a development identity"
+echo "built $app (signed with $signed_with)"
 
 if [ "${1:-}" = "--install" ]; then
   pkill -f '/Applications/Snapnote.app/Contents/MacOS/Snapnote' || true
