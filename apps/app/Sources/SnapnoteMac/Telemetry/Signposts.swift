@@ -17,7 +17,7 @@ public enum Budget: String, CaseIterable, Sendable {
   }
 }
 
-/// The most recent durations of each budget, kept for a debug timing HUD and tests.
+/// The most recent durations of each budget, for p95 checks.
 public struct DurationRecorder: Sendable {
   public static let defaultCapacity = 200
   public let capacity: Int

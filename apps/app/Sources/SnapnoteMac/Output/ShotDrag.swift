@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 /// Drags a rendered shot out of the app as a PNG file URL plus its image data, so Finder, browsers,
-/// Slack and editors all take it. Used by the Drag out button. Section 10, OUT-3.
+/// Slack and editors all take it. PRM-1, section 10.
 public enum ShotDrag {
   @MainActor private static var active: DragSource?
 

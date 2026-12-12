@@ -86,7 +86,7 @@ enum AnnotationPainter {
   }
 }
 
-/// A filled circle with a number in `ink`, widened into a capsule past 9. ANN-5, OUT-2.
+/// A filled circle with a number in `ink`, widened into a capsule when the number does not fit. ANN-5, OUT-2.
 struct NumberBadge {
   let diameter: CGFloat
   let width: CGFloat
