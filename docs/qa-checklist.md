@@ -31,7 +31,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] With the pointer on the thumbnail, ⌘⇧4 hides it, and E types an E in the prompt. OUT-3
 - [ ] Signposts show in Instruments for hotkey to overlay, ⏎ to clipboard and dismiss, within budget in a release build. Section 5
 - [ ] The paste matrix in `docs/paste-matrix.md` is filled in.
-- [ ] Design match, hover: the padded crop, dashed neighbors and the keyed label follow the cursor at 120 Hz; holding ⌥ collapses the crop to the tight box. CAP-4, CAP-6
+- [ ] Design match, hover: the padded crop, dashed neighbors and the keyed label follow the cursor at 120 Hz; holding ⌥, or pressing T once, collapses the crop to the tight box, and T again brings the padding back. CAP-4, CAP-6
 - [ ] Design match, drag: the hint bar shows its own keys, guides run short with bare numbers, the Equal padding pill sits under the size, and the loupe grid and coordinates show real pixels. CAP-8, SEL-1, SEL-3
 - [ ] Design match, annotate: the toolbar shows key letters and four swatches; in the prompt panel, Tab, Cancel (esc) and Copy (⏎) keycaps read in a real key window, and Copy works with the mouse. ANN-2, PRM-1
 - [ ] Design match, thumbnail card: Copied, the Edit button and E, the countdown, and the drag chip dragging a file into Finder. OUT-3

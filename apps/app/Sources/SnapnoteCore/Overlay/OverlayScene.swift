@@ -18,10 +18,10 @@ extension OverlayScene.Hint {
     switch self {
     case .choosing(windowMode: false):
       [HintItem("⏎", "Take element"), HintItem("⌘ click", "Whole window"), HintItem("drag", "Draw area"),
-       HintItem("↑↓", "Parent / child"), HintItem("⌥", "Tight crop"), HintItem("esc", "Cancel")]
+       HintItem("↑↓", "Parent / child"), HintItem("T", "Tight crop"), HintItem("esc", "Cancel")]
     case .choosing(windowMode: true):
       [HintItem("⏎", "Take window"), HintItem("drag", "Draw area"), HintItem("Space", "Element mode"),
-       HintItem("⌥", "Tight crop"), HintItem("esc", "Cancel")]
+       HintItem("T", "Tight crop"), HintItem("esc", "Cancel")]
     case .dragging:
       [HintItem("⇧", "Square"), HintItem("⌥", "From center"), HintItem("Space", "Move"),
        HintItem("⌘", "No snapping"), HintItem("esc", "Cancel")]
@@ -75,7 +75,7 @@ public struct OverlayScene: Hashable, Sendable {
       hint = .choosing(windowMode: hover.windowMode)
       guard let candidate = hover.pick.current else { return }
       let taken = machine.display(display).map {
-        $0.grid.round(Crop.padded(candidate.frame, padding: hover.tight ? 0 : machine.padding, display: $0.bounds))
+        $0.grid.round(Crop.padded(candidate.frame, padding: hover.tight || machine.tightLatched ? 0 : machine.padding, display: $0.bounds))
       } ?? candidate.frame
       hole = taken
       crop = taken

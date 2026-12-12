@@ -141,6 +141,26 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     #expect(OverlayScene(machine, display: main.id).crop == padded.crop)
   }
 
+  @Test func pressingTTakesTheTightCropWithoutHoldingOption() {
+    var machine = opened()
+    machine.send(.toggleTight)
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
+    machine.send(.tightChanged(true))
+    machine.send(.tightChanged(false))
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
+    machine.send(.mouseDown(at(160, 160)))
+    let shot = machine.send(.mouseUp(Point(x: 160, y: 160), tight: false))
+    #expect(shot == .annotate(Shot(displayID: main.id, scale: 2, selection: card.frame)))
+  }
+
+  @Test func pressingTAgainBringsThePaddingBack() {
+    var machine = opened()
+    let padded = OverlayScene(machine, display: main.id).crop
+    machine.send(.toggleTight)
+    machine.send(.toggleTight)
+    #expect(OverlayScene(machine, display: main.id).crop == padded)
+  }
+
   @Test func theCropIsClampedToTheDisplayLikeTheClick() {
     let machine = opened(cursor: at(20, 20))
     #expect(OverlayScene(machine, display: main.id).crop == Rect(x: 0, y: 0, width: 120, height: 120))
@@ -180,7 +200,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
 
   @Test func theHoverHintsKeepTheCap8Wording() {
     let element = OverlayScene.Hint.choosing(windowMode: false).items
-    #expect(element.map(\.key) == ["⏎", "⌘ click", "drag", "↑↓", "⌥", "esc"])
+    #expect(element.map(\.key) == ["⏎", "⌘ click", "drag", "↑↓", "T", "esc"])
     #expect(element.map(\.action) == ["Take element", "Whole window", "Draw area", "Parent / child", "Tight crop", "Cancel"])
     #expect(OverlayScene.Hint.choosing(windowMode: true).items.first == HintItem("⏎", "Take window"))
   }
@@ -255,7 +275,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     let items = OverlayScene.Hint.choosing(windowMode: false).items
     #expect(items[1] == HintItem("⌘ click", "Whole window"))
     #expect(!items.contains { $0.key == "Space" })
-    #expect(OverlayScene.Hint.choosing(windowMode: true).items.map(\.key) == ["⏎", "drag", "Space", "⌥", "esc"])
+    #expect(OverlayScene.Hint.choosing(windowMode: true).items.map(\.key) == ["⏎", "drag", "Space", "T", "esc"])
   }
 }
 

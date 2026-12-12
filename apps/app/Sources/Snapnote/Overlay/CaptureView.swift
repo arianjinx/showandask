@@ -125,6 +125,7 @@ final class CaptureView: NSView {
     case KeyCode.returnKey, KeyCode.enter: send(.take(tight: event.modifierFlags.contains(.option)))
     case KeyCode.space: pressSpace(repeating: event.isARepeat)
     case KeyCode.tab: send(.cycle)
+    case KeyCode.t: send(.toggleTight)
     case KeyCode.up: send(.parent)
     case KeyCode.down: send(.child)
     default: break

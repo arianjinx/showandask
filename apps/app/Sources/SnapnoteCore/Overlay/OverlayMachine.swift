@@ -97,6 +97,8 @@ public enum OverlayEvent: Hashable, Sendable {
   case parent, child, cycle
   /// ⌥ went down or up while hovering: the outline shows the tight crop. CAP-6.
   case tightChanged(Bool)
+  /// T: padding off or back on until the overlay closes, for anyone whose ⌥ belongs to another app. CAP-6.
+  case toggleTight
   /// ⌘ went down or up while choosing: the outline previews the whole window. CAP-7.
   case commandChanged(Bool)
   case mouseDown(DisplayPoint)
@@ -128,6 +130,8 @@ public struct OverlayMachine: Sendable {
   public private(set) var indexes: [UInt32: CandidateIndex] = [:]
   /// The crop padding of a click, in points. CAP-6.
   public var padding: Double
+  /// T switched padding off for this capture. Lasts until the overlay closes. CAP-6.
+  public private(set) var tightLatched = false
   /// Whether drag edges snap. SEL-1.
   public var snapping: Bool
 
@@ -181,6 +185,7 @@ public struct OverlayMachine: Sendable {
       return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: display.bounds))
     }
     displays = newDisplays
+    tightLatched = false
     indexes = Dictionary(uniqueKeysWithValues: newDisplays.map { ($0.id, CandidateIndex([])) })
     guard let display = display(cursor.display) ?? displays.first else { return nil }
     if mode == .fullScreen {
@@ -205,6 +210,7 @@ public struct OverlayMachine: Sendable {
       hover.windowMode.toggle()
       hover.pick = pick(at: hover.cursor, on: hover.display, windowsOnly: hover.windowsOnly)
     case .tightChanged(let tight): hover.tight = tight
+    case .toggleTight: tightLatched.toggle()
     case .commandChanged(let down):
       let peek = hover.peek.commandChanged(down)
       guard peek != hover.peek else { return nil }
@@ -272,7 +278,7 @@ public struct OverlayMachine: Sendable {
   }
 
   private mutating func take(_ candidate: Candidate, tight: Bool, on display: OverlayDisplay) -> OverlayEffect {
-    let crop = Crop.padded(candidate.frame, padding: tight ? 0 : padding, display: display.bounds)
+    let crop = Crop.padded(candidate.frame, padding: tight || tightLatched ? 0 : padding, display: display.bounds)
     return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: display.grid.round(crop)))
   }
 

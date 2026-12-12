@@ -106,9 +106,9 @@ Acceptance criteria:
 - **CAP-3:** candidates come from three sources, merged into one list: windows (from the shareable-content window list, cached and refreshed on window changes), UI elements (Accessibility frames of the window under the cursor, prefetched when the overlay opens), and Vision rectangle detection on the frozen image where Accessibility gives nothing.
 - **CAP-4:** hover outlines the smallest candidate that contains the cursor and is at least 24 × 24 pt (Assumption). A label above shows the element name and size in points; a breadcrumb below shows the hierarchy (for example Browser window › Page › Checkout card).
 - **CAP-5:** ↑ selects the parent candidate, ↓ goes back to the child, Tab cycles candidates that overlap at the cursor.
-- **CAP-6:** click (or ⏎) takes the highlighted candidate plus padding on every side (default 16 pt, set in Settings), clamped to the display. ⌥-click takes it tight with no padding.
+- **CAP-6:** click (or ⏎) takes the highlighted candidate plus padding on every side (default 16 pt, set in Settings), clamped to the display. ⌥-click takes it tight with no padding. T switches padding off, or back on, until the overlay closes, for anyone whose ⌥ belongs to another app.
 - **CAP-7:** Space toggles window mode, where only whole windows are candidates, as in the macOS tool. Hold ⌘ to outline the whole window under the cursor; ⌘-click takes it. ⌘ held from the hotkey does not count until it is released once.
-- **CAP-8:** a hint bar near the bottom lists, in element mode: ⏎ Take element, ⌘ click Whole window, drag Draw area, ↑↓ Parent / child, ⌥ Tight crop, esc Cancel.
+- **CAP-8:** a hint bar near the bottom lists, in element mode: ⏎ Take element, ⌘ click Whole window, drag Draw area, ↑↓ Parent / child, T Tight crop, esc Cancel.
 - **CAP-9:** for Electron apps, set the AXManualAccessibility attribute on the target app before reading its tree. For Chrome, accept a shallow tree and rely on Vision for the rest.
 - **CAP-10:** ⌘⇧3 (full screen) skips hover and goes straight to annotate with the whole display under the cursor selected.
 
@@ -245,6 +245,7 @@ Acceptance criteria:
 
 - **Click or ⏎:** take highlighted element with padding.
 - **⌥-click:** tight crop.
+- **T:** tight crop on or off until the overlay closes.
 - **Drag:** draw area. ⇧ square, ⌥ from center, hold Space to move, hold ⌘ for no snapping.
 - **↑ / ↓:** parent / child element. **Tab:** next overlapping candidate.
 - **Arrows / ⇧+arrows:** nudge active edge 1 pt / 10 pt.
