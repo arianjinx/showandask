@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import SnapnoteCore
+import Synchronization
 
 /// A shot that has been sent out: the temp PNG it was written to and its file name.
 public struct ExportedShot: Sendable {
@@ -20,15 +21,133 @@ public struct ExportedShot: Sendable {
 public final class ShotOutput {
   public static let shared = ShotOutput()
 
-  public init() {}
+  /// How long a temp PNG is kept. Section 10.
+  public static let temporaryFileLifetime: TimeInterval = 24 * 60 * 60
 
-  public func copy(_ shot: Shot, from frozen: FrozenDisplay, settings: AppSettings) -> ExportedShot {
-    ExportedShot(shot: shot, fileURL: URL(fileURLWithPath: NSTemporaryDirectory()))
+  /// `~/Library/Caches/me.arianpradana.snapnote/shots`, where temp PNGs live.
+  public nonisolated static var defaultDirectory: URL {
+    FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appending(path: "me.arianpradana.snapnote/shots", directoryHint: .isDirectory)
+  }
+
+  private let directory: URL
+  private var pending: (export: PendingExport, pasteboard: NSPasteboard, changeCount: Int)?
+
+  public init(directory: URL = ShotOutput.defaultDirectory) {
+    self.directory = directory
+  }
+
+  /// Puts `shot` on `pasteboard` and returns before the image is rendered. The PNG and the temp file
+  /// are made on a background queue; a reader that asks first waits for that same work.
+  @discardableResult
+  public func copy(_ shot: Shot, from frozen: FrozenDisplay, settings: AppSettings, pasteboard: NSPasteboard = .general)
+    -> ExportedShot
+  {
+    let signpost = Signposts.begin(.returnToClipboard)
+    defer { Signposts.end(.returnToClipboard, signpost) }
+    let fileURL = temporaryFileURL()
+    let export = PendingExport(
+      shot: shot, frozen: frozen, options: RenderOptions(settings), text: ClipboardText.text(for: shot.prompt, settings: settings),
+      fileURL: fileURL)
+    pasteboard.clearContents()
+    pasteboard.writeObjects([export.pasteboardItem()])
+    pending = (export, pasteboard, pasteboard.changeCount)
+    return ExportedShot(shot: shot, fileURL: fileURL)
   }
 
   /// Writes any pending lazy PNG now. Call from applicationWillTerminate.
-  public func flush() {}
+  public func flush() {
+    guard let (export, pasteboard, changeCount) = pending else { return }
+    pending = nil
+    guard pasteboard.changeCount == changeCount, let item = export.eagerPasteboardItem() else { return }
+    pasteboard.clearContents()
+    pasteboard.writeObjects([item])
+  }
 
   /// Deletes temp PNGs older than 24 h. Call at launch.
-  public func cleanTemporaryFiles() {}
+  public func cleanTemporaryFiles(now: Date = Date()) {
+    let files = FileManager.default
+    let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+    guard let entries = try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys)) else { return }
+    for entry in entries {
+      let modified = (try? entry.resourceValues(forKeys: keys))?.contentModificationDate ?? .distantPast
+      if now.timeIntervalSince(modified) > Self.temporaryFileLifetime { try? files.removeItem(at: entry) }
+    }
+  }
+
+  /// A fresh folder per shot keeps the spec file name while two copies in one second stay apart.
+  private func temporaryFileURL() -> URL {
+    directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+      .appending(path: ShotFileName.make(for: Date()), directoryHint: .notDirectory)
+  }
+}
+
+/// What goes on the clipboard as text: the prompt exactly as typed, when it has any content and the
+/// setting allows it. OUT-1, SET-3.
+enum ClipboardText {
+  static func text(for prompt: String, settings: AppSettings) -> String? {
+    guard settings.copyPromptText, !prompt.allSatisfy(\.isWhitespace) else { return nil }
+    return prompt
+  }
+}
+
+/// One shot's render, PNG encoding and temp file, started on a background queue at once. It also
+/// provides the lazy pasteboard types, waiting for that work when a reader asks first.
+final class PendingExport: NSObject, NSPasteboardItemDataProvider, Sendable {
+  let fileURL: URL
+  let text: String?
+  private let done = DispatchGroup()
+  private let png = Mutex<Data?>(nil)
+
+  init(shot: Shot, frozen: FrozenDisplay, options: RenderOptions, text: String?, fileURL: URL) {
+    self.fileURL = fileURL
+    self.text = text
+    super.init()
+    done.enter()
+    DispatchQueue.global(qos: .userInitiated).async { [self] in
+      let data = ShotRenderer.render(shot, from: frozen, options: options).flatMap(ShotRenderer.png)
+      if let data { Self.write(data, to: fileURL) }
+      png.withLock { $0 = data }
+      done.leave()
+    }
+  }
+
+  /// The PNG once it is ready, after writing the temp file. Blocks until then.
+  func waitForPNG() -> Data? {
+    done.wait()
+    return png.withLock { $0 }
+  }
+
+  /// One item: public.png and public.file-url provided lazily, with the text between them.
+  func pasteboardItem() -> NSPasteboardItem {
+    let item = NSPasteboardItem()
+    item.setDataProvider(self, forTypes: [.png])
+    if let text { item.setString(text, forType: .string) }
+    item.setDataProvider(self, forTypes: [.fileURL])
+    return item
+  }
+
+  /// The same item with every type written now, for when the app quits before a reader asks.
+  func eagerPasteboardItem() -> NSPasteboardItem? {
+    guard let data = waitForPNG() else { return nil }
+    let item = NSPasteboardItem()
+    item.setData(data, forType: .png)
+    if let text { item.setString(text, forType: .string) }
+    item.setString(fileURL.absoluteString, forType: .fileURL)
+    return item
+  }
+
+  func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+    guard let data = waitForPNG() else { return }
+    switch type {
+    case .png: item.setData(data, forType: .png)
+    case .fileURL: item.setString(fileURL.absoluteString, forType: .fileURL)
+    default: break
+    }
+  }
+
+  private static func write(_ data: Data, to fileURL: URL) {
+    try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? data.write(to: fileURL, options: .atomic)
+  }
 }
