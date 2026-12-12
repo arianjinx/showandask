@@ -8,24 +8,27 @@ struct OnboardingView: View {
   let status: SystemStatus
   let finish: () -> Void
 
-  @State private var step = OnboardingStep.keys
+  @State private var step: OnboardingStep
+
+  init(store: SettingsStore, status: SystemStatus, finish: @escaping () -> Void, step: OnboardingStep = .keys) {
+    self.store = store
+    self.status = status
+    self.finish = finish
+    _step = State(initialValue: step)
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Image(systemName: symbol)
-        .font(.system(size: 40, weight: .regular))
-        .foregroundStyle(.tint)
-        .accessibilityHidden(true)
+      header
       content
       if showsKeysFooter {
-        Divider()
-        Text("You can change your keys anytime in Settings › Shortcuts.")
+        Text("You can switch back anytime in Settings › Shortcuts.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
     }
     .padding(28)
-    .frame(width: 460)
+    .frame(width: 540)
     .fixedSize(horizontal: false, vertical: true)
     .onAppear(perform: status.beginWatching)
     .onDisappear(perform: status.endWatching)
@@ -40,6 +43,21 @@ struct OnboardingView: View {
     switch step {
     case .keys, .freeingKeys, .keysFreed: true
     case .screenRecording, .accessibility, .finished: false
+    }
+  }
+
+  /// The app icon on the key question, a symbol for the steps after it.
+  @ViewBuilder private var header: some View {
+    if step == .keys {
+      Image(nsImage: NSApp.applicationIconImage)
+        .resizable()
+        .frame(width: 64, height: 64)
+        .accessibilityHidden(true)
+    } else {
+      Image(systemName: symbol)
+        .font(.system(size: 40, weight: .regular))
+        .foregroundStyle(.tint)
+        .accessibilityHidden(true)
     }
   }
 
@@ -67,13 +85,25 @@ struct OnboardingView: View {
   private var keysQuestion: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("Use your screenshot keys for Snapnote?").font(.title2.bold())
-      Text("Keep pressing \(key(.captureArea)) as you do now. Snapnote opens instead, and one paste carries the screenshot, your marks and your ask.")
+      Text("The shortcuts you already know will open Snapnote instead of the system tool. Nothing new to learn.")
+        .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
-      Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+      Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
         mapping(key(.captureArea), "Capture an area, snapping to windows and elements")
-        mapping("\(key(.captureArea)), then Space", "Capture a window or element")
+        mapping(key(.captureArea), then: "Space", "Capture a window or one UI element")
         mapping(key(.captureFullScreen), "Capture the full screen")
         mapping(key(.openTray), "Open the tray (coming soon)")
+      }
+      .padding(12)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+      if status.systemKeysOn {
+        Text("Next, System Settings opens at Keyboard Shortcuts › Screenshots. Untick the boxes for \(key(.captureFullScreen)), \(key(.captureArea)) and \(key(.openTray)), plus their ⌃ copies. Snapnote takes over right away.")
+          .foregroundStyle(.blue)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(12)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       }
       HStack {
         Spacer()
@@ -84,9 +114,9 @@ struct OnboardingView: View {
     }
   }
 
-  private func mapping(_ keys: String, _ action: String) -> some View {
+  private func mapping(_ keys: String, then second: String? = nil, _ action: String) -> some View {
     GridRow {
-      Text(keys).monospacedDigit().foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+      KeycapChip(keys, then: second).gridColumnAlignment(.leading)
       Text(action)
     }
   }
@@ -94,7 +124,7 @@ struct OnboardingView: View {
   private var freeingKeys: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Untick the macOS screenshot keys").font(.title2.bold())
-      Text("In Keyboard Shortcuts, choose Screenshots, then untick its boxes. Snapnote moves on as soon as they are off.")
+      Text("In Keyboard Shortcuts, choose Screenshots, then untick the boxes for \(key(.captureFullScreen)), \(key(.captureArea)) and \(key(.openTray)), plus their ⌃ copies. Snapnote moves on as soon as they are off.")
         .fixedSize(horizontal: false, vertical: true)
       HStack {
         ProgressView().controlSize(.small)
@@ -168,5 +198,34 @@ struct OnboardingView: View {
   private func send(_ event: OnboardingEvent) {
     status.refresh()
     step = OnboardingFlow.next(from: step, on: event, systemKeysOn: status.systemKeysOn, granted: status.granted)
+  }
+}
+
+/// A key combination as a small rounded chip, with an optional second key in words, such as "⇧⌘4 then Space".
+struct KeycapChip: View {
+  let keys: String
+  let second: String?
+
+  init(_ keys: String, then second: String? = nil) {
+    self.keys = keys
+    self.second = second
+  }
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Text(keys)
+      if let second {
+        Text("then").foregroundStyle(.secondary)
+        Text(second)
+      }
+    }
+    .font(.system(size: 11, weight: .medium))
+    .monospacedDigit()
+    .padding(.horizontal, 6)
+    .padding(.vertical, 2)
+    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.background))
+    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(.separator))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel([keys, second.map { "then " + $0 }].compactMap { $0 }.joined(separator: " "))
   }
 }
