@@ -11,6 +11,9 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   private static let minimumDrag = 4.0
   private static let panelWidths = 360.0...560.0
   private static let labelPadding = NSSize(width: 6, height: 3)
+  private static let pillReach = 4.0
+  private static let moveGlyph = "arrow.up.and.down.and.arrow.left.and.right"
+  private static let moveHint = "Drag to move · or hold Space and drag inside"
 
   private enum Gesture {
     case idle
@@ -18,11 +21,14 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     case moving(id: Int, last: Point, before: Shot)
     case reshaping(id: Int, handle: AnnotationHandle, before: Shot)
     case resizingSelection(SelectionHandle, before: Shot)
+    /// Moves the whole selection. `pillOffset` is where the size pill sat from the selection's origin at the press.
+    case movingSelection(press: Point, before: Shot, pillOffset: Point)
   }
 
-  /// The cursor over the view: a resize arrow on the selection's corners and sides, a crosshair inside it.
+  /// The cursor over the view: a resize arrow on the selection's corners and sides, a crosshair inside it,
+  /// an open hand where a press would move the selection.
   private enum Pointer: Hashable {
-    case resize(SelectionHandle), draw, text, arrow
+    case resize(SelectionHandle), draw, text, arrow, move, moving
 
     var cursor: NSCursor {
       switch self {
@@ -30,6 +36,8 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
       case .draw: .crosshair
       case .text: .iBeam
       case .arrow: .arrow
+      case .move: .openHand
+      case .moving: .closedHand
       }
     }
   }
@@ -59,13 +67,17 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   private let toolbar = AnnotateToolbar()
   private let canvasHost = CanvasHostView()
   private let canvas: CanvasLayers
-  private let sizePill = NSView()
+  private let sizePill = PillView()
   private let sizeText = NSTextField(labelWithString: "")
   private var history: UndoStack<Shot>
   private var gesture = Gesture.idle
   private var textEdit: TextEdit?
   private var shownPointer: Pointer?
   private var isFinished = false
+  private var spaceHeld = false
+  private var pillHot = false {
+    didSet { if pillHot != oldValue { sizePill.layer?.backgroundColor = Self.pillFill(hot: pillHot) } }
+  }
 
   init(frozen: FrozenDisplay, shot: Shot) {
     self.frozen = frozen
@@ -96,14 +108,32 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     return true
   }
 
+  override func resignFirstResponder() -> Bool {
+    spaceHeld = false
+    return true
+  }
+
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     setFocus(focus)
   }
 
   override func keyDown(with event: NSEvent) {
+    if UInt32(event.keyCode) == KeyCode.space, focus == .canvas, event.modifierFlags.isDisjoint(with: [.command, .option, .control]) {
+      if !event.isARepeat, !spaceHeld {
+        spaceHeld = true
+        refreshPointer()
+      }
+      return
+    }
     if let press = KeyPress(event: event), handle(press) { return }
     super.keyDown(with: event)
+  }
+
+  override func keyUp(with event: NSEvent) {
+    guard UInt32(event.keyCode) == KeyCode.space else { return super.keyUp(with: event) }
+    spaceHeld = false
+    refreshPointer()
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -227,7 +257,9 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   override func mouseDown(with event: NSEvent) {
     let point = location(of: event)
     setFocus(.canvas)
-    if let grab = annotationHandle(at: point) {
+    if (spaceHeld && shot.selection.contains(point)) || pillTarget.contains(point.cg) {
+      startMovingSelection(at: point)
+    } else if let grab = annotationHandle(at: point) {
       gesture = .reshaping(id: grab.id, handle: grab.handle, before: shot)
     } else if let handle = SelectionHandle.at(point, on: shot.selection, reach: Self.grabRadius) {
       gesture = .resizingSelection(handle, before: shot)
@@ -269,6 +301,10 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
       let display = frozen.info.localBounds
       shot.selection = frozen.info.grid.round(
         handle.resize(before.selection, to: point, in: display, minimum: Self.minimumSelection))
+    case .movingSelection(let press, let before, _):
+      shot.selection = SelectionMove.moved(
+        before.selection, press: press, pointer: point, lockAxis: event.modifierFlags.contains(.shift),
+        in: frozen.info.localBounds, grid: frozen.info.grid)
     }
     refresh()
   }
@@ -280,10 +316,13 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     case .drawing(_, let start, let before):
       let end = AnnotationGeometry.clamp(location(of: event), to: before.selection)
       if AnnotationGeometry.distance(from: start, to: end) < Self.minimumDrag { apply(before) } else { commit(shot) }
-    case .moving(_, _, let before), .reshaping(_, _, let before), .resizingSelection(_, let before):
+    case .moving(_, _, let before), .reshaping(_, _, let before), .resizingSelection(_, let before),
+      .movingSelection(_, let before, _):
       if shot != before { commit(shot) }
     }
     gesture = .idle
+    layoutChrome()
+    shownPointer = nil
     showPointer(at: location(of: event))
   }
 
@@ -310,14 +349,35 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   /// cursor it started with. SEL-4.
   private func showPointer(at point: Point) {
     guard case .idle = gesture else { return }
+    pillHot = pillTarget.contains(point.cg)
     let pointer = pointer(at: point)
     guard pointer != shownPointer else { return }
     shownPointer = pointer
     pointer.cursor.set()
   }
 
+  /// Puts the cursor right for the pointer's current spot, after Space goes down or up.
+  private func refreshPointer() {
+    guard let window else { return }
+    showPointer(at: Point(cg: convert(window.mouseLocationOutsideOfEventStream, from: nil)))
+  }
+
+  /// The size pill's frame grown by `pillReach`, the grab area of the move handle.
+  private var pillTarget: CGRect { sizePill.frame.insetBy(dx: -Self.pillReach, dy: -Self.pillReach) }
+
+  private func startMovingSelection(at point: Point) {
+    selectedID = nil
+    let origin = shot.selection.origin
+    let offset = Point(x: sizePill.frame.minX - origin.x, y: sizePill.frame.minY - origin.y)
+    gesture = .movingSelection(press: point, before: shot, pillOffset: offset)
+    pillHot = true
+    shownPointer = .moving
+    NSCursor.closedHand.set()
+  }
+
   private func pointer(at point: Point) -> Pointer {
-    let chrome = [toolbar, promptPanel, sizePill].contains { $0.frame.contains(point.cg) }
+    if pillTarget.contains(point.cg) { return .move }
+    let chrome = [toolbar, promptPanel].contains { $0.frame.contains(point.cg) }
     if chrome {
       let text = promptPanel.textView
       return text.convert(text.visibleRect, to: self).contains(point.cg) ? .text : .arrow
@@ -325,7 +385,8 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     if annotationHandle(at: point) == nil, let handle = SelectionHandle.at(point, on: shot.selection, reach: Self.grabRadius) {
       return .resize(handle)
     }
-    return shot.selection.contains(point) ? .draw : .arrow
+    guard shot.selection.contains(point) else { return .arrow }
+    return spaceHeld ? .move : .draw
   }
 
   private func startTool(at point: Point) {
@@ -440,10 +501,13 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     promptPanel.frame = docked.panel.cg
     promptPanel.needsLayout = true
 
-    sizeText.stringValue = SizeLabel.text(for: shot.selection, scale: shot.scale)
+    sizeText.attributedStringValue = Self.pillText(SizeLabel.text(for: shot.selection, scale: shot.scale))
     let textSize = sizeText.fittingSize
     let pill = Size(width: textSize.width + 2 * Self.labelPadding.width, height: textSize.height + 2 * Self.labelPadding.height)
-    let origin = SizeLabel.origin(size: pill, selection: shot.selection, toolbar: docked.toolbar, panel: docked.panel, display: display)
+    var origin = SizeLabel.origin(size: pill, selection: shot.selection, toolbar: docked.toolbar, panel: docked.panel, display: display)
+    if case .movingSelection(_, _, let offset) = gesture {
+      origin = Point(x: shot.selection.minX + offset.x, y: shot.selection.minY + offset.y)
+    }
     sizePill.frame = Rect(origin: origin, size: pill).cg
     sizeText.frame = NSRect(origin: NSPoint(x: Self.labelPadding.width, y: Self.labelPadding.height), size: textSize)
   }
@@ -452,9 +516,31 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     sizeText.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
     sizeText.textColor = .white
     sizePill.wantsLayer = true
-    sizePill.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.7).cgColor
+    sizePill.layer?.backgroundColor = Self.pillFill(hot: false)
     sizePill.layer?.cornerRadius = 5
     sizePill.addSubview(sizeText)
+    sizePill.toolTip = Self.moveHint
+    sizePill.setAccessibilityElement(true)
+    sizePill.setAccessibilityRole(.handle)
+    sizePill.setAccessibilityLabel("Move selection")
+    sizePill.setAccessibilityHelp(Self.moveHint)
+  }
+
+  private static func pillFill(hot: Bool) -> CGColor {
+    NSColor.black.withAlphaComponent(hot ? 0.85 : 0.7).cgColor
+  }
+
+  /// The move glyph, then the size, as one string so the label lays itself out. ANN-6.
+  private static func pillText(_ size: String) -> NSAttributedString {
+    let glyphFont = NSFont.systemFont(ofSize: 10, weight: .medium)
+    let text = NSMutableAttributedString(
+      attributedString: Keycap.symbol(moveGlyph, font: glyphFont, ink: NSColor.white.withAlphaComponent(0.85)))
+    text.addAttribute(.kern, value: 4, range: NSRange(location: 0, length: text.length))
+    text.append(NSAttributedString(string: size, attributes: [
+      .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium),
+      .foregroundColor: NSColor.white,
+    ]))
+    return text
   }
 
   private func wireChrome() {
@@ -469,6 +555,13 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     promptPanel.onHeightChange = { [weak self] in self?.layoutChrome() }
     promptPanel.textView.onKey = { [weak self] press in self?.handle(press) ?? false }
     promptPanel.textView.onFocus = { [weak self] in self?.focus = .prompt }
+  }
+}
+
+/// The size label, which takes its own clicks so a press on its text still reaches the move handle.
+private final class PillView: NSView {
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    frame.contains(point) ? self : nil
   }
 }
 

@@ -107,8 +107,8 @@ Acceptance criteria:
 - **CAP-4:** hover outlines the smallest candidate that contains the cursor and is at least 24 × 24 pt (Assumption). A label above shows the element name and size in points; a breadcrumb below shows the hierarchy (for example Browser window › Page › Checkout card).
 - **CAP-5:** ↑ selects the parent candidate, ↓ goes back to the child, Tab cycles candidates that overlap at the cursor.
 - **CAP-6:** click (or ⏎) takes the highlighted candidate plus padding on every side (default 16 pt, set in Settings), clamped to the display. ⌥-click takes it tight with no padding.
-- **CAP-7:** Space toggles window mode, where only whole windows are candidates, as in the macOS tool.
-- **CAP-8:** a hint bar near the bottom lists: ⏎ Take element, drag Draw area, Space Window mode, ↑↓ Parent / child, ⌥ Tight crop, esc Cancel.
+- **CAP-7:** Space toggles window mode, where only whole windows are candidates, as in the macOS tool. Hold ⌘ to outline the whole window under the cursor; ⌘-click takes it. ⌘ held from the hotkey does not count until it is released once.
+- **CAP-8:** a hint bar near the bottom lists, in element mode: ⏎ Take element, ⌘ click Whole window, drag Draw area, ↑↓ Parent / child, ⌥ Tight crop, esc Cancel.
 - **CAP-9:** for Electron apps, set the AXManualAccessibility attribute on the target app before reading its tree. For Chrome, accept a shallow tree and rely on Vision for the rest.
 - **CAP-10:** ⌘⇧3 (full screen) skips hover and goes straight to annotate with the whole display under the cursor selected.
 
@@ -144,7 +144,7 @@ Acceptance criteria:
 - **ANN-3:** click selects an annotation; drag moves it; its handles resize it; Delete removes it.
 - **ANN-4:** redact pixelates the area. The pixels are destroyed in every export, never only covered by a layer that could be removed.
 - **ANN-5:** dropping a marker places the next number (1, 2, 3…), appends a prompt line starting with that number and a full stop, and moves the text cursor to that line. Deleting a marker renumbers later markers and their matching line prefixes.
-- **ANN-6:** the selection handles still work in annotate mode; resizing re-crops from the frozen frame and keeps annotations at their screen positions.
+- **ANN-6:** the selection handles still work in annotate mode; resizing re-crops from the frozen frame and keeps annotations at their screen positions. Drag the size label, or hold Space and drag inside, to move the selection; marks stay on their pixels, and one move is one undo step.
 - **ANN-7:** a size label beside the selection shows width × height in points and the scale (for example 520 × 360 · @2x).
 
 Acceptance criteria:

@@ -52,3 +52,8 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Dragging near where a hidden window's edge would be does not snap; a visible window or element edge does. SEL-1
 - [ ] After release, the selection's corners show diagonal resize cursors and its sides straight ones, along the whole side; inside it shows a crosshair; over the prompt an I-beam; dragging a corner or side resizes it with the cursor unchanged. SEL-4, ANN-6
 - [ ] A screen dimmer does not darken Snapnote (CAP-1): with Dimmer on, ⇧⌘4 shows the frozen screen at full brightness above the tint, and the copied image has the screen's real colors.
+- [ ] Move the selection: drag the size label (open hand on hover, closed hand while dragging), or hold Space and drag inside it; the toolbar and prompt panel follow, Shift locks one axis, and the selection stops whole at the display edge. ANN-6, SEL-2
+- [ ] Space-drag over an arrow moves the selection, not the arrow; Space in the prompt types a space. ANN-6
+- [ ] ⌘Z undoes one move in one step, and marks stay on their pixels after a move; marks moved out of the frame are gone from the export and return when moved back. ANN-6
+- [ ] Known gap: when a move or resize clips a marker out of the frame, its numbered line stays in the prompt. ANN-6
+- [ ] Hold ⌘ while hovering: the outline, label and crop jump to the whole window; releasing ⌘ brings back the element; ⌘-click takes the window; the label shows a "⌘ window" chip over elements. With ⌘ still down from ⇧⌘4, nothing peeks until ⌘ is released once. CAP-7, CAP-8
