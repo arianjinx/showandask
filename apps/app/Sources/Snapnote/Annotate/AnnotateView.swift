@@ -20,6 +20,20 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     case resizingSelection(SelectionHandle, before: Shot)
   }
 
+  /// The cursor over the view: a resize arrow on the selection's corners and sides, a crosshair inside it.
+  private enum Pointer: Hashable {
+    case resize(SelectionHandle), draw, text, arrow
+
+    var cursor: NSCursor {
+      switch self {
+      case .resize(let handle): NSCursor.frameResize(position: handle.framePosition, directions: .all)
+      case .draw: .crosshair
+      case .text: .iBeam
+      case .arrow: .arrow
+      }
+    }
+  }
+
   private struct TextEdit {
     let id: Int?
     let origin: Point
@@ -50,6 +64,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   private var history: UndoStack<Shot>
   private var gesture = Gesture.idle
   private var textEdit: TextEdit?
+  private var shownPointer: Pointer?
   private var isFinished = false
 
   init(frozen: FrozenDisplay, shot: Shot) {
@@ -214,7 +229,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     setFocus(.canvas)
     if let grab = annotationHandle(at: point) {
       gesture = .reshaping(id: grab.id, handle: grab.handle, before: shot)
-    } else if let handle = SelectionHandle.all.first(where: { near($0.position(on: shot.selection), point) }) {
+    } else if let handle = SelectionHandle.at(point, on: shot.selection, reach: Self.grabRadius) {
       gesture = .resizingSelection(handle, before: shot)
       for edge in handle.edges {
         activeEdges = activeEdges.filter { $0.isVertical != edge.isVertical }.union([edge])
@@ -269,6 +284,48 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
       if shot != before { commit(shot) }
     }
     gesture = .idle
+    showPointer(at: location(of: event))
+  }
+
+  override func updateTrackingAreas() {
+    trackingAreas.forEach(removeTrackingArea)
+    addTrackingArea(NSTrackingArea(
+      rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .cursorUpdate, .activeAlways, .inVisibleRect],
+      owner: self))
+    super.updateTrackingAreas()
+  }
+
+  override func cursorUpdate(with event: NSEvent) {
+    shownPointer = nil
+    showPointer(at: location(of: event))
+  }
+
+  override func mouseEntered(with event: NSEvent) { cursorUpdate(with: event) }
+
+  override func mouseMoved(with event: NSEvent) {
+    showPointer(at: location(of: event))
+  }
+
+  /// Sets the cursor for what a press at `point` would do, only when that changes. A drag keeps the
+  /// cursor it started with. SEL-4.
+  private func showPointer(at point: Point) {
+    guard case .idle = gesture else { return }
+    let pointer = pointer(at: point)
+    guard pointer != shownPointer else { return }
+    shownPointer = pointer
+    pointer.cursor.set()
+  }
+
+  private func pointer(at point: Point) -> Pointer {
+    let chrome = [toolbar, promptPanel, sizePill].contains { $0.frame.contains(point.cg) }
+    if chrome {
+      let text = promptPanel.textView
+      return text.convert(text.visibleRect, to: self).contains(point.cg) ? .text : .arrow
+    }
+    if annotationHandle(at: point) == nil, let handle = SelectionHandle.at(point, on: shot.selection, reach: Self.grabRadius) {
+      return .resize(handle)
+    }
+    return shot.selection.contains(point) ? .draw : .arrow
   }
 
   private func startTool(at point: Point) {
@@ -418,4 +475,20 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
 private final class CanvasHostView: NSView {
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+extension SelectionHandle {
+  /// The corner or side this handle sits on, for the resize cursor.
+  var framePosition: NSCursor.FrameResizePosition {
+    switch edges {
+    case [.left, .top]: .topLeft
+    case [.right, .top]: .topRight
+    case [.left, .bottom]: .bottomLeft
+    case [.right, .bottom]: .bottomRight
+    case [.left]: .left
+    case [.right]: .right
+    case [.top]: .top
+    default: .bottom
+    }
+  }
 }

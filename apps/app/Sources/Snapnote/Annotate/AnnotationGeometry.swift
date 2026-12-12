@@ -12,31 +12,6 @@ enum AnnotationHandle: Hashable, Sendable {
   ]
 }
 
-/// One of the eight grab points on the selection's edge. ANN-6.
-struct SelectionHandle: Hashable, Sendable {
-  let edges: Set<Edge>
-
-  static let all: [SelectionHandle] = [
-    [.left, .top], [.top], [.right, .top], [.right], [.right, .bottom], [.bottom], [.left, .bottom], [.left],
-  ].map { SelectionHandle(edges: Set($0)) }
-
-  func position(on rect: Rect) -> Point {
-    let x = edges.contains(.left) ? rect.minX : edges.contains(.right) ? rect.maxX : rect.center.x
-    let y = edges.contains(.top) ? rect.minY : edges.contains(.bottom) ? rect.maxY : rect.center.y
-    return Point(x: x, y: y)
-  }
-
-  /// The selection with this handle dragged to `point`, kept inside `display` and at least `minimum` wide and tall.
-  func resize(_ rect: Rect, to point: Point, in display: Rect, minimum: Double) -> Rect {
-    var minX = rect.minX, maxX = rect.maxX, minY = rect.minY, maxY = rect.maxY
-    if edges.contains(.left) { minX = min(max(point.x, display.minX), maxX - minimum) }
-    if edges.contains(.right) { maxX = max(min(point.x, display.maxX), minX + minimum) }
-    if edges.contains(.top) { minY = min(max(point.y, display.minY), maxY - minimum) }
-    if edges.contains(.bottom) { maxY = max(min(point.y, display.maxY), minY + minimum) }
-    return Rect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
-  }
-}
-
 /// Hit testing, moving and resizing annotations, in display-local points. ANN-3.
 enum AnnotationGeometry {
   static let markerDiameter = 24.0

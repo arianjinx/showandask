@@ -97,6 +97,11 @@ import Testing
     #expect(resized == .box(Rect(x: 10, y: 10, width: 40, height: 30)))
   }
 
+  @Test func cornersShowDiagonalResizeCursorsAndSidesStraightOnes() {
+    let positions: [NSCursor.FrameResizePosition] = [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
+    #expect(SelectionHandle.all.map(\.framePosition) == positions)
+  }
+
   @Test func selectionHandlesStayOnTheDisplayAndAboveTheMinimum() {
     let display = Rect(x: 0, y: 0, width: 100, height: 100)
     let selection = Rect(x: 20, y: 20, width: 40, height: 40)
