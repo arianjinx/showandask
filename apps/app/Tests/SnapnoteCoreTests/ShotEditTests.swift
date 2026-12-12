@@ -12,6 +12,14 @@ import Testing
     #expect(two.nextAnnotationID == second + 1)
   }
 
+  @Test func knowsWhenARedactionHidesPixels() {
+    let (boxed, _) = base.adding(.box(Rect(x: 120, y: 120, width: 50, height: 40)), color: .red)
+    #expect(!boxed.hasRedactions)
+    let (redacted, id) = boxed.adding(.redact(Rect(x: 200, y: 200, width: 50, height: 40)), color: .red)
+    #expect(redacted.hasRedactions)
+    #expect(!redacted.removing(id).hasRedactions)
+  }
+
   @Test func moveResizeRecolorAndRemove() {
     let (shot, id) = base.adding(.box(Rect(x: 120, y: 120, width: 50, height: 40)), color: .red)
     let moved = shot.moving(id, dx: 10, dy: -5)

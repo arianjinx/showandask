@@ -187,4 +187,10 @@ public struct Shot: Hashable, Sendable, Codable {
   public var markerNumbers: [Int] {
     annotations.compactMap(\.markerNumber).sorted()
   }
+
+  /// True when a redaction hides part of the shot, so its frozen pixels must never be shown as they
+  /// are. ANN-4.
+  public var hasRedactions: Bool {
+    annotations.contains { if case .redact = $0.shape { true } else { false } }
+  }
 }

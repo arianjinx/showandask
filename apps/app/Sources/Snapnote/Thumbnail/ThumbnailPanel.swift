@@ -158,8 +158,10 @@ final class ThumbnailPanel {
     }
   }
 
-  /// The frozen pixels of the selection, shown at once while the annotated PNG loads.
+  /// The frozen pixels of the selection, shown at once while the annotated PNG loads. None when a
+  /// redaction would show through, since only the render destroys those pixels. ANN-4.
   private static func placeholder(_ shot: Shot, _ frozen: FrozenDisplay) -> NSImage? {
+    guard !shot.hasRedactions else { return nil }
     let scale = frozen.info.scale
     let crop = CGRect(
       x: shot.selection.minX * scale, y: shot.selection.minY * scale,
