@@ -35,12 +35,13 @@ final class HintBar: NSVisualEffectView {
     stack.orientation = .vertical
     stack.alignment = .centerX
     stack.spacing = 4
-    stack.edgeInsets = Self.padding
     stack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(stack)
     NSLayoutConstraint.activate([
-      stack.leadingAnchor.constraint(equalTo: leadingAnchor), stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-      stack.topAnchor.constraint(equalTo: topAnchor), stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+      stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.padding.left),
+      stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.padding.right),
+      stack.topAnchor.constraint(equalTo: topAnchor, constant: Self.padding.top),
+      stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.padding.bottom),
     ])
     isHidden = true
   }

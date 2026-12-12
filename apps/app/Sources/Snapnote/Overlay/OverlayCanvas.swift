@@ -62,6 +62,7 @@ final class OverlayCanvas: NSView {
       let backing = window?.backingScaleFactor ?? 2
       let accent = NSColor.controlAccentColor.cgColor
       let pink = NSColor.systemPink.cgColor
+      let pinkPill = (NSColor.systemPink.blended(withFraction: 0.25, of: .black) ?? .systemPink).cgColor
       let fill = NSColor.windowBackgroundColor.withAlphaComponent(0.92).cgColor
       let ink = NSColor.labelColor.cgColor
       let font = NSFont.systemFont(ofSize: 12, weight: .medium)
@@ -73,8 +74,8 @@ final class OverlayCanvas: NSView {
       label.style(font: font, fill: fill, ink: ink, scale: backing)
       breadcrumb.style(font: NSFont.systemFont(ofSize: 11), fill: fill, ink: NSColor.secondaryLabelColor.cgColor, scale: backing)
       sizeLabel.style(font: digits, fill: fill, ink: ink, scale: backing)
-      equalPadding.style(font: font, fill: pink, ink: NSColor.white.cgColor, scale: backing)
-      guideLabels.forEach { $0.style(font: digits, fill: pink, ink: NSColor.white.cgColor, scale: backing) }
+      equalPadding.style(font: font, fill: pinkPill, ink: NSColor.white.cgColor, scale: backing)
+      guideLabels.forEach { $0.style(font: digits, fill: pinkPill, ink: NSColor.white.cgColor, scale: backing) }
       loupe.style(border: NSColor.white.cgColor, reticle: pink, pill: (digits, fill, ink), scale: backing)
     }
   }
