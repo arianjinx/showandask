@@ -28,5 +28,6 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Opening Snapnote from Finder or Spotlight while it runs shows Settings. MENU-2
 - [ ] Start at login is on after the first launch of the installed app, and the app starts after a log out and in. SET-5
 - [ ] The thumbnail slides out smoothly, and a swipe left dismisses it. OUT-3
+- [ ] With the pointer on the thumbnail, ⌘⇧4 hides it, and E types an E in the prompt. OUT-3
 - [ ] Signposts show in Instruments for hotkey to overlay, ⏎ to clipboard and dismiss, within budget in a release build. Section 5
 - [ ] The paste matrix in `docs/paste-matrix.md` is filled in.

@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     OverlayCoordinator.shared.onOpenChange = { [weak self] open in
       self?.statusMenu?.showCapture(open: open)
+      if open { ThumbnailPanel.shared.hide(animated: false) }
     }
     ThumbnailPanel.shared.onReopen = { shot, frozen in
       OverlayCoordinator.shared.reopen(shot, frozen: frozen)

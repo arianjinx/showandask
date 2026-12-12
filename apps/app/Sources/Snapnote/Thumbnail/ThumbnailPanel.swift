@@ -120,7 +120,8 @@ final class ThumbnailPanel {
     }
   }
 
-  private func hide(animated: Bool) {
+  /// Takes the thumbnail away and releases its E key.
+  func hide(animated: Bool) {
     expiry?.invalidate()
     load?.cancel()
     hoverKey.deactivate()
