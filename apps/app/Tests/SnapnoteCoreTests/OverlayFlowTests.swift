@@ -111,6 +111,16 @@ private func dragged(to point: Point) -> OverlayMachine {
     machine.send(.mouseUp(Point(x: 700, y: 650), tight: false))
     #expect(machine.phase == .adjusting(Adjust(display: main.id, selection: Rect(x: 400, y: 300, width: 300, height: 350), activeCorner: .bottomRight)))
   }
+
+  @Test func theHoveredDisplayShowsTheOutlineWithNameAndSizeAndTheOthersOnlyDim() {
+    let machine = opened()
+    let hovered = OverlayScene(machine, display: main.id)
+    #expect(hovered.outline == card.frame)
+    #expect(hovered.hole == card.frame)
+    #expect(hovered.label == "Card  200 × 100 pt")
+    #expect(hovered.hint == .choosing(windowMode: false))
+    #expect(OverlayScene(machine, display: side.id) == OverlayScene())
+  }
 }
 
 private extension OverlayPhase {
