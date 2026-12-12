@@ -18,7 +18,7 @@ struct OnboardingView: View {
         .accessibilityHidden(true)
       content
       Divider()
-      Text("You can switch back anytime in Settings › Shortcuts.")
+      Text("You can change your keys anytime in Settings › Shortcuts.")
         .font(.footnote)
         .foregroundStyle(.secondary)
     }
@@ -58,11 +58,13 @@ struct OnboardingView: View {
   private var keysQuestion: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("Use your screenshot keys for Snapnote?").font(.title2.bold())
+      Text("Keep pressing \(key(.captureArea)) as you do now. Snapnote opens instead, and one paste carries the shot, your marks and your ask.")
+        .fixedSize(horizontal: false, vertical: true)
       Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
         mapping(key(.captureArea), "Capture an area, snapping to windows and elements")
         mapping("\(key(.captureArea)), then Space", "Capture a window or element")
         mapping(key(.captureFullScreen), "Capture the full screen")
-        mapping(key(.openTray), "Open the tray")
+        mapping(key(.openTray), "Open the tray (coming soon)")
       }
       HStack {
         Spacer()
@@ -83,11 +85,11 @@ struct OnboardingView: View {
   private var freeingKeys: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Untick the macOS screenshot keys").font(.title2.bold())
-      Text("In Keyboard Shortcuts, choose Screenshots and untick its boxes. Snapnote notices on its own.")
+      Text("In Keyboard Shortcuts, choose Screenshots, then untick its boxes. Snapnote moves on as soon as they are off.")
         .fixedSize(horizontal: false, vertical: true)
       HStack {
         ProgressView().controlSize(.small)
-        Text("Waiting for the keys…").foregroundStyle(.secondary)
+        Text("Waiting for you to untick them…").foregroundStyle(.secondary)
         Spacer()
         Button("Open Keyboard Shortcuts") { SystemScreenshotKeys.openSettings() }
           .buttonStyle(.link)
@@ -110,14 +112,14 @@ struct OnboardingView: View {
   private var screenRecording: some View {
     permissionStep(
       .screenRecording, title: "Allow Screen Recording",
-      why: "Snapnote needs it to freeze your screen when you capture. Nothing leaves your Mac.",
+      why: "Snapnote needs it to take the screenshot. Nothing leaves your Mac.",
       skip: "Later")
   }
 
   private var accessibility: some View {
     permissionStep(
       .accessibility, title: "Allow Accessibility (optional)",
-      why: "With it, Snapnote snaps to buttons, cards and panels inside windows; without it, to whole windows.",
+      why: "With it, Snapnote snaps to the buttons, cards and panels inside a window. Without it, Snapnote snaps to whole windows and the shapes it sees.",
       skip: "Skip")
   }
 
