@@ -1,0 +1,133 @@
+import AppKit
+import SnapnoteCore
+import Testing
+
+@testable import Snapnote
+
+@MainActor
+@Suite struct AnnotateKeyMap {
+  @Test func escCancelsFromEitherFocus() {
+    for focused in [true, false] {
+      #expect(AnnotateKeys.action(for: KeyPress(.escape), promptFocused: focused) == .cancel)
+    }
+  }
+
+  @Test func deleteRemovesOnlyFromTheCanvas() {
+    #expect(AnnotateKeys.action(for: KeyPress(.delete), promptFocused: false) == .deleteSelection)
+    #expect(AnnotateKeys.action(for: KeyPress(.delete), promptFocused: true) == .passThrough)
+  }
+
+  @Test func commandZUndoesAndShiftCommandZRedoesInEitherFocus() {
+    for focused in [true, false] {
+      #expect(AnnotateKeys.action(for: KeyPress(.character("z"), modifiers: .command), promptFocused: focused) == .undo)
+      #expect(AnnotateKeys.action(for: KeyPress(.character("z"), modifiers: [.command, .shift]), promptFocused: focused) == .redo)
+    }
+  }
+
+  @Test func eachToolKeyPicksItsToolOnTheCanvas() {
+    for tool in Tool.allCases {
+      let press = KeyPress(.character(Character(tool.rawValue)))
+      #expect(AnnotateKeys.action(for: press, promptFocused: false) == .pickTool(tool))
+      #expect(AnnotateKeys.action(for: press, promptFocused: true) == .passThrough)
+    }
+  }
+}
+
+@MainActor
+@Suite struct AnnotateFocusFlow {
+  @Test func tabMovesFocusBetweenPromptAndCanvas() throws {
+    let view = try AnnotateFixture.view()
+    #expect(view.focus == .canvas)
+    AnnotateFixture.press(.tab, into: view)
+    #expect(view.focus == .prompt)
+    AnnotateFixture.press(.tab, into: view)
+    #expect(view.focus == .canvas)
+  }
+
+  @Test func escCancelsWhileTyping() throws {
+    let view = try AnnotateFixture.view()
+    var cancels = 0
+    view.onCancel = { cancels += 1 }
+    view.setFocus(.prompt)
+    AnnotateFixture.type("ab", into: view)
+    AnnotateFixture.press(.escape, into: view)
+    #expect(cancels == 1)
+  }
+}
+
+@MainActor
+@Suite struct AnnotateShapes {
+  @Test func aClickNearAnArrowSelectsIt() {
+    let arrow = Annotation(id: 7, shape: .arrow(from: Point(x: 0, y: 0), to: Point(x: 100, y: 0)), color: .red)
+    let size: (String) -> Size = { _ in Size(width: 10, height: 10) }
+    #expect(AnnotationGeometry.hit(Point(x: 50, y: 4), in: [arrow], textSize: size) == 7)
+    #expect(AnnotationGeometry.hit(Point(x: 50, y: 20), in: [arrow], textSize: size) == nil)
+  }
+
+  @Test func draggingACornerKeepsTheOppositeCorner() {
+    let box = AnnotationShape.box(Rect(x: 10, y: 10, width: 20, height: 20))
+    let resized = AnnotationGeometry.resized(box, dragging: .corner(horizontal: .right, vertical: .bottom), to: Point(x: 50, y: 40))
+    #expect(resized == .box(Rect(x: 10, y: 10, width: 40, height: 30)))
+  }
+
+  @Test func selectionHandlesStayOnTheDisplayAndAboveTheMinimum() {
+    let display = Rect(x: 0, y: 0, width: 100, height: 100)
+    let selection = Rect(x: 20, y: 20, width: 40, height: 40)
+    let topLeft = SelectionHandle(edges: [.left, .top])
+    #expect(topLeft.resize(selection, to: Point(x: -30, y: -30), in: display, minimum: 8) == Rect(x: 0, y: 0, width: 60, height: 60))
+    #expect(topLeft.resize(selection, to: Point(x: 90, y: 90), in: display, minimum: 8) == Rect(x: 52, y: 52, width: 8, height: 8))
+  }
+}
+
+@MainActor
+@Suite struct AnnotateSizeLabel {
+  @Test func readsPointsAndScale() {
+    #expect(SizeLabel.text(for: Rect(x: 3, y: 4, width: 520, height: 360), scale: 2) == "520 × 360 · @2x")
+    #expect(SizeLabel.text(for: Rect(x: 0, y: 0, width: 20.5, height: 10), scale: 1) == "20.5 × 10 · @1x")
+  }
+
+  @Test func movesInsideWhenThereIsNoRoomAbove() {
+    let display = Rect(x: 0, y: 0, width: 800, height: 600)
+    let label = Size(width: 100, height: 20)
+    let selection = Rect(x: 200, y: 0, width: 300, height: 200)
+    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: Rect(x: 0, y: 500, width: 10, height: 10), display: display)
+    #expect(selection.contains(Point(x: origin.x, y: origin.y)))
+  }
+}
+
+@MainActor
+@Suite struct AnnotateUndo {
+  @Test func undoingABoxKeepsTextTypedAfterIt() {
+    let before = Shot(displayID: 1, scale: 2, selection: Rect(x: 0, y: 0, width: 50, height: 50), prompt: "")
+    var current = before
+    current.annotations = [Annotation(id: 1, shape: .box(Rect(x: 1, y: 1, width: 5, height: 5)), color: .red)]
+    current.prompt = "make it bigger"
+    let restored = UndoRestore.restoring(before, over: current)
+    #expect(restored.annotations.isEmpty)
+    #expect(restored.prompt == "make it bigger")
+  }
+
+  @Test func undoingAMarkerTakesItsLineBack() {
+    let before = Shot(displayID: 1, scale: 2, selection: Rect(x: 0, y: 0, width: 50, height: 50), prompt: "")
+    var current = before
+    current.annotations = [Annotation(id: 1, shape: .marker(center: Point(x: 5, y: 5), number: 1), color: .red)]
+    current.prompt = "1. fix"
+    #expect(UndoRestore.restoring(before, over: current).prompt == "")
+  }
+}
+
+@MainActor
+@Suite struct AnnotatePromptPanel {
+  @Test func growsWithTheTextUpToEightLinesThenScrolls() {
+    let panel = PromptPanel()
+    func height(lines: Int) -> Double {
+      panel.text = Array(repeating: "line", count: lines).joined(separator: "\n")
+      return panel.preferredHeight(width: 400)
+    }
+    let one = height(lines: 1), two = height(lines: 2), eight = height(lines: 8)
+    #expect(two > one)
+    #expect(eight > two)
+    #expect(height(lines: 9) == eight)
+    #expect(height(lines: 30) == eight)
+  }
+}

@@ -5,17 +5,67 @@ import SnapnoteMac
 /// The annotate phase on one display's overlay: the frozen selection, the toolbar docked above,
 /// the prompt panel below, and the canvas tools. ANN-1 to ANN-7, PRM-1 to PRM-4.
 /// It fills the overlay panel's content view; its coordinates are the display's local points.
-final class AnnotateView: NSView {
+final class AnnotateView: NSView, NSTextFieldDelegate {
+  private static let grabRadius = 8.0
+  private static let minimumSelection = 8.0
+  private static let minimumDrag = 4.0
+  private static let panelWidths = 360.0...560.0
+  private static let labelPadding = NSSize(width: 6, height: 3)
+
+  private enum Gesture {
+    case idle
+    case drawing(tool: Tool, start: Point, before: Shot)
+    case moving(id: Int, last: Point, before: Shot)
+    case reshaping(id: Int, handle: AnnotationHandle, before: Shot)
+    case resizingSelection(SelectionHandle, before: Shot)
+  }
+
+  private struct TextEdit {
+    let id: Int?
+    let origin: Point
+    let field: NSTextField
+  }
+
   let frozen: FrozenDisplay
   private(set) var shot: Shot
+  private(set) var tool: Tool = .arrow
+  private(set) var color: MarkColor = .red
+  private(set) var focus: AnnotateFocus = .canvas
+  private(set) var selectedID: Int?
 
   var onCopy: ((Shot) -> Void)?
   var onCancel: (() -> Void)?
+  /// Starts a file drag of the current render from the Drag out button's mouse-down. The overlay
+  /// coordinator wires it; the view stays open until the drop completes.
+  var onDragOut: ((NSEvent) -> Void)?
+
+  let promptPanel = PromptPanel()
+  private let toolbar = AnnotateToolbar()
+  private let canvasHost = CanvasHostView()
+  private let canvas: CanvasLayers
+  private let sizePill = NSView()
+  private let sizeText = NSTextField(labelWithString: "")
+  private var history: UndoStack<Shot>
+  private var gesture = Gesture.idle
+  private var textEdit: TextEdit?
+  private var isFinished = false
 
   init(frozen: FrozenDisplay, shot: Shot) {
     self.frozen = frozen
     self.shot = shot
-    super.init(frame: NSRect(origin: .zero, size: frozen.info.quartzFrame.size))
+    self.history = UndoStack(shot)
+    let frame = NSRect(origin: .zero, size: frozen.info.quartzFrame.size)
+    self.canvas = CanvasLayers(frozen: frozen, bounds: NSRect(origin: .zero, size: frame.size))
+    super.init(frame: frame)
+    wantsLayer = true
+    canvasHost.frame = bounds
+    canvasHost.wantsLayer = true
+    canvasHost.layer?.addSublayer(canvas.root)
+    configureSizeLabel()
+    [canvasHost, sizePill, toolbar, promptPanel].forEach(addSubview)
+    wireChrome()
+    promptPanel.text = shot.prompt
+    refresh()
   }
 
   @available(*, unavailable)
@@ -23,4 +73,331 @@ final class AnnotateView: NSView {
 
   override var isFlipped: Bool { true }
   override var acceptsFirstResponder: Bool { true }
+
+  override func becomeFirstResponder() -> Bool {
+    focus = .canvas
+    return true
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    setFocus(focus)
+  }
+
+  override func keyDown(with event: NSEvent) {
+    if let press = KeyPress(event: event), handle(press) { return }
+    super.keyDown(with: event)
+  }
+
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    guard window?.firstResponder === self, let press = KeyPress(event: event) else {
+      return super.performKeyEquivalent(with: event)
+    }
+    return handle(press) || super.performKeyEquivalent(with: event)
+  }
+
+  /// Runs what `press` means for the current focus. Returns false when the focused control should
+  /// take the key itself, as letters do in the prompt. Section 9 "In annotate".
+  @discardableResult
+  func handle(_ press: KeyPress) -> Bool {
+    perform(AnnotateKeys.action(for: press, promptFocused: focus == .prompt))
+  }
+
+  private func perform(_ action: AnnotateAction) -> Bool {
+    switch action {
+    case .copy: copyShot()
+    case .cancel: cancelShot()
+    case .newLine: promptPanel.insertNewLine()
+    case .switchFocus: setFocus(focus.other)
+    case .pickTool(let next): pick(next)
+    case .cycleColor: cycleColor()
+    case .undo: undo()
+    case .redo: redo()
+    case .deleteSelection: deleteSelection()
+    case .passThrough: return false
+    }
+    return true
+  }
+
+  func setFocus(_ next: AnnotateFocus) {
+    finishTextEditing()
+    focus = next
+    window?.makeFirstResponder(next == .prompt ? promptPanel.textView : self)
+  }
+
+  private func copyShot() {
+    guard !isFinished else { return }
+    finishTextEditing()
+    shot.prompt = promptPanel.text
+    isFinished = true
+    onCopy?(shot)
+  }
+
+  private func cancelShot() {
+    guard !isFinished else { return }
+    isFinished = true
+    onCancel?()
+  }
+
+  private func pick(_ next: Tool) {
+    tool = next
+    refreshToolbar()
+  }
+
+  private func cycleColor() {
+    color = color.next
+    if let id = selectedID, let index = shot.annotations.firstIndex(where: { $0.id == id }) {
+      var next = shot
+      next.annotations[index].color = color
+      commit(next)
+    }
+    refreshToolbar()
+  }
+
+  private func undo() {
+    finishTextEditing()
+    guard history.canUndo else { return }
+    history.undo()
+    apply(UndoRestore.restoring(history.current, over: shot))
+  }
+
+  private func redo() {
+    finishTextEditing()
+    guard history.canRedo else { return }
+    history.redo()
+    apply(UndoRestore.restoring(history.current, over: shot))
+  }
+
+  private func deleteSelection() {
+    guard let id = selectedID else { return }
+    selectedID = nil
+    commit(MarkerNumbering.remove(id, from: shot))
+  }
+
+  private func placeMarker(at point: Point) {
+    let placed = MarkerNumbering.addMarker(to: shot, at: point, color: color)
+    commit(placed.shot)
+    setFocus(.prompt)
+    promptPanel.placeCursor(at: placed.cursor)
+  }
+
+  private func commit(_ next: Shot) {
+    history.push(next)
+    apply(next)
+  }
+
+  private func apply(_ next: Shot) {
+    shot = next
+    if let id = selectedID, !shot.annotations.contains(where: { $0.id == id }) { selectedID = nil }
+    promptPanel.text = shot.prompt
+    refresh()
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    let point = location(of: event)
+    setFocus(.canvas)
+    if let grab = annotationHandle(at: point) {
+      gesture = .reshaping(id: grab.id, handle: grab.handle, before: shot)
+    } else if let handle = SelectionHandle.all.first(where: { near($0.position(on: shot.selection), point) }) {
+      gesture = .resizingSelection(handle, before: shot)
+    } else if let id = AnnotationGeometry.hit(point, in: shot.annotations, textSize: AnnotatePalette.textSize) {
+      selectedID = id
+      if event.clickCount == 2, let annotation = annotation(id), case .text(let origin, _) = annotation.shape {
+        beginTextEditing(at: origin, editing: annotation)
+      } else {
+        gesture = .moving(id: id, last: point, before: shot)
+      }
+    } else {
+      selectedID = nil
+      if shot.selection.contains(point) { startTool(at: point) }
+    }
+    refresh()
+  }
+
+  override func mouseDragged(with event: NSEvent) {
+    let point = location(of: event)
+    let inside = AnnotationGeometry.clamp(point, to: shot.selection)
+    switch gesture {
+    case .idle:
+      return
+    case .drawing(let tool, let start, let before):
+      guard let shape = AnnotationGeometry.shape(for: tool, from: start, to: inside) else { return }
+      var next = before
+      next.annotations.append(Annotation(id: before.nextAnnotationID, shape: shape, color: color))
+      next.nextAnnotationID += 1
+      shot = next
+    case .moving(let id, let last, let before):
+      updateAnnotation(id) { AnnotationGeometry.moved($0, dx: point.x - last.x, dy: point.y - last.y) }
+      gesture = .moving(id: id, last: point, before: before)
+    case .reshaping(let id, let handle, _):
+      updateAnnotation(id) { AnnotationGeometry.resized($0, dragging: handle, to: inside) }
+    case .resizingSelection(let handle, let before):
+      let display = frozen.info.localBounds
+      shot.selection = frozen.info.grid.round(
+        handle.resize(before.selection, to: point, in: display, minimum: Self.minimumSelection))
+    }
+    refresh()
+  }
+
+  override func mouseUp(with event: NSEvent) {
+    switch gesture {
+    case .idle:
+      break
+    case .drawing(_, let start, let before):
+      let end = AnnotationGeometry.clamp(location(of: event), to: before.selection)
+      if AnnotationGeometry.distance(from: start, to: end) < Self.minimumDrag { apply(before) } else { commit(shot) }
+    case .moving(_, _, let before), .reshaping(_, _, let before), .resizingSelection(_, let before):
+      if shot != before { commit(shot) }
+    }
+    gesture = .idle
+  }
+
+  private func startTool(at point: Point) {
+    switch tool {
+    case .marker: placeMarker(at: point)
+    case .text: beginTextEditing(at: point, editing: nil)
+    case .arrow, .box, .highlight, .redact: gesture = .drawing(tool: tool, start: point, before: shot)
+    }
+  }
+
+  private func location(of event: NSEvent) -> Point {
+    Point(cg: convert(event.locationInWindow, from: nil))
+  }
+
+  private func near(_ a: Point, _ b: Point) -> Bool {
+    AnnotationGeometry.distance(from: a, to: b) <= Self.grabRadius
+  }
+
+  private func annotation(_ id: Int) -> Annotation? {
+    shot.annotations.first { $0.id == id }
+  }
+
+  private func annotationHandle(at point: Point) -> (id: Int, handle: AnnotationHandle)? {
+    guard let id = selectedID, let picked = annotation(id) else { return nil }
+    return AnnotationGeometry.handles(of: picked.shape).first { near($0.1, point) }.map { (id, $0.0) }
+  }
+
+  private func updateAnnotation(_ id: Int, _ change: (AnnotationShape) -> AnnotationShape) {
+    guard let index = shot.annotations.firstIndex(where: { $0.id == id }) else { return }
+    shot.annotations[index].shape = change(shot.annotations[index].shape)
+  }
+
+  private func beginTextEditing(at origin: Point, editing existing: Annotation?) {
+    let field = NSTextField(string: "")
+    if case .text(_, let string) = existing?.shape { field.stringValue = string }
+    field.isBordered = false
+    field.drawsBackground = false
+    field.focusRingType = .none
+    field.font = AnnotatePalette.textFont
+    field.textColor = AnnotatePalette.color(existing?.color ?? color)
+    field.delegate = self
+    field.frame = textFieldFrame(origin: origin, string: field.stringValue)
+    addSubview(field, positioned: .below, relativeTo: sizePill)
+    textEdit = TextEdit(id: existing?.id, origin: origin, field: field)
+    window?.makeFirstResponder(field)
+    refresh()
+  }
+
+  private func finishTextEditing() {
+    guard let edit = textEdit else { return }
+    textEdit = nil
+    edit.field.delegate = nil
+    edit.field.removeFromSuperview()
+    let string = edit.field.stringValue
+    var next = shot
+    switch (edit.id, string.isEmpty) {
+    case (nil, true):
+      break
+    case (nil, false):
+      next.annotations.append(Annotation(id: next.nextAnnotationID, shape: .text(origin: edit.origin, string: string), color: color))
+      next.nextAnnotationID += 1
+    case (let id?, true):
+      next = MarkerNumbering.remove(id, from: next)
+    case (let id?, false):
+      if let index = next.annotations.firstIndex(where: { $0.id == id }) {
+        next.annotations[index].shape = .text(origin: edit.origin, string: string)
+      }
+    }
+    if next != shot { commit(next) } else { refresh() }
+  }
+
+  private func textFieldFrame(origin: Point, string: String) -> NSRect {
+    let size = AnnotatePalette.textSize(string + "  ")
+    return NSRect(x: origin.x - 2, y: origin.y, width: size.width + 4, height: size.height + 2)
+  }
+
+  func controlTextDidChange(_ notification: Notification) {
+    guard let edit = textEdit else { return }
+    edit.field.frame = textFieldFrame(origin: edit.origin, string: edit.field.stringValue)
+  }
+
+  func controlTextDidEndEditing(_ notification: Notification) {
+    finishTextEditing()
+  }
+
+  func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+    switch selector {
+    case #selector(cancelOperation(_:)): cancelShot()
+    case #selector(insertNewline(_:)), #selector(insertTab(_:)): setFocus(.canvas)
+    default: return false
+    }
+    return true
+  }
+
+  private func refresh() {
+    canvas.update(shot, chrome: CanvasChrome(selectedID: selectedID, editingTextID: textEdit?.id))
+    refreshToolbar()
+    layoutChrome()
+  }
+
+  private func refreshToolbar() {
+    toolbar.show(tool: tool, color: color, canUndo: history.canUndo, canRedo: history.canRedo)
+  }
+
+  private func layoutChrome() {
+    let display = frozen.info.localBounds
+    let panelWidth = min(max(shot.selection.width, Self.panelWidths.lowerBound), Self.panelWidths.upperBound)
+    let panelSize = Size(width: panelWidth, height: promptPanel.preferredHeight(width: panelWidth))
+    let toolbarSize = Size(width: toolbar.frame.width, height: toolbar.frame.height)
+    let docked = Docking.place(toolbar: toolbarSize, panel: panelSize, around: shot.selection, in: display)
+    toolbar.frame = docked.toolbar.cg
+    promptPanel.frame = docked.panel.cg
+    promptPanel.needsLayout = true
+
+    sizeText.stringValue = SizeLabel.text(for: shot.selection, scale: shot.scale)
+    let textSize = sizeText.fittingSize
+    let pill = Size(width: textSize.width + 2 * Self.labelPadding.width, height: textSize.height + 2 * Self.labelPadding.height)
+    let origin = SizeLabel.origin(size: pill, selection: shot.selection, toolbar: docked.toolbar, display: display)
+    sizePill.frame = Rect(origin: origin, size: pill).cg
+    sizeText.frame = NSRect(origin: NSPoint(x: Self.labelPadding.width, y: Self.labelPadding.height), size: textSize)
+  }
+
+  private func configureSizeLabel() {
+    sizeText.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+    sizeText.textColor = .white
+    sizePill.wantsLayer = true
+    sizePill.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.7).cgColor
+    sizePill.layer?.cornerRadius = 5
+    sizePill.addSubview(sizeText)
+  }
+
+  private func wireChrome() {
+    toolbar.onPickTool = { [weak self] in self?.pick($0) }
+    toolbar.onCycleColor = { [weak self] in self?.cycleColor() }
+    toolbar.onUndo = { [weak self] in self?.undo() }
+    toolbar.onRedo = { [weak self] in self?.redo() }
+    promptPanel.onCopy = { [weak self] in self?.copyShot() }
+    promptPanel.onCancel = { [weak self] in self?.cancelShot() }
+    promptPanel.onDragOut = { [weak self] event in self?.onDragOut?(event) }
+    promptPanel.onTextChange = { [weak self] text in self?.shot.prompt = text }
+    promptPanel.onHeightChange = { [weak self] in self?.layoutChrome() }
+    promptPanel.textView.onKey = { [weak self] press in self?.handle(press) ?? false }
+    promptPanel.textView.onFocus = { [weak self] in self?.focus = .prompt }
+  }
+}
+
+/// Holds the canvas layers under the chrome and lets every click fall through to the annotate view.
+private final class CanvasHostView: NSView {
+  override var isFlipped: Bool { true }
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
