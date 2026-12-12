@@ -98,7 +98,7 @@ struct CaptionBar {
 enum CaptionText {
   /// The prompt's lines, trailing blank lines dropped; empty when the prompt is blank.
   static func lines(of prompt: String) -> [PromptLine] {
-    var lines = PromptComposer.lines(of: prompt).map { $0.marker == nil ? parsed($0.text) : $0 }
+    var lines = PromptComposer.lines(of: prompt)
     while let last = lines.last, last.marker == nil, last.text.allSatisfy(\.isWhitespace) { lines.removeLast() }
     return lines
   }
@@ -109,13 +109,5 @@ enum CaptionText {
       if case .marker(_, let number) = annotation.shape { colors[number] = annotation.color }
     }
     return colors
-  }
-
-  /// The `<n>. ` prefix of PromptComposer's contract, read here too while the Core parser is a stub.
-  private static func parsed(_ text: String) -> PromptLine {
-    let digits = text.prefix { $0.isASCII && $0.isNumber }
-    let rest = text.dropFirst(digits.count)
-    guard !digits.isEmpty, rest.hasPrefix(". "), let number = Int(digits) else { return PromptLine(marker: nil, text: text) }
-    return PromptLine(marker: number, text: String(rest.dropFirst(2)))
   }
 }
