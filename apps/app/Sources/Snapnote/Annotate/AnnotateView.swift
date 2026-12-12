@@ -147,8 +147,10 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     refreshToolbar()
   }
 
-  private func cycleColor() {
-    color = color.next
+  private func cycleColor() { pickColor(color.next) }
+
+  private func pickColor(_ picked: MarkColor) {
+    color = picked
     if let id = selectedID, let index = shot.annotations.firstIndex(where: { $0.id == id }) {
       var next = shot
       next.annotations[index].color = color
@@ -400,7 +402,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
 
   private func wireChrome() {
     toolbar.onPickTool = { [weak self] in self?.pick($0) }
-    toolbar.onCycleColor = { [weak self] in self?.cycleColor() }
+    toolbar.onPickColor = { [weak self] in self?.pickColor($0) }
     toolbar.onUndo = { [weak self] in self?.undo() }
     toolbar.onRedo = { [weak self] in self?.redo() }
     promptPanel.onCopy = { [weak self] in self?.copyShot() }

@@ -181,3 +181,30 @@ import Testing
     #expect(panel.showsPlaceholder)
   }
 }
+
+@MainActor
+@Suite struct AnnotateToolbarLook {
+  private func all<V: NSView>(_ type: V.Type, in view: NSView) -> [V] {
+    view.subviews.flatMap { (($0 as? V).map { [$0] } ?? []) + all(type, in: $0) }
+  }
+
+  @Test func showsFourSwatchesAndClickingOnePicksItsColor() {
+    let toolbar = AnnotateToolbar()
+    var picked: [MarkColor] = []
+    toolbar.onPickColor = { picked.append($0) }
+    let swatches = all(SwatchButton.self, in: toolbar)
+    #expect(swatches.count == MarkColor.allCases.count)
+    swatches[2].performClick(nil)
+    #expect(picked == [.blue])
+  }
+
+  @Test func everyToolShowsItsKeyLetterAndOnlyTheActiveToolIsFilled() {
+    let toolbar = AnnotateToolbar()
+    toolbar.show(tool: .highlight, color: .red, canUndo: false, canRedo: false)
+    let tools = all(ToolButton.self, in: toolbar)
+    #expect(tools.count == Tool.allCases.count)
+    #expect(tools.map(\.isActive) == Tool.allCases.map { $0 == .highlight })
+    let letters = tools.flatMap { all(NSTextField.self, in: $0) }.map(\.stringValue)
+    #expect(letters == Tool.allCases.map { String($0.key) })
+  }
+}

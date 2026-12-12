@@ -33,3 +33,18 @@ enum Keycap {
     return NSAttributedString(attachment: attachment)
   }
 }
+
+extension Keycap {
+  /// An SF Symbol as an inline attachment sized to `font`, tinted with `ink`.
+  static func symbol(_ name: String, font: NSFont, ink: NSColor = .labelColor) -> NSAttributedString {
+    let configuration = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .medium)
+      .applying(.init(paletteColors: [ink]))
+    guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) else {
+      return NSAttributedString()
+    }
+    let attachment = NSTextAttachment()
+    attachment.image = image
+    attachment.bounds = CGRect(x: 0, y: (font.capHeight - image.size.height) / 2, width: image.size.width, height: image.size.height)
+    return NSAttributedString(attachment: attachment)
+  }
+}

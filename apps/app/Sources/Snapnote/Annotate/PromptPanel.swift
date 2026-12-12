@@ -38,14 +38,19 @@ final class PlaceholderLabel: NSTextField {
 }
 
 /// A button that hands its mouse-down to a drag session instead of clicking.
-final class DragOutButton: NSButton {
+final class DragOutButton: PanelButton {
   var onPress: ((NSEvent) -> Void)?
+
+  init() { super.init(style: .chip) }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("DragOutButton is built in code") }
 
   override func mouseDown(with event: NSEvent) { onPress?(event) }
 }
 
 /// The dark panel docked under the selection: "Prompt for your AI", the prompt, and Drag out,
-/// Cancel and Copy. PRM-1, PRM-4.
+/// Cancel and Copy, each with its key. PRM-1, PRM-4.
 final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
   static let maxVisibleLines = 8
   private static let padding = 12.0
@@ -61,13 +66,14 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
   var onTextChange: ((String) -> Void)?
   var onHeightChange: (() -> Void)?
 
-  private let title = NSTextField(labelWithString: "Prompt for your AI")
+  private let title = NSTextField(labelWithString: "")
+  private let focusHint = NSTextField(labelWithString: "")
   /// Plain English hint, in secondary color while the prompt is empty.
   private let placeholder = PlaceholderLabel(labelWithString: "Ask your AI… ⏎ copies")
   private let scroll = NSScrollView()
-  private let dragOut = DragOutButton(title: "Drag out", target: nil, action: nil)
-  private let cancel = NSButton(title: "Cancel", target: nil, action: nil)
-  private let copyButton = NSButton(title: "Copy", target: nil, action: nil)
+  private let dragOut = DragOutButton()
+  private let cancel = PanelButton(style: .plain)
+  private let copyButton = PanelButton(style: .filled)
 
   init() {
     super.init(frame: .zero)
@@ -79,13 +85,12 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     layer?.cornerRadius = Self.cornerRadius
     layer?.masksToBounds = true
 
-    title.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
-    title.textColor = .secondaryLabelColor
+    configureTitle()
     configureText()
     placeholder.font = textView.font
     placeholder.textColor = .secondaryLabelColor
     configureButtons()
-    [title, scroll, placeholder, dragOut, cancel, copyButton].forEach(addSubview)
+    [title, focusHint, scroll, placeholder, dragOut, cancel, copyButton].forEach(addSubview)
   }
 
   @available(*, unavailable)
@@ -124,7 +129,10 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     super.layout()
     let width = bounds.width - 2 * Self.padding
     let titleHeight = title.intrinsicContentSize.height
-    title.frame = NSRect(x: Self.padding, y: Self.padding, width: width, height: titleHeight)
+    let hintSize = NSSize(width: ceil(focusHint.attributedStringValue.size().width) + 4, height: titleHeight + 6)
+    focusHint.frame = NSRect(
+      x: bounds.width - Self.padding - hintSize.width, y: Self.padding - 3, width: hintSize.width, height: titleHeight + 6)
+    title.frame = NSRect(x: Self.padding, y: Self.padding, width: max(0, width - hintSize.width - Self.spacing), height: titleHeight)
     let textTop = title.frame.maxY + Self.spacing
     scroll.frame = NSRect(x: Self.padding, y: textTop, width: width, height: textHeight(width: bounds.width))
     let placeholderSize = placeholder.intrinsicContentSize
@@ -147,12 +155,11 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
   }
 
   private func layoutButtons(top: Double) {
-    let size = { (button: NSButton) in NSSize(width: button.fittingSize.width, height: Self.buttonHeight) }
+    let size = { (button: NSButton) in NSSize(width: button.intrinsicContentSize.width, height: Self.buttonHeight) }
     dragOut.frame = NSRect(origin: NSPoint(x: Self.padding, y: top), size: size(dragOut))
+    cancel.frame = NSRect(origin: NSPoint(x: dragOut.frame.maxX + Self.spacing, y: top), size: size(cancel))
     let copySize = size(copyButton)
     copyButton.frame = NSRect(origin: NSPoint(x: bounds.width - Self.padding - copySize.width, y: top), size: copySize)
-    let cancelSize = size(cancel)
-    cancel.frame = NSRect(origin: NSPoint(x: copyButton.frame.minX - Self.spacing - cancelSize.width, y: top), size: cancelSize)
   }
 
   private func textHeight(width: Double) -> Double {
@@ -201,22 +208,33 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     scroll.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.08).cgColor
   }
 
+  /// "PROMPT FOR YOUR AI" in small tracked capitals, and the Tab key that moves focus here.
+  private func configureTitle() {
+    let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 1, weight: .semibold)
+    title.attributedStringValue = NSAttributedString(
+      string: "PROMPT FOR YOUR AI",
+      attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor, .kern: 0.6])
+    let hint = NSMutableAttributedString(
+      string: "focus ", attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor])
+    hint.append(Keycap.attributed("Tab", font: font))
+    focusHint.attributedStringValue = hint
+  }
+
   private func configureButtons() {
-    dragOut.bezelStyle = .push
-    dragOut.image = NSImage(systemSymbolName: "square.and.arrow.up.on.square", accessibilityDescription: nil)
-    dragOut.imagePosition = .imageLeading
+    let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize + 1)
+    dragOut.setLabel(leading: [Keycap.symbol("circle.grid.3x3.fill", font: font, ink: .secondaryLabelColor)], title: "Drag out")
     dragOut.toolTip = "Drag the shot into another app"
     dragOut.onPress = { [weak self] event in self?.onDragOut?(event) }
-    cancel.bezelStyle = .push
+    cancel.setLabel(leading: [Keycap.attributed("esc", font: font)], title: "Cancel")
     cancel.toolTip = "Cancel (esc)"
     cancel.target = self
     cancel.action = #selector(cancelPressed)
-    copyButton.bezelStyle = .push
-    copyButton.bezelColor = .controlAccentColor
+    copyButton.setLabel(
+      leading: [Keycap.symbol("doc.on.doc", font: font, ink: .white)], title: "Copy",
+      trailing: [Keycap.attributed("⏎", font: font, ink: .white)])
     copyButton.toolTip = "Copy image and prompt (⏎)"
     copyButton.target = self
     copyButton.action = #selector(copyPressed)
-    for button in [dragOut, cancel, copyButton] { button.refusesFirstResponder = true }
   }
 
   @objc private func copyPressed() { onCopy?() }
