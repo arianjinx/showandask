@@ -62,6 +62,12 @@ final class ShareableContentCache: Sendable {
     }
   }
 
+  /// Forgets a fetch that has not answered, so the next caller starts a new one instead of waiting on it.
+  func dropPending() {
+    let dropped = state.withLock { $0.pending.take() }
+    dropped?.cancel()
+  }
+
   private func store(_ targets: CaptureTargets) {
     state.withLock { $0.targets = targets }
   }

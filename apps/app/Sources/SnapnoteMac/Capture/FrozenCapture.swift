@@ -54,6 +54,8 @@ public struct FrozenDisplay: @unchecked Sendable {
 public enum CaptureError: Error, Sendable {
   case screenRecordingDenied
   case noDisplays
+  /// ScreenCaptureKit did not answer within the capture's time limit.
+  case timedOut
 }
 
 /// Captures every display once with ScreenCaptureKit at full backing scale. CAP-1.
@@ -76,8 +78,22 @@ public enum ScreenCapture {
     ShareableContentCache.shared.refreshInBackground()
   }
 
+  /// The longest a capture waits for ScreenCaptureKit before it gives up.
+  public static let timeLimit: Duration = .seconds(2)
+
   /// Every display, frozen in parallel at its pixel size, without the cursor or Snapnote's own windows.
+  /// Throws `CaptureError.timedOut` after `timeLimit`, and drops the shareable content fetch that may
+  /// have hung, so the next capture starts a fresh one.
   public static func captureAll() async throws -> [FrozenDisplay] {
+    do {
+      return try await withDeadline(timeLimit) { try await captureAllNow() }
+    } catch CaptureError.timedOut {
+      ShareableContentCache.shared.dropPending()
+      throw CaptureError.timedOut
+    }
+  }
+
+  private static func captureAllNow() async throws -> [FrozenDisplay] {
     guard CGPreflightScreenCaptureAccess() else { throw CaptureError.screenRecordingDenied }
     let infos = displays()
     guard !infos.isEmpty else { throw CaptureError.noDisplays }
