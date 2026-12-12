@@ -2,7 +2,7 @@ import SnapnoteCore
 
 /// Which global shortcuts Snapnote registers, and the rules a recorded shortcut must pass. SET-2, ONB-4.
 enum KeySet {
-  /// The set in force. Takeover keys only count once macOS has let go of ⌘⇧3/4/5; until then the
+  /// The set in force. Takeover keys only count once macOS has let go of the screenshot keys; until then the
   /// fallback set runs, so Snapnote never fights the system. Section 11.
   static func active(_ settings: AppSettings, systemKeysOn: Bool) -> ShortcutSet {
     settings.useSystemKeys && systemKeysOn ? .fallback : settings.shortcuts
@@ -19,6 +19,17 @@ enum KeySet {
   /// Takeover is chosen but macOS still owns the screenshot keys: the menu and Settings warn. Section 11.
   static func takeoverUnfinished(_ settings: AppSettings, systemKeysOn: Bool) -> Bool {
     settings.useSystemKeys && systemKeysOn
+  }
+
+  /// The text of `action`'s key in `set`, in the order the menu shows it, such as ⇧⌘4.
+  static func display(_ action: ShortcutAction, in set: ShortcutSet) -> String {
+    set.bindings[action]?.display ?? ""
+  }
+
+  /// The macOS screenshot keys Snapnote takes over, such as "⇧⌘3, ⇧⌘4 and ⇧⌘5".
+  static var screenshotKeys: String {
+    let keys = [ShortcutAction.captureFullScreen, .captureArea, .openTray].map { display($0, in: .takeover) }
+    return "\(keys[0]), \(keys[1]) and \(keys[2])"
   }
 
   /// Why a recorded shortcut cannot be saved.

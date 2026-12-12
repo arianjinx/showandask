@@ -78,11 +78,11 @@ struct GeneralPane: View {
   var body: some View {
     PaneFrame {
       Section {
-        Toggle("Launch at login", isOn: launchAtLogin)
+        Toggle("Start at login", isOn: launchAtLogin)
           .disabled(!Signature.isPackaged)
       } footer: {
         if !Signature.isPackaged {
-          Text("Launch at login works only in the installed app.").foregroundStyle(.secondary)
+          Text("Start at login works only in the installed app.").foregroundStyle(.secondary)
         }
       }
     }
@@ -110,15 +110,17 @@ struct ShortcutsPane: View {
         Toggle("Use macOS screenshot keys", isOn: useSystemKeys)
         if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
           notice(
-            "macOS still uses ⌘⇧3, ⌘⇧4 and ⌘⇧5, so Snapnote uses ⌘⇧2 for now. To finish, untick the Screenshots boxes in Keyboard Shortcuts.",
+            "macOS still uses \(KeySet.screenshotKeys), so Snapnote uses \(KeySet.display(.captureArea, in: .fallback)) for now. To finish, untick the Screenshots boxes in Keyboard Shortcuts.",
             symbol: "exclamationmark.triangle.fill", tint: .orange)
         } else if !store.settings.useSystemKeys && !status.systemKeysOn {
           notice(
-            "Snapnote no longer uses ⌘⇧3, ⌘⇧4 and ⌘⇧5. You can turn the macOS screenshot keys back on in Keyboard Shortcuts.",
+            "Snapnote no longer uses \(KeySet.screenshotKeys). You can turn the macOS screenshot keys back on in Keyboard Shortcuts.",
             symbol: "info.circle", tint: .secondary)
         }
       } footer: {
-        Text("When on, ⌘⇧4 opens Snapnote in place of the macOS tool, and ⌘⇧3 captures the full screen. When off, Snapnote uses ⌘⇧2.")
+        Text(
+          "When on, \(KeySet.display(.captureArea, in: .takeover)) opens Snapnote in place of the macOS tool, and \(KeySet.display(.captureFullScreen, in: .takeover)) captures the full screen. When off, Snapnote uses \(KeySet.display(.captureArea, in: .fallback))."
+        )
           .foregroundStyle(.secondary)
       }
       Section {
@@ -169,8 +171,12 @@ struct CapturePane: View {
   var body: some View {
     PaneFrame {
       Section {
-        Stepper(value: $store.settings.padding, in: AppSettings.paddingRange, step: 1) {
-          LabeledContent("Snap padding around elements", value: "\(Int(store.settings.padding)) pt")
+        LabeledContent("Snap padding around elements") {
+          HStack {
+            Text("\(Int(store.settings.padding)) pt").monospacedDigit()
+            Stepper("Snap padding around elements", value: $store.settings.padding, in: AppSettings.paddingRange, step: 1)
+              .labelsHidden()
+          }
         }
         Toggle("Edge snapping", isOn: $store.settings.edgeSnapping)
       } footer: {

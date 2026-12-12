@@ -60,10 +60,10 @@ enum MenuStatus: Hashable {
 struct MenuModel: Hashable {
   static let appName = "Snapnote"
   static let keysWarning = "macOS screenshot keys are still on"
-  static let keysWarningDetail = "Untick them in Keyboard Shortcuts to use ⌘⇧4"
+  static let keysWarningDetail = "Untick them in Keyboard Shortcuts to use \(KeySet.display(.captureArea, in: .takeover))"
 
   var status: MenuStatus
-  /// Takeover is chosen but macOS still owns ⌘⇧3/4/5. Section 11.
+  /// Takeover is chosen but macOS still owns the screenshot keys. Section 11.
   var warnsAboutSystemKeys: Bool
   /// Rows before the footer, in order. `nil` is a separator.
   var rows: [MenuRow?]
