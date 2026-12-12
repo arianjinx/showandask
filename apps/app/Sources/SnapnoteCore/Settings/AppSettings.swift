@@ -18,7 +18,6 @@ public struct AppSettings: Hashable, Sendable, Codable {
   public var padding = 16.0
   public var edgeSnapping = true
   public var launchAtLogin = true
-  public var checkForUpdates = true
 
   public init() {}
 
@@ -26,7 +25,7 @@ public struct AppSettings: Hashable, Sendable, Codable {
 
   enum CodingKeys: String, CodingKey {
     case onboarded, useSystemKeys, shortcuts, burnPrompt, copyPromptText, savePNG, exportScale
-    case padding, edgeSnapping, launchAtLogin, checkForUpdates
+    case padding, edgeSnapping, launchAtLogin
   }
 
   /// Decodes each key on its own: a missing or unreadable key keeps its default, so one bad
@@ -47,7 +46,6 @@ public struct AppSettings: Hashable, Sendable, Codable {
     read(.padding, into: &padding)
     read(.edgeSnapping, into: &edgeSnapping)
     read(.launchAtLogin, into: &launchAtLogin)
-    read(.checkForUpdates, into: &checkForUpdates)
     padding = min(max(padding, Self.paddingRange.lowerBound), Self.paddingRange.upperBound)
   }
 }

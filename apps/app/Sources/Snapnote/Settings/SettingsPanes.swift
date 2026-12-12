@@ -80,7 +80,6 @@ struct GeneralPane: View {
       Section {
         Toggle("Launch at login", isOn: launchAtLogin)
           .disabled(!Signature.isPackaged)
-        Toggle("Check for updates automatically", isOn: $store.settings.checkForUpdates)
       } footer: {
         if !Signature.isPackaged {
           Text("Launch at login works only in the installed app.").foregroundStyle(.secondary)
