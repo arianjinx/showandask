@@ -1,11 +1,41 @@
 import Foundation
 
+/// One key of a hint bar and what it does. CAP-8.
+public struct HintItem: Hashable, Sendable {
+  public var key: String
+  public var action: String
+
+  public init(_ key: String, _ action: String) {
+    self.key = key
+    self.action = action
+  }
+}
+
+extension OverlayScene.Hint {
+  /// The keys the bar lists, in order. CAP-8, SEL-2. After release the arrows nudge the selection, so the
+  /// drag bar leaves them out.
+  public var items: [HintItem] {
+    switch self {
+    case .choosing(windowMode: false):
+      [HintItem("⏎", "Take element"), HintItem("drag", "Draw area"), HintItem("Space", "Window mode"),
+       HintItem("↑↓", "Parent / child"), HintItem("⌥", "Tight crop"), HintItem("esc", "Cancel")]
+    case .choosing(windowMode: true):
+      [HintItem("⏎", "Take window"), HintItem("drag", "Draw area"), HintItem("Space", "Element mode"),
+       HintItem("⌥", "Tight crop"), HintItem("esc", "Cancel")]
+    case .dragging:
+      [HintItem("⇧", "Square"), HintItem("⌥", "From center"), HintItem("Space", "Move"),
+       HintItem("⌘", "No snapping"), HintItem("esc", "Cancel")]
+    }
+  }
+}
+
 /// What one display's capture view draws for the current phase. The shell turns it into layers.
 /// CAP-4, CAP-8, SEL-1, SEL-3.
 public struct OverlayScene: Hashable, Sendable {
   /// Which hint bar to show, if any. CAP-8.
   public enum Hint: Hashable, Sendable {
     case choosing(windowMode: Bool)
+    case dragging
   }
 
   /// The area left undimmed: the outlined candidate or the selection.
@@ -46,6 +76,7 @@ public struct OverlayScene: Hashable, Sendable {
       equalPadding = drag.result.equalPadding
       sizeLabel = Self.size(drag.result.rect)
       loupe = machine.display(display).map { Self.clamp(drag.pointer, to: $0.bounds) } ?? drag.pointer
+      hint = .dragging
     default:
       break
     }

@@ -117,6 +117,20 @@ private func dragged(to point: Point) -> OverlayMachine {
     #expect(hovered.hint == .choosing(windowMode: false))
     #expect(OverlayScene(machine, display: side.id) == OverlayScene())
   }
+
+  @Test func draggingShowsTheDragHintWithItsFiveKeys() {
+    let scene = OverlayScene(dragged(to: Point(x: 600, y: 500)), display: main.id)
+    #expect(scene.hint == .dragging)
+    #expect(scene.hint?.items.map(\.key) == ["⇧", "⌥", "Space", "⌘", "esc"])
+    #expect(scene.hint?.items.map(\.action) == ["Square", "From center", "Move", "No snapping", "Cancel"])
+  }
+
+  @Test func theHoverHintsKeepTheCap8Wording() {
+    let element = OverlayScene.Hint.choosing(windowMode: false).items
+    #expect(element.map(\.key) == ["⏎", "drag", "Space", "↑↓", "⌥", "esc"])
+    #expect(element.map(\.action) == ["Take element", "Draw area", "Window mode", "Parent / child", "Tight crop", "Cancel"])
+    #expect(OverlayScene.Hint.choosing(windowMode: true).items.first == HintItem("⏎", "Take window"))
+  }
 }
 
 private extension OverlayPhase {

@@ -4,15 +4,6 @@ import SnapnoteCore
 /// The bar near the bottom of the overlay that lists the keys of the current phase, with a
 /// one-line notice when element snapping is off for lack of Accessibility. CAP-8.
 final class HintBar: NSVisualEffectView {
-  private static let items: [OverlayScene.Hint: [(key: String, action: String)]] = [
-    .choosing(windowMode: false): [
-      ("⏎", "Take element"), ("drag", "Draw area"), ("Space", "Window mode"),
-      ("↑↓", "Parent / child"), ("⌥", "Tight crop"), ("esc", "Cancel"),
-    ],
-    .choosing(windowMode: true): [
-      ("⏎", "Take window"), ("drag", "Draw area"), ("Space", "Element mode"), ("⌥", "Tight crop"), ("esc", "Cancel"),
-    ],
-  ]
   private static let accessibilityNotice = "Element snapping needs Accessibility. Windows and shapes still snap."
   private static let padding = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
 
@@ -61,19 +52,19 @@ final class HintBar: NSVisualEffectView {
     guard hint != self.hint else { return false }
     self.hint = hint
     isHidden = hint == nil
-    guard let hint, let items = Self.items[hint] else { return true }
-    keys.attributedStringValue = Self.line(items)
+    guard let hint else { return true }
+    keys.attributedStringValue = Self.line(hint.items)
     return true
   }
 
-  private static func line(_ items: [(key: String, action: String)]) -> NSAttributedString {
-    let key: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.labelColor]
-    let action: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor]
+  private static func line(_ items: [HintItem]) -> NSAttributedString {
+    let font = NSFont.systemFont(ofSize: 12)
+    let action: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.labelColor]
     let line = NSMutableAttributedString()
     for (index, item) in items.enumerated() {
       if index > 0 { line.append(NSAttributedString(string: "     ", attributes: action)) }
-      line.append(NSAttributedString(string: item.key + " ", attributes: key))
-      line.append(NSAttributedString(string: item.action, attributes: action))
+      line.append(Keycap.attributed(item.key, font: font))
+      line.append(NSAttributedString(string: " " + item.action, attributes: action))
     }
     return line
   }
