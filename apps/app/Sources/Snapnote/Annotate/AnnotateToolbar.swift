@@ -7,20 +7,16 @@ final class AnnotateToolbar: NSVisualEffectView {
   private static let cornerRadius = 10.0
   private static let buttonSize = 28.0
 
-  private struct ToolItem {
-    let tool: Tool
-    let symbol: String
-    let name: String
+  private static func look(of tool: Tool) -> (symbol: String, name: String) {
+    switch tool {
+    case .arrow: ("arrow.up.right", "Arrow")
+    case .box: ("rectangle", "Box")
+    case .highlight: ("highlighter", "Highlight")
+    case .marker: ("1.circle", "Numbered marker")
+    case .text: ("textformat", "Text")
+    case .redact: ("rectangle.checkered", "Redact")
+    }
   }
-
-  private static let items: [ToolItem] = [
-    ToolItem(tool: .arrow, symbol: "arrow.up.right", name: "Arrow"),
-    ToolItem(tool: .box, symbol: "rectangle", name: "Box"),
-    ToolItem(tool: .highlight, symbol: "highlighter", name: "Highlight"),
-    ToolItem(tool: .marker, symbol: "1.circle", name: "Numbered marker"),
-    ToolItem(tool: .text, symbol: "textformat", name: "Text"),
-    ToolItem(tool: .redact, symbol: "rectangle.checkered", name: "Redact"),
-  ]
 
   var onPickTool: ((Tool) -> Void)?
   var onCycleColor: (() -> Void)?
@@ -41,7 +37,7 @@ final class AnnotateToolbar: NSVisualEffectView {
     layer?.cornerRadius = Self.cornerRadius
     layer?.masksToBounds = true
 
-    let tools = Self.items.map(makeToolButton)
+    let tools = Tool.allCases.map(makeToolButton)
     configure(swatch, symbol: "circle.fill", tip: "Next color (C)", action: #selector(cycleColor))
     configure(undoButton, symbol: "arrow.uturn.backward", tip: "Undo (⌘Z)", action: #selector(undo))
     configure(redoButton, symbol: "arrow.uturn.forward", tip: "Redo (⇧⌘Z)", action: #selector(redo))
@@ -73,12 +69,13 @@ final class AnnotateToolbar: NSVisualEffectView {
     redoButton.isEnabled = canRedo
   }
 
-  private func makeToolButton(_ item: ToolItem) -> NSButton {
+  private func makeToolButton(_ tool: Tool) -> NSButton {
     let button = NSButton()
-    configure(button, symbol: item.symbol, tip: "\(item.name) (\(item.tool.rawValue.uppercased()))", action: #selector(pickTool))
+    let look = Self.look(of: tool)
+    configure(button, symbol: look.symbol, tip: "\(look.name) (\(tool.key))", action: #selector(pickTool))
     button.setButtonType(.pushOnPushOff)
-    button.tag = Self.items.firstIndex { $0.tool == item.tool } ?? 0
-    toolButtons[item.tool] = button
+    button.tag = Tool.allCases.firstIndex(of: tool) ?? 0
+    toolButtons[tool] = button
     return button
   }
 
@@ -104,7 +101,7 @@ final class AnnotateToolbar: NSVisualEffectView {
     return line
   }
 
-  @objc private func pickTool(_ sender: NSButton) { onPickTool?(Self.items[sender.tag].tool) }
+  @objc private func pickTool(_ sender: NSButton) { onPickTool?(Tool.allCases[sender.tag]) }
   @objc private func cycleColor() { onCycleColor?() }
   @objc private func undo() { onUndo?() }
   @objc private func redo() { onRedo?() }
