@@ -13,7 +13,7 @@ import Testing
   }
 
   @Test func everyActionHasAPane() {
-    #expect(SettingsPane.allCases.map(\.title) == ["General", "Shortcuts", "Capture & Snapping", "Output"])
+    #expect(SettingsPane.allCases.map(\.title) == ["General", "Shortcuts", "Capture & snapping", "Output"])
     #expect(Set(ShortcutAction.allCases.map(\.title)).count == ShortcutAction.allCases.count)
   }
 }

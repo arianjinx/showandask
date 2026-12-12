@@ -20,7 +20,7 @@ struct ShortcutRecorder: View {
           Text(label).monospacedDigit().frame(minWidth: 96)
         }
         .accessibilityLabel(monitor == nil ? "\(title) shortcut, \(label)" : "Recording \(title) shortcut")
-        .accessibilityHint("Press to record a new shortcut")
+        .accessibilityHint("Records a new shortcut.")
         if let refusal {
           Text(refusal).font(.caption).foregroundStyle(.red)
         }
@@ -32,7 +32,7 @@ struct ShortcutRecorder: View {
   }
 
   private var label: String {
-    if monitor != nil { return "Type shortcut…" }
+    if monitor != nil { return "Press a shortcut…" }
     guard let text = combo?.display, !text.isEmpty else { return "Not set" }
     return text
   }

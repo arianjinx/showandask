@@ -12,7 +12,7 @@ enum SettingsPane: String, CaseIterable {
     switch self {
     case .general: "General"
     case .shortcuts: "Shortcuts"
-    case .capture: "Capture & Snapping"
+    case .capture: "Capture & snapping"
     case .output: "Output"
     }
   }
@@ -83,7 +83,7 @@ struct GeneralPane: View {
         Toggle("Check for updates automatically", isOn: $store.settings.checkForUpdates)
       } footer: {
         if !Signature.isPackaged {
-          Text("Launch at login works in the installed app.").foregroundStyle(.secondary)
+          Text("Launch at login works only in the installed app.").foregroundStyle(.secondary)
         }
       }
     }
@@ -111,7 +111,7 @@ struct ShortcutsPane: View {
         Toggle("Use macOS screenshot keys", isOn: useSystemKeys)
         if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
           notice(
-            "macOS still owns ⌘⇧3, ⌘⇧4 and ⌘⇧5, so Snapnote uses ⌘⇧2 for now. Untick Screenshots in Keyboard Shortcuts to finish.",
+            "macOS still uses ⌘⇧3, ⌘⇧4 and ⌘⇧5, so Snapnote uses ⌘⇧2 for now. To finish, untick the Screenshots boxes in Keyboard Shortcuts.",
             symbol: "exclamationmark.triangle.fill", tint: .orange)
         } else if !store.settings.useSystemKeys && !status.systemKeysOn {
           notice(
@@ -119,7 +119,7 @@ struct ShortcutsPane: View {
             symbol: "info.circle", tint: .secondary)
         }
       } footer: {
-        Text("On, ⌘⇧4 opens Snapnote and ⌘⇧3 captures the full screen. Off, Snapnote uses ⌘⇧2.")
+        Text("When on, ⌘⇧4 opens Snapnote in place of the macOS tool, and ⌘⇧3 captures the full screen. When off, Snapnote uses ⌘⇧2.")
           .foregroundStyle(.secondary)
       }
       Section {
@@ -154,7 +154,7 @@ struct ShortcutsPane: View {
 
   private func record(_ combo: KeyCombo, for action: ShortcutAction) -> String? {
     switch KeySet.refusal(for: combo, action: action, in: store.settings.shortcuts) {
-    case .needsModifier: return "Add ⌘, ⌥ or ⌃ to the shortcut."
+    case .needsModifier: return "Add ⌃, ⌥ or ⌘ to the shortcut."
     case .takenBy(let other): return "\(other.title) already uses this shortcut."
     case nil:
       store.settings.shortcuts.bindings[action] = combo
@@ -175,7 +175,7 @@ struct CapturePane: View {
         }
         Toggle("Edge snapping", isOn: $store.settings.edgeSnapping)
       } footer: {
-        Text("A click on a window or element adds this much space on every side. Edge snapping pulls a dragged edge to nearby edges.")
+        Text("Clicking a window or element adds this much space on every side. Edge snapping pulls the edge you drag to nearby edges.")
           .foregroundStyle(.secondary)
       }
     }

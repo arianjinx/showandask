@@ -42,7 +42,7 @@ final class AnnotateToolbar: NSVisualEffectView {
     layer?.masksToBounds = true
 
     let tools = Self.items.map(makeToolButton)
-    configure(swatch, symbol: "circle.fill", tip: "Color (C)", action: #selector(cycleColor))
+    configure(swatch, symbol: "circle.fill", tip: "Next color (C)", action: #selector(cycleColor))
     configure(undoButton, symbol: "arrow.uturn.backward", tip: "Undo (⌘Z)", action: #selector(undo))
     configure(redoButton, symbol: "arrow.uturn.forward", tip: "Redo (⇧⌘Z)", action: #selector(redo))
 
