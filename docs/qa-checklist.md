@@ -18,7 +18,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Settings persist across a relaunch, and padding 24 gives a 24 pt crop. SET-1, SET-4
 - [ ] The app has no Dock icon. MENU-2
 - [ ] A drag, on release, opens annotate at once; arrows nudge the bottom-right edges 1 pt, ⇧ 10 pt; dragging a handle makes its edges the ones arrows move. SEL-4, ANN-6
-- [ ] Drag out: the overlay turns see-through, the file drops into Finder, Slack and a browser, and the overlay closes after the drop. PRM-1
+- [ ] Drag out: the overlay turns see-through, the file drops into Finder, Slack and a browser, and the overlay closes after the drop. A drag let go over nothing brings annotate back with the shot. PRM-1
 - [ ] Without Accessibility, the hint bar shows the one-line notice and windows and shapes still snap. CAP-3
 - [ ] The overlay keeps the key focus from the first key press: Esc, ⏎, Space, Tab and arrows all work, with the front app left active. CAP-1
 - [ ] Hover keeps up at 120 Hz while Accessibility lookups run; no lag behind the cursor. CAP-4

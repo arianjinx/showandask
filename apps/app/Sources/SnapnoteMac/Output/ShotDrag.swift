@@ -7,13 +7,14 @@ public enum ShotDrag {
   @MainActor private static var active: DragSource?
 
   /// Starts a drag session from `view` for the mouse-down or mouse-dragged `event`, and calls
-  /// `onEnd` when the drop lands or the drag is abandoned.
+  /// `onEnd` with the drop's operation when the drop lands, or with an empty operation when the
+  /// drag is abandoned.
   @MainActor public static func begin(
-    from view: NSView, event: NSEvent, fileURL: URL, image: NSImage, onEnd: @escaping @MainActor () -> Void = {}
+    from view: NSView, event: NSEvent, fileURL: URL, image: NSImage, onEnd: @escaping @MainActor (NSDragOperation) -> Void = { _ in }
   ) {
-    let source = DragSource(fileURL: fileURL) {
+    let source = DragSource(fileURL: fileURL) { operation in
       active = nil
-      onEnd()
+      onEnd(operation)
     }
     active = source
     let item = NSDraggingItem(pasteboardWriter: source.pasteboardItem())
@@ -33,9 +34,9 @@ public enum ShotDrag {
 /// The drag's source and the provider of its PNG data, read from the file only when a target asks.
 private final class DragSource: NSObject, NSDraggingSource, NSPasteboardItemDataProvider {
   let fileURL: URL
-  let onEnd: @MainActor () -> Void
+  let onEnd: @MainActor (NSDragOperation) -> Void
 
-  init(fileURL: URL, onEnd: @escaping @MainActor () -> Void) {
+  init(fileURL: URL, onEnd: @escaping @MainActor (NSDragOperation) -> Void) {
     self.fileURL = fileURL
     self.onEnd = onEnd
   }
@@ -52,7 +53,7 @@ private final class DragSource: NSObject, NSDraggingSource, NSPasteboardItemData
   }
 
   func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-    MainActor.assumeIsolated { onEnd() }
+    MainActor.assumeIsolated { onEnd(operation) }
   }
 
   func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {

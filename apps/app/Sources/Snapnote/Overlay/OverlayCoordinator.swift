@@ -207,18 +207,24 @@ final class OverlayCoordinator {
   }
 
   /// Drags the current render out as a file. The overlay turns see-through and click-through so the
-  /// drop reaches the app below, and closes once the drop ends. PRM-1.
+  /// drop reaches the app below. It closes once a drop lands, and comes back to annotate when the drag
+  /// is abandoned. PRM-1.
   private func dragOut(_ shot: Shot, from view: AnnotateView, event: NSEvent) {
     guard let display = frozen[shot.displayID],
       let exported = ShotOutput.shared.export(shot, from: display, settings: SettingsStore.shared.settings)
     else { return }
-    for panel in panels.values {
-      panel.alphaValue = 0
-      panel.ignoresMouseEvents = true
-    }
+    setPanels(seeThrough: true)
     let image = NSImage(cgImage: exported.image, size: NSSize(width: shot.selection.width, height: shot.selection.height))
-    ShotDrag.begin(from: view, event: event, fileURL: exported.fileURL, image: image) { [weak self] in
-      self?.apply(.cancel)
+    ShotDrag.begin(from: view, event: event, fileURL: exported.fileURL, image: image) { [weak self] operation in
+      guard let self else { return }
+      if operation.isEmpty { self.setPanels(seeThrough: false) } else { self.apply(.cancel) }
+    }
+  }
+
+  private func setPanels(seeThrough: Bool) {
+    for panel in panels.values {
+      panel.alphaValue = seeThrough ? 0 : 1
+      panel.ignoresMouseEvents = seeThrough
     }
   }
 
@@ -236,11 +242,8 @@ final class OverlayCoordinator {
     prefetches.forEach { $0.cancel() }
     prefetches = []
     elementLookups = ElementLookups()
-    for panel in panels.values {
-      panel.dismiss()
-      panel.alphaValue = 1
-      panel.ignoresMouseEvents = false
-    }
+    panels.values.forEach { $0.dismiss() }
+    setPanels(seeThrough: false)
     captureViews.values.forEach { $0.prepare(frozen: nil, scale: 1, elementsAvailable: true) }
     if machine.isOpen { machine.send(.cancel) }
     frozen = [:]
