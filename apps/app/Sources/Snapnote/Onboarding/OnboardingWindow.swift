@@ -11,9 +11,11 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     self.store = store
   }
 
-  func show() {
+  /// `resumingAtPermissions` skips the keys question, for a relaunch that began in the permission steps.
+  func show(resumingAtPermissions: Bool = false) {
     if window == nil {
-      let view = OnboardingView(store: store, status: .shared) { [weak self] in self?.window?.close() }
+      let step = resumingAtPermissions ? OnboardingFlow.permissionStep(SystemStatus.shared.granted) : .keys
+      let view = OnboardingView(store: store, status: .shared, finish: { [weak self] in self?.window?.close() }, step: step)
       let host = NSHostingController(rootView: view)
       host.sizingOptions = [.preferredContentSize]
       let window = NSWindow(contentViewController: host)

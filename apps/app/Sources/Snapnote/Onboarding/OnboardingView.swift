@@ -171,11 +171,9 @@ struct OnboardingView: View {
         continueButton
       } else {
         HStack {
-          Button("Open System Settings") { permission.openSettings() }
-            .buttonStyle(.link)
           Spacer()
           Button(skip) { send(.next) }
-          Button("Allow") { permission.request() }
+          Button("Open System Settings") { PermissionHelper.shared.guide(permission) }
             .keyboardShortcut(.defaultAction)
         }
       }

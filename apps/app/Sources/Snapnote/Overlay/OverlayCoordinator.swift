@@ -266,8 +266,8 @@ final class OverlayCoordinator {
     stage = .notice
     let notice = PermissionNotice(
       onOpenSettings: { [weak self] in
-        Permission.screenRecording.openSettings()
         self?.closeAll()
+        PermissionHelper.shared.guide(.screenRecording)
       },
       onCancel: { [weak self] in self?.closeAll() })
     panel.present(frozen: nil, content: notice, key: true)

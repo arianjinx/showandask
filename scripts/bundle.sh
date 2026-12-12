@@ -46,6 +46,11 @@ codesign --force --options runtime --timestamp=none --sign "${identity:--}" "$ap
 codesign --verify --strict "$app"
 signed_with="ad hoc"
 [ -n "$identity" ] && signed_with="a development identity"
+if [ -z "$identity" ]; then
+  printf '\n!!! WARNING: no signing identity found, so this build is signed ad hoc.\n' >&2
+  printf '!!! macOS will drop the Screen Recording and Accessibility grants for it.\n' >&2
+  printf '!!! Install an Apple Development certificate in Keychain, then build again.\n\n' >&2
+fi
 echo "built $app (signed with $signed_with)"
 
 if [ "${1:-}" = "--install" ]; then

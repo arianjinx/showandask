@@ -44,7 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     followShortcuts()
     ShotOutput.shared.cleanTemporaryFiles()
     Signature.shared.enableLoginOnFirstRun()
-    if !store.settings.onboarded { onboarding.show() }
+    if !store.settings.onboarded {
+      onboarding.show(resumingAtPermissions: CommandLine.arguments.contains(AppRelaunch.resumeArgument))
+    }
   }
 
   func applicationWillTerminate(_ notification: Notification) {
@@ -74,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     switch command {
     case .capture(let mode): OverlayCoordinator.shared.begin(mode)
     case .settings: openSettings()
-    case .fix(let permission): permission.openSettings()
+    case .fix(let permission): PermissionHelper.shared.guide(permission)
     case .turnOffSystemKeys:
       if !SystemScreenshotKeys.setEnabled(false) { SystemScreenshotKeys.openSettings() }
       SystemStatus.shared.refresh()
