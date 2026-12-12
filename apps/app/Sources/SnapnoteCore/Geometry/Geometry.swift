@@ -74,6 +74,14 @@ public struct Rect: Hashable, Sendable, Codable {
     return Rect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
   }
 
+  /// The part of the rectangle inside `bounds`. A rectangle wholly outside collapses to an empty
+  /// rectangle on the nearest edge of `bounds`.
+  public func clamped(to bounds: Rect) -> Rect {
+    let x0 = minX.clamped(bounds.minX, bounds.maxX), x1 = maxX.clamped(bounds.minX, bounds.maxX)
+    let y0 = minY.clamped(bounds.minY, bounds.maxY), y1 = maxY.clamped(bounds.minY, bounds.maxY)
+    return Rect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+  }
+
   public func offset(dx: Double, dy: Double) -> Rect {
     Rect(x: minX + dx, y: minY + dy, width: width, height: height)
   }
@@ -127,4 +135,9 @@ public struct PixelGrid: Hashable, Sendable {
   public func pixelSize(of rect: Rect) -> (width: Int, height: Int) {
     (Int((rect.width * scale).rounded()), Int((rect.height * scale).rounded()))
   }
+}
+
+extension Double {
+  /// The value limited to `low...high`. When `low` exceeds `high`, `low` wins.
+  func clamped(_ low: Double, _ high: Double) -> Double { Swift.max(low, Swift.min(self, high)) }
 }
