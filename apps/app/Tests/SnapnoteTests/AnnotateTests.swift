@@ -130,6 +130,19 @@ import Testing
     #expect(SelectionHandle.at(Point(x: pill.minX + label.width / 2, y: pill.minY + label.height / 2), on: selection, reach: 8) == nil)
   }
 
+  @Test func movesToAnotherCornerWhenTheChromeDocksInside() {
+    let display = Rect(x: 0, y: 0, width: 800, height: 600)
+    let label = Size(width: 100, height: 20)
+    let selection = display
+    let panel = Rect(x: 250, y: 528, width: 540, height: 60)
+    let toolbar = Rect(x: 400, y: 476, width: 390, height: 44)
+    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: toolbar, panel: panel, display: display)
+    let pill = Rect(origin: origin, size: label)
+    #expect(pill.intersection(panel.outset(by: Docking.gap / 2)) == nil)
+    #expect(pill.intersection(toolbar.outset(by: Docking.gap / 2)) == nil)
+    #expect(selection.contains(pill))
+  }
+
   @Test func staysOffThePanelWhenTheSelectionIsAtTheBottom() {
     let display = Rect(x: 0, y: 0, width: 800, height: 600)
     let label = Size(width: 100, height: 20)

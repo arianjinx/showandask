@@ -126,20 +126,26 @@ enum SizeLabel {
     "\(points(selection.width)) × \(points(selection.height)) · @\(points(scale))x"
   }
 
-  /// Inside the selection's bottom-right corner. A selection too small to hold it puts it above the
-  /// selection's right end, or below when that spot would overlap the toolbar or the panel, or leave the display.
+  /// The first spot clear of the toolbar and the panel: inside the selection's bottom-right corner, then its
+  /// other inside corners, then just above or below its right end. The toolbar and the panel dock inside a
+  /// selection that fills the display, so a fixed corner could sit under them. With every spot blocked, the
+  /// pill sits inside the right edge just above the lowest chrome it would hit.
   static func origin(size: Size, selection: Rect, toolbar: Rect, panel: Rect, display: Rect) -> Point {
-    if selection.width >= size.width + 2 * inset, selection.height >= size.height + 2 * inset {
-      return Point(x: selection.maxX - size.width - inset, y: selection.maxY - size.height - inset)
-    }
-    let above = Rect(x: selection.maxX - size.width, y: selection.minY - Docking.gap - size.height, width: size.width, height: size.height)
-    let below = Rect(x: above.minX, y: selection.maxY + Docking.gap, width: size.width, height: size.height)
-    let free = { (spot: Rect) in
-      display.contains(spot) && [toolbar, panel].allSatisfy { spot.intersection($0.outset(by: Docking.gap / 2)) == nil }
-    }
-    let chosen = [above, below].first(where: free) ?? above
-    let x = min(max(display.minX, chosen.minX), display.maxX - size.width)
-    let y = min(max(display.minY, chosen.minY), display.maxY - size.height)
+    let chrome = [toolbar, panel].map { $0.outset(by: Docking.gap / 2) }
+    let free = { (spot: Rect) in display.contains(spot) && chrome.allSatisfy { spot.intersection($0) == nil } }
+    let fitsInside = selection.width >= size.width + 2 * inset && selection.height >= size.height + 2 * inset
+    let left = selection.minX + inset, right = selection.maxX - size.width - inset
+    let top = selection.minY + inset, bottom = selection.maxY - size.height - inset
+    let inside = fitsInside ? [(right, bottom), (right, top), (left, bottom), (left, top)] : []
+    let outside = [
+      (selection.maxX - size.width, selection.minY - Docking.gap - size.height),
+      (selection.maxX - size.width, selection.maxY + Docking.gap),
+    ]
+    let spots = (inside + outside).map { Rect(x: $0.0, y: $0.1, width: size.width, height: size.height) }
+    if let spot = spots.first(where: free) { return spot.origin }
+    let blocking = chrome.filter { $0.minY > selection.minY }.map(\.minY).min() ?? selection.maxY
+    let x = min(max(display.minX, right), display.maxX - size.width)
+    let y = min(max(display.minY, blocking - size.height - Docking.gap / 2), display.maxY - size.height)
     return Point(x: x, y: y)
   }
 
