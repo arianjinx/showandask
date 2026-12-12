@@ -22,6 +22,7 @@ struct AccessibilityReader {
 
   /// The window under `point` and its elements, breadth first, or [] when nothing answers in time.
   func windowTree(at point: CGPoint) -> [ElementNode] {
+    dispatchPrecondition(condition: .notOnQueue(.main))
     guard let window = window(at: point) else { return [] }
     return ElementCandidates.walk(from: window, limits: limits, read: read)
   }
@@ -108,6 +109,7 @@ enum ElectronApps {
 
   /// Sets the flag the first time an Electron app is seen. True when it was set just now.
   static func enableAccessibility(pid: pid_t, timeout: Double) -> Bool {
+    dispatchPrecondition(condition: .notOnQueue(.main))
     guard !enabled.withLock({ $0.contains(pid) }), isElectron(pid: pid) else { return false }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, Float(timeout))
