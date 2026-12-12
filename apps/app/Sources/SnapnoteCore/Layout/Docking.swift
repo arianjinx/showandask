@@ -15,11 +15,68 @@ public enum Docking {
   public static let gap = 8.0
 
   /// The toolbar above the selection and the panel below it, each flipped to the other side or moved
-  /// inside the display when there is no room, so both stay fully on `display`.
+  /// inside the display when there is no room, so both stay fully on `display` and never overlap.
   public static func place(toolbar: Size, panel: Size, around selection: Rect, in display: Rect) -> DockedChrome {
-    DockedChrome(
-      toolbar: Rect(x: selection.minX, y: selection.minY - gap - toolbar.height, width: toolbar.width, height: toolbar.height),
-      panel: Rect(x: selection.minX, y: selection.maxY + gap, width: panel.width, height: panel.height))
+    let column = Column(toolbar: toolbar.height, panel: panel.height, selection: selection, display: display)
+    let (toolbarY, panelY) = column.firstFit ?? column.fallback
+    return DockedChrome(
+      toolbar: Rect(x: alignedX(toolbar.width, selection, display), y: toolbarY, width: toolbar.width, height: toolbar.height),
+      panel: Rect(x: alignedX(panel.width, selection, display), y: panelY, width: panel.width, height: panel.height))
+  }
+
+  private static func alignedX(_ width: Double, _ selection: Rect, _ display: Rect) -> Double {
+    clamp(selection.minX, from: display.minX, to: display.maxX - width)
+  }
+
+  static func clamp(_ value: Double, from low: Double, to high: Double) -> Double {
+    max(low, min(value, high))
+  }
+
+  /// The vertical placements, tried in order of preference.
+  private struct Column {
+    let toolbar: Double
+    let panel: Double
+    let selection: Rect
+    let display: Rect
+
+    var top: Double { max(selection.minY, display.minY) }
+    var bottom: Double { min(selection.maxY, display.maxY) }
+
+    var candidates: [(toolbar: Double, panel: Double)] {
+      let toolbarAbove = selection.minY - gap - toolbar
+      let panelBelow = selection.maxY + gap
+      let panelAbove = selection.minY - gap - panel
+      let toolbarInside = top + gap
+      let panelInside = bottom - gap - panel
+      return [
+        (toolbarAbove, panelBelow),
+        (selection.maxY + gap, selection.maxY + gap + toolbar + gap),
+        (panelAbove - gap - toolbar, panelAbove),
+        (toolbarInside, panelBelow),
+        (toolbarAbove, panelInside),
+        (toolbarInside, panelAbove),
+        (toolbarInside, panelInside),
+      ]
+    }
+
+    var firstFit: (Double, Double)? {
+      candidates.first { fits($0.toolbar, toolbar) && fits($0.panel, panel) && apart($0.toolbar, $0.panel) }
+    }
+
+    /// The last resort when nothing fits: the toolbar at the top of the display, the panel at the bottom.
+    var fallback: (Double, Double) {
+      let toolbarY = clamp(display.minY + gap, from: display.minY, to: display.maxY - toolbar)
+      let panelY = clamp(display.maxY - gap - panel, from: toolbarY + toolbar, to: display.maxY - panel)
+      return (toolbarY, panelY)
+    }
+
+    private func fits(_ y: Double, _ height: Double) -> Bool {
+      y >= display.minY && y + height <= display.maxY
+    }
+
+    private func apart(_ toolbarY: Double, _ panelY: Double) -> Bool {
+      toolbarY + toolbar <= panelY || panelY + panel <= toolbarY
+    }
   }
 }
 
