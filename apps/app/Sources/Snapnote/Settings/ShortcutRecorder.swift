@@ -29,6 +29,7 @@ struct ShortcutRecorder: View {
       Text(title)
     }
     .onDisappear(perform: stop)
+    .onReceive(NotificationCenter.default.publisher(for: SettingsWindow.willClose)) { _ in stop() }
   }
 
   private var label: String {

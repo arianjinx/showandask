@@ -16,6 +16,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] ⏎ closes the overlay at once; ⌘V in TextEdit pastes the image; in a plain-text field, the prompt. OUT-1
 - [ ] The thumbnail shows for 6 s, pauses on hover, drags a PNG into Finder, and click reopens the shot with its marks. OUT-3
 - [ ] Settings persist across a relaunch, and padding 24 gives a 24 pt crop. SET-1, SET-4
+- [ ] Closing Settings while a shortcut field says Press a shortcut… stops recording, and ⌘⇧4 works at once. SET-2
 - [ ] The app has no Dock icon. MENU-2
 - [ ] A drag, on release, opens annotate at once; arrows nudge the bottom-right edges 1 pt, ⇧ 10 pt; dragging a handle makes its edges the ones arrows move. SEL-4, ANN-6
 - [ ] Drag out: the overlay turns see-through, the file drops into Finder, Slack and a browser, and the overlay closes after the drop. A drag let go over nothing brings annotate back with the shot. PRM-1

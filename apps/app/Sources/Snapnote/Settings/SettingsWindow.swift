@@ -3,8 +3,10 @@ import SwiftUI
 
 /// The Settings window: a toolbar of panes, each a SwiftUI form bound to `SettingsStore`, so every
 /// change applies at once. Each pane sizes the window to its own content. SET-1, T6.3.
-final class SettingsWindow: NSObject, NSToolbarDelegate {
+final class SettingsWindow: NSObject, NSToolbarDelegate, NSWindowDelegate {
   static let paneKey = "settingsPane"
+  /// Posted as the window closes, so a shortcut recorder stops and the hotkeys register again. SET-2.
+  static let willClose = Notification.Name("SnapnoteSettingsWillClose")
 
   private let window = NSWindow(
     contentRect: NSRect(x: 0, y: 0, width: 480, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: true)
@@ -20,6 +22,7 @@ final class SettingsWindow: NSObject, NSToolbarDelegate {
     })
     super.init()
     window.isReleasedWhenClosed = false
+    window.delegate = self
     toolbar.delegate = self
     toolbar.allowsUserCustomization = false
     toolbar.displayMode = .iconAndLabel
@@ -53,6 +56,10 @@ final class SettingsWindow: NSObject, NSToolbarDelegate {
     var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: page.view.fittingSize))
     frame.origin = NSPoint(x: window.frame.minX, y: top - frame.height)
     window.setFrame(frame, display: true, animate: window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    NotificationCenter.default.post(name: Self.willClose, object: self)
   }
 
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
