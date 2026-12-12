@@ -40,16 +40,24 @@ public struct OverlayScene: Hashable, Sendable {
 
   /// The area left undimmed: the outlined candidate or the selection.
   public var hole: Rect?
-  /// The hover outline. CAP-4.
+  /// The hovered candidate's own frame, drawn dashed inside `crop`. CAP-4.
   public var outline: Rect?
-  /// The element name and its size in points, above the outline. CAP-4.
+  /// What a click takes: the outline plus padding, clamped to the display and rounded to its pixel
+  /// grid, or the outline alone while ⌥ is held. CAP-6.
+  public var crop: Rect?
+  /// Faint outlines of the other candidates near the hovered one. CAP-4.
+  public var neighbors: [Rect] = []
+  /// The name and the crop's size in points, above the crop. CAP-4.
   public var label: String?
-  /// The hierarchy, outermost first, below the outline. CAP-4.
-  public var breadcrumb: String?
+  /// The hierarchy, outermost first, below the crop. Empty when there is only one level. CAP-4.
+  public var breadcrumb: [String] = []
   /// The selection being drawn. SEL-1.
   public var selection: Rect?
   public var guides: [SnapGuide] = []
+  /// True when all four sides sit the same distance from the candidate inside. SEL-1.
   public var equalPadding = false
+  /// That distance in pixels, to print beside "Equal padding". SEL-1.
+  public var equalPaddingPixels: Int?
   /// Width × height of the selection, in points. SEL-3.
   public var sizeLabel: String?
   /// Where the loupe magnifies, in points. SEL-3.
@@ -64,16 +72,23 @@ public struct OverlayScene: Hashable, Sendable {
     case .choosing(let hover) where hover.display == display:
       hint = .choosing(windowMode: hover.windowMode)
       guard let candidate = hover.pick.current else { return }
-      hole = candidate.frame
+      let taken = machine.display(display).map {
+        $0.grid.round(Crop.padded(candidate.frame, padding: hover.tight ? 0 : machine.padding, display: $0.bounds))
+      } ?? candidate.frame
+      hole = taken
+      crop = taken
       outline = candidate.frame
-      label = "\(Self.name(of: candidate))  \(Self.size(candidate.frame)) pt"
-      let chain = machine.indexes[display]?.breadcrumb(for: candidate) ?? []
-      breadcrumb = chain.count > 1 ? chain.map(Self.name(of:)).joined(separator: " › ") : nil
+      label = "\(Self.name(of: candidate))  \(Self.size(taken)) pt"
+      let index = machine.indexes[display]
+      neighbors = hover.windowMode ? [] : index?.neighbors(of: candidate) ?? []
+      let chain = index?.breadcrumb(for: candidate) ?? []
+      breadcrumb = chain.count > 1 ? chain.map(Self.name(of:)) : []
     case .dragging(let drag) where drag.display == display:
       hole = drag.result.rect
       selection = drag.result.rect
       guides = drag.result.guides
       equalPadding = drag.result.equalPadding
+      equalPaddingPixels = drag.result.equalPadding ? drag.result.guides.first { $0.reason == .equalPadding }?.distancePixels : nil
       sizeLabel = Self.size(drag.result.rect)
       loupe = machine.display(display).map { Self.clamp(drag.pointer, to: $0.bounds) } ?? drag.pointer
       hint = .dragging

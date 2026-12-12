@@ -74,6 +74,21 @@ public struct CandidateIndex: Sendable {
     return chain.reversed()
   }
 
+  /// The other candidates worth a faint outline while `candidate` is hovered: its ancestors, and the
+  /// candidates inside the same outermost window that neither hold it nor sit in it. Largest first,
+  /// at most `limit`. CAP-4.
+  public func neighbors(of candidate: Candidate, limit: Int = 40) -> [Rect] {
+    let chain = breadcrumb(for: candidate)
+    guard let root = chain.first else { return [] }
+    let ancestors = chain.dropLast().map(\.frame)
+    let siblings = hoverable.lazy
+      .filter { $0.id != candidate.id && root.frame.contains($0.frame) && !$0.frame.contains(candidate.frame) && !candidate.frame.contains($0.frame) }
+      .map(\.frame)
+    var rects = ancestors
+    for frame in siblings.reversed() where rects.count < limit && !rects.contains(frame) { rects.append(frame) }
+    return Array(rects.prefix(limit))
+  }
+
   /// The candidate that holds `candidate`: its `parentID` when that candidate is indexed, or else the
   /// smallest larger candidate whose frame contains it. A window without an indexed parent is outermost.
   public func parent(of candidate: Candidate) -> Candidate? {

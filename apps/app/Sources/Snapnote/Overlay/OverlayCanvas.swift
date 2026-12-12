@@ -13,9 +13,14 @@ final class OverlayCanvas: NSView {
     static let guideWidth: CGFloat = 1
     static let labelGap: CGFloat = 6
     static let maxGuideLabels = 4
+    static let dash: [NSNumber] = [4, 3]
+    static let cropTint = 0.08
+    static let neighborAlpha = 0.7
   }
 
   private let dim = CAShapeLayer()
+  private let neighborLines = CAShapeLayer()
+  private let crop = CAShapeLayer()
   private let outline = CAShapeLayer()
   private let selection = CAShapeLayer()
   private let guideLines = CAShapeLayer()
@@ -26,6 +31,8 @@ final class OverlayCanvas: NSView {
   private let guideLabels = (0..<Metric.maxGuideLabels).map { _ in Pill() }
   private let loupe = Loupe()
 
+  private var drawnNeighbors: [Rect] = []
+
   var frozen: CGImage?
   var scale = 2.0
 
@@ -33,11 +40,14 @@ final class OverlayCanvas: NSView {
     super.init(frame: frame)
     wantsLayer = true
     dim.fillRule = .evenOdd
-    for shape in [outline, selection, guideLines] { shape.fillColor = nil }
-    outline.lineWidth = Metric.outlineWidth
+    for shape in [neighborLines, outline, selection, guideLines] { shape.fillColor = nil }
+    for shape in [neighborLines, outline] { shape.lineDashPattern = Metric.dash }
+    neighborLines.lineWidth = Metric.selectionWidth
+    outline.lineWidth = Metric.selectionWidth
+    crop.lineWidth = Metric.outlineWidth
     selection.lineWidth = Metric.selectionWidth
     guideLines.lineWidth = Metric.guideWidth
-    let layers: [CALayer] = [dim, outline, selection, guideLines]
+    let layers: [CALayer] = [dim, neighborLines, crop, outline, selection, guideLines]
       + [label, breadcrumb, sizeLabel, equalPadding].map(\.layer) + guideLabels.map(\.layer) + [loupe.layer, loupe.label]
     layers.forEach(layer!.addSublayer)
   }
@@ -68,11 +78,14 @@ final class OverlayCanvas: NSView {
       let font = NSFont.systemFont(ofSize: 12, weight: .medium)
       let digits = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
       dim.fillColor = NSColor.black.withAlphaComponent(Metric.dimAlpha).cgColor
+      crop.strokeColor = accent
+      crop.fillColor = NSColor.controlAccentColor.withAlphaComponent(Metric.cropTint).cgColor
       outline.strokeColor = accent
+      neighborLines.strokeColor = NSColor.controlAccentColor.withAlphaComponent(Metric.neighborAlpha).cgColor
       selection.strokeColor = accent
       guideLines.strokeColor = pink
-      label.style(font: font, fill: fill, ink: ink, scale: backing)
-      breadcrumb.style(font: NSFont.systemFont(ofSize: 11), fill: fill, ink: NSColor.secondaryLabelColor.cgColor, scale: backing)
+      label.style(font: font, fill: accent, ink: NSColor.white.cgColor, scale: backing)
+      breadcrumb.style(font: NSFont.systemFont(ofSize: 11), fill: fill, ink: ink, scale: backing)
       sizeLabel.style(font: digits, fill: fill, ink: ink, scale: backing)
       equalPadding.style(font: font, fill: pinkPill, ink: NSColor.white.cgColor, scale: backing)
       guideLabels.forEach { $0.style(font: digits, fill: pinkPill, ink: NSColor.white.cgColor, scale: backing) }
@@ -92,7 +105,10 @@ final class OverlayCanvas: NSView {
     dim.frame = area
     dim.path = dimPath
 
-    outline.path = scene.outline.map { CGPath(rect: $0.overlayFrame, transform: nil) }
+    // The crop is solid and tinted. The element sits dashed inside it, and drops out when ⌥ makes them equal.
+    crop.path = scene.crop.map { CGPath(rect: $0.overlayFrame, transform: nil) }
+    outline.path = scene.outline == scene.crop ? nil : scene.outline.map { CGPath(rect: $0.overlayFrame, transform: nil) }
+    drawNeighbors(scene.neighbors)
     selection.path = scene.selection.map { CGPath(rect: $0.overlayFrame, transform: nil) }
     drawHoverLabels(scene, in: area)
     drawGuides(scene, in: area)
@@ -105,21 +121,34 @@ final class OverlayCanvas: NSView {
     }
   }
 
+  /// Rebuilds the dashed path only when the neighbors change, which is once per candidate, not per mouse move.
+  private func drawNeighbors(_ rects: [Rect]) {
+    guard rects != drawnNeighbors else { return }
+    drawnNeighbors = rects
+    guard !rects.isEmpty else {
+      neighborLines.path = nil
+      return
+    }
+    let path = CGMutablePath()
+    for rect in rects { path.addRect(rect.overlayFrame) }
+    neighborLines.path = path
+  }
+
   private func drawHoverLabels(_ scene: OverlayScene, in area: CGRect) {
-    guard let frame = scene.outline?.overlayFrame else {
+    guard let frame = scene.crop?.overlayFrame else {
       label.isHidden = true
       breadcrumb.isHidden = true
       return
     }
     if let text = scene.label {
-      let size = label.set(text)
+      let size = label.set(text, chips: ["click"])
       let above = frame.minY - Metric.labelGap - size.height
       label.place(at: CGPoint(x: frame.minX, y: above >= area.minY ? above : frame.minY + Metric.labelGap), inside: area)
     } else {
       label.isHidden = true
     }
-    if let text = scene.breadcrumb {
-      let size = breadcrumb.set(text)
+    if !scene.breadcrumb.isEmpty {
+      let size = breadcrumb.set(path: scene.breadcrumb, chips: ["↑", "↓"])
       let below = frame.maxY + Metric.labelGap
       breadcrumb.place(at: CGPoint(x: frame.minX, y: below + size.height <= area.maxY ? below : frame.maxY - Metric.labelGap - size.height), inside: area)
     } else {

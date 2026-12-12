@@ -35,6 +35,8 @@ public struct Hover: Hashable, Sendable {
   public var cursor: Point
   public var windowMode: Bool
   public var pick: HoverPick
+  /// ⌥ is held, so a click takes the candidate with no padding. CAP-6.
+  public var tight = false
 }
 
 /// The drag phase. `anchor` is the fixed corner, `pointer` the raw cursor and `press` where the
@@ -69,6 +71,8 @@ public enum OverlayEvent: Hashable, Sendable {
   case mouseMoved(DisplayPoint)
   case toggleWindowMode
   case parent, child, cycle
+  /// ⌥ went down or up while hovering: the outline shows the tight crop. CAP-6.
+  case tightChanged(Bool)
   case mouseDown(DisplayPoint)
   /// A drag step in the dragging display's points. `moving` is Space held: the whole selection moves.
   case mouseDragged(Point, DragModifiers, moving: Bool)
@@ -170,6 +174,7 @@ public struct OverlayMachine: Sendable {
     case .toggleWindowMode:
       hover.windowMode.toggle()
       hover.pick = pick(at: hover.cursor, on: hover.display, windowMode: hover.windowMode)
+    case .tightChanged(let tight): hover.tight = tight
     case .parent: hover.pick.parent()
     case .child: hover.pick.child()
     case .cycle: hover.pick.cycle()

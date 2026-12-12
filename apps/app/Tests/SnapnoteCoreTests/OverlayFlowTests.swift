@@ -112,15 +112,46 @@ private func dragged(to point: Point) -> OverlayMachine {
     let machine = opened()
     let hovered = OverlayScene(machine, display: main.id)
     #expect(hovered.outline == card.frame)
-    #expect(hovered.hole == card.frame)
-    #expect(hovered.label == "Card  200 × 100 pt")
+    #expect(hovered.hole == Rect(x: 84, y: 84, width: 232, height: 132))
+    #expect(hovered.label == "Card  232 × 132 pt")
+    #expect(hovered.breadcrumb == ["Browser", "Card"])
     #expect(hovered.hint == .choosing(windowMode: false))
     #expect(OverlayScene(machine, display: side.id) == OverlayScene())
+  }
+
+  @Test func hoverShowsWhatAClickTakesAndHoldingOptionShowsTheTightCrop() {
+    var machine = opened()
+    let padded = OverlayScene(machine, display: main.id)
+    #expect(padded.crop == Rect(x: 84, y: 84, width: 232, height: 132))
+    #expect(padded.outline == card.frame)
+    machine.send(.tightChanged(true))
+    let tight = OverlayScene(machine, display: main.id)
+    #expect(tight.crop == card.frame)
+    #expect(tight.label == "Card  200 × 100 pt")
+    machine.send(.mouseMoved(at(160, 160)))
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
+    machine.send(.tightChanged(false))
+    #expect(OverlayScene(machine, display: main.id).crop == padded.crop)
+  }
+
+  @Test func theCropIsClampedToTheDisplayLikeTheClick() {
+    let machine = opened(cursor: at(20, 20))
+    #expect(OverlayScene(machine, display: main.id).crop == Rect(x: 0, y: 0, width: 120, height: 120))
+  }
+
+  @Test func neighborsAreTheAncestorsAndTheSiblingsButNeverTheHoveredOrItsKin() {
+    let machine = opened()
+    let scene = OverlayScene(machine, display: main.id)
+    #expect(scene.neighbors == [window.frame])
+    #expect(!scene.neighbors.contains(card.frame))
+    let windowMode = opened(.window)
+    #expect(OverlayScene(windowMode, display: main.id).neighbors.isEmpty)
   }
 
   @Test func draggingShowsTheDragHintWithItsFiveKeys() {
     let scene = OverlayScene(dragged(to: Point(x: 600, y: 500)), display: main.id)
     #expect(scene.hint == .dragging)
+    #expect(scene.equalPaddingPixels == nil)
     #expect(scene.hint?.items.map(\.key) == ["⇧", "⌥", "Space", "⌘", "esc"])
     #expect(scene.hint?.items.map(\.action) == ["Square", "From center", "Move", "No snapping", "Cancel"])
   }
