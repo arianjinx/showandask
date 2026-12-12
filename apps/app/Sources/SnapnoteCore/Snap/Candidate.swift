@@ -107,6 +107,13 @@ public struct HoverPick: Hashable, Sendable {
 
   public var current: Candidate? { stack.indices.contains(level) ? stack[level] : nil }
 
+  /// Outlines `candidate` again when the stack still holds it, so candidates that arrive late
+  /// keep the level the person chose. Otherwise the level stays where it is.
+  public mutating func select(_ candidate: Candidate?) {
+    guard let candidate, let found = stack.firstIndex(where: { $0.id == candidate.id }) else { return }
+    level = found
+  }
+
   /// ↑: the next larger candidate in the stack. Stays on the outermost.
   public mutating func parent() {
     level = min(level + 1, max(stack.count - 1, 0))

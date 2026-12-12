@@ -91,6 +91,16 @@ private func dragged(to point: Point) -> OverlayMachine {
     #expect(machine.send(.mouseUp(Point(x: 460, y: 300), tight: false)) == .annotate(padded))
   }
 
+  @Test func lateCandidatesKeepTheOutlinedLevel() {
+    var machine = opened()
+    machine.send(.parent)
+    let vision = Candidate(id: 500_000, frame: Rect(x: 120, y: 120, width: 60, height: 60), source: .vision, name: "")
+    machine.send(.candidatesArrived([vision], display: main.id))
+    guard case .choosing(let hover) = machine.phase else { Issue.record("not choosing"); return }
+    #expect(hover.pick.stack.map(\.id) == [vision.id, card.id, window.id])
+    #expect(hover.pick.current == window)
+  }
+
   @Test func holdingSpaceMovesTheWholeSelection() {
     var machine = dragged(to: Point(x: 500, y: 400))
     machine.send(.mouseDragged(Point(x: 550, y: 420), [], moving: true))

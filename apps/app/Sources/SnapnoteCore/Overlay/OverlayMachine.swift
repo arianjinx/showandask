@@ -240,7 +240,9 @@ public struct OverlayMachine: Sendable {
     guard isOpen, indexes[display] != nil else { return }
     indexes[display]?.merge(found)
     if case .choosing(var hover) = phase, hover.display == display {
+      let outlined = hover.pick.current
       hover.pick = pick(at: hover.cursor, on: display, windowMode: hover.windowMode)
+      hover.pick.select(outlined)
       phase = .choosing(hover)
     }
   }
