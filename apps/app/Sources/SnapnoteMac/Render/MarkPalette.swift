@@ -3,12 +3,10 @@ import SnapnoteCore
 
 /// The one set of annotation colors, shared by the on-screen canvas and every export. ANN-2.
 public enum MarkPalette {
-  /// The sRGB color of `color`, opaque.
   public static func cgColor(_ color: MarkColor) -> CGColor {
     cgColor(color, alpha: 1)
   }
 
-  /// The sRGB color of `color` at `alpha`.
   public static func cgColor(_ color: MarkColor, alpha: Double) -> CGColor {
     let (red, green, blue) = components(color)
     return CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha)

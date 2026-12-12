@@ -13,7 +13,6 @@ enum AnnotatePalette {
     NSColor(cgColor: MarkPalette.cgColor(color)) ?? .systemRed
   }
 
-  /// The number color on a marker of `color`, chosen for contrast.
   static func onColor(_ color: MarkColor) -> NSColor {
     NSColor(cgColor: MarkPalette.ink(on: color)) ?? .white
   }

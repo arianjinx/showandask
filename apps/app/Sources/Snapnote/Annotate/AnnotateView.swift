@@ -413,7 +413,6 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   }
 }
 
-/// Holds the canvas layers under the chrome and lets every click fall through to the annotate view.
 private final class CanvasHostView: NSView {
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }

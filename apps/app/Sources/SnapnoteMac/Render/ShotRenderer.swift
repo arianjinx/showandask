@@ -55,7 +55,6 @@ public enum ShotRenderer {
     return (width, height)
   }
 
-  /// The image encoded as PNG with ImageIO.
   public static func png(_ image: CGImage) -> Data? {
     let data = NSMutableData()
     guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }

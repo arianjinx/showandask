@@ -33,7 +33,6 @@ final class Pill {
     layer.contentsScale = scale
   }
 
-  /// Sets the text and sizes the pill to fit it. Returns the pill's size.
   @discardableResult
   func set(_ string: String) -> CGSize {
     let measured = (string as NSString).size(withAttributes: [.font: font])
@@ -44,7 +43,6 @@ final class Pill {
     return size
   }
 
-  /// Shows the pill with its top-left corner at `origin`, moved inside `area`.
   func place(at origin: CGPoint, inside area: CGRect) {
     let x = min(max(origin.x, area.minX), area.maxX - layer.bounds.width)
     let y = min(max(origin.y, area.minY), area.maxY - layer.bounds.height)

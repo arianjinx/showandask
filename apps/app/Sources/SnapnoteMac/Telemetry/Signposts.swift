@@ -67,12 +67,10 @@ public enum Signposts {
     recorder.withLock { $0.record(end - start, for: budget) }
   }
 
-  /// The recent durations of `budget`, oldest first.
   public static func recent(_ budget: Budget) -> [Duration] {
     recorder.withLock { $0.recent(budget) }
   }
 
-  /// The p95 of the recent durations of `budget`, or nil with none recorded.
   public static func p95(_ budget: Budget) -> Duration? {
     recorder.withLock { $0.p95(budget) }
   }

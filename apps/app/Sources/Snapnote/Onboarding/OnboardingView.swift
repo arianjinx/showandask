@@ -36,7 +36,6 @@ struct OnboardingView: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The note about changing keys belongs on the key steps only, not the permission steps.
   private var showsKeysFooter: Bool {
     switch step {
     case .keys, .freeingKeys, .keysFreed: true

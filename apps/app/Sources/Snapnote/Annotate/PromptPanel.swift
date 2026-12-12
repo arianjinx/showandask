@@ -33,7 +33,6 @@ final class PromptTextView: NSTextView {
   }
 }
 
-/// A label that lets every click through to the view under it.
 final class PlaceholderLabel: NSTextField {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

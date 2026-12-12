@@ -52,7 +52,6 @@ struct CaptionBar {
     height = Int((2 * padding + label.height + em * Style.labelGapEm + rowsHeight).rounded(.up))
   }
 
-  /// Draws the bar across the bottom `height` pixels of `context`.
   func draw(in context: CGContext) {
     context.saveGState()
     defer { context.restoreGState() }
@@ -97,7 +96,6 @@ struct CaptionBar {
 
 /// The caption's view of the prompt: its lines with their markers, and the marker colors on the shot.
 enum CaptionText {
-  /// The prompt's lines, trailing blank lines dropped; empty when the prompt is blank.
   static func lines(of prompt: String) -> [PromptLine] {
     var lines = PromptComposer.lines(of: prompt)
     while let last = lines.last, last.marker == nil, last.text.allSatisfy(\.isWhitespace) { lines.removeLast() }

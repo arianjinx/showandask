@@ -61,7 +61,6 @@ extension AnnotationShape {
     }
   }
 
-  /// The same mark shifted by `dx`, `dy`.
   public func moved(dx: Double, dy: Double) -> AnnotationShape {
     let shift = { (p: Point) in Point(x: p.x + dx, y: p.y + dy) }
     return switch self {
@@ -119,7 +118,6 @@ public struct Annotation: Hashable, Sendable, Codable, Identifiable {
 
   public var bounds: Rect { shape.bounds }
 
-  /// The marker number, when this annotation is a marker.
   public var markerNumber: Int? {
     if case .marker(_, let number) = shape { number } else { nil }
   }

@@ -41,7 +41,6 @@ public struct UndoStack<State: Sendable>: Sendable {
 /// Edits on a shot, each returning a new shot. Annotations stay in display-local points, so
 /// re-cropping the selection leaves them at their screen positions. ANN-3, ANN-6.
 extension Shot {
-  /// Adds a mark with the next annotation id.
   public func adding(_ shape: AnnotationShape, color: MarkColor) -> (shot: Shot, id: Int) {
     var shot = self
     let id = shot.nextAnnotationID
