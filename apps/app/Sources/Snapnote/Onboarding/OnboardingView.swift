@@ -58,7 +58,7 @@ struct OnboardingView: View {
   private var keysQuestion: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("Use your screenshot keys for Snapnote?").font(.title2.bold())
-      Text("Keep pressing \(key(.captureArea)) as you do now. Snapnote opens instead, and one paste carries the shot, your marks and your ask.")
+      Text("Keep pressing \(key(.captureArea)) as you do now. Snapnote opens instead, and one paste carries the screenshot, your marks and your ask.")
         .fixedSize(horizontal: false, vertical: true)
       Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
         mapping(key(.captureArea), "Capture an area, snapping to windows and elements")
@@ -119,7 +119,7 @@ struct OnboardingView: View {
   private var accessibility: some View {
     permissionStep(
       .accessibility, title: "Allow Accessibility (optional)",
-      why: "With it, Snapnote snaps to the buttons, cards and panels inside a window. Without it, Snapnote snaps to whole windows and the shapes it sees.",
+      why: "With it, Snapnote snaps to the buttons, cards and panels inside a window. Without it, Snapnote snaps to whole windows and to shapes on the screen.",
       skip: "Skip")
   }
 
