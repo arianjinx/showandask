@@ -50,15 +50,32 @@ enum ThumbnailGesture: Equatable {
   static func dismisses(dx: CGFloat) -> Bool { dx <= -dismissDistance }
 }
 
-/// Where the thumbnail sits: bottom-left of the display's visible frame, inset by a margin. AppKit coordinates.
+/// Where the thumbnail card sits and how it is laid out: bottom-left of the display's visible frame,
+/// inset by a margin. The card holds the picture, the copied line and the Edit row. AppKit coordinates
+/// for `frame`; `layout` uses a top-left origin.
 enum ThumbnailPlacement {
   static let margin: CGFloat = 20
-  static let maxSide: CGFloat = 180
+  static let maxPicture = CGSize(width: 240, height: 160)
+  static let padding: CGFloat = 8
+  static let minimumCardWidth: CGFloat = 256
+  static let copiedHeight: CGFloat = 20
+  static let rowHeight: CGFloat = 26
+  static let gap: CGFloat = 6
 
   static func size(forImage image: CGSize) -> CGSize {
-    guard image.width > 0, image.height > 0 else { return CGSize(width: maxSide, height: maxSide) }
-    let scale = min(maxSide / image.width, maxSide / image.height, 1)
+    guard image.width > 0, image.height > 0 else { return maxPicture }
+    let scale = min(maxPicture.width / image.width, maxPicture.height / image.height, 1)
     return CGSize(width: (image.width * scale).rounded(), height: (image.height * scale).rounded())
+  }
+
+  /// The card's size and where each part sits, measured from the card's top left.
+  static func layout(forImage image: CGSize) -> (card: CGSize, picture: CGRect, copied: CGRect, row: CGRect) {
+    let picture = size(forImage: image)
+    let width = max(minimumCardWidth, picture.width + 2 * padding)
+    let pictureFrame = CGRect(x: ((width - picture.width) / 2).rounded(), y: padding, width: picture.width, height: picture.height)
+    let copied = CGRect(x: padding + 2, y: pictureFrame.maxY + gap, width: width - 2 * padding - 4, height: copiedHeight)
+    let row = CGRect(x: padding, y: copied.maxY + gap, width: width - 2 * padding, height: rowHeight)
+    return (CGSize(width: width, height: row.maxY + padding), pictureFrame, copied, row)
   }
 
   static func frame(size: CGSize, in visible: CGRect) -> CGRect {

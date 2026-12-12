@@ -14,24 +14,27 @@ final class ThumbnailPanel {
   /// Called when the person clicks the thumbnail or presses E over it.
   var onReopen: ((Shot, FrozenDisplay) -> Void)?
 
-  private lazy var panel = Self.makePanel(content: view)
-  private let view = ThumbnailView(frame: .zero)
+  private lazy var panel = Self.makePanel(content: card)
+  private let card = ThumbnailCard()
+  private var view: ThumbnailView { card.picture }
   private lazy var hoverKey = HoverKey(keyCode: kVK_ANSI_E) { [weak self] in self?.reopen() }
   private var current: (exported: ExportedShot, frozen: FrozenDisplay)?
   private var home = NSRect.zero
   private var clock: ThumbnailClock?
   private var expiry: Timer?
+  private var ticker: Timer?
   private var load: Task<Void, Never>?
 
   init() {
-    view.onInput = { [weak self] in self?.handle($0) }
+    card.onInput = { [weak self] in self?.handle($0) }
   }
 
   func show(_ exported: ExportedShot, frozen: FrozenDisplay) {
     hide(animated: false)
     current = (exported, frozen)
     let selection = exported.shot.selection
-    let size = ThumbnailPlacement.size(forImage: CGSize(width: selection.width, height: selection.height))
+    let size = card.arrange(forImage: CGSize(width: selection.width, height: selection.height))
+    card.show(promptCopied: exported.promptCopied)
     home = ThumbnailPlacement.frame(size: size, in: Self.screen(for: frozen.info.id).visibleFrame)
     view.fileURL = nil
     view.image = Self.placeholder(exported.shot, frozen)
@@ -39,6 +42,23 @@ final class ThumbnailPanel {
     appear()
     clock = ThumbnailClock(startingAt: .now)
     scheduleExpiry()
+    startTicker()
+  }
+
+  /// Repeats twice a second while the card shows, so "fades in 6s" counts down.
+  private func startTicker() {
+    ticker?.invalidate()
+    updateCountdown()
+    let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.updateCountdown() }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    ticker = timer
+  }
+
+  private func updateCountdown() {
+    guard let clock else { return }
+    card.showCountdown(left: clock.left(at: .now), paused: clock.runningSince == nil)
   }
 
   private func handle(_ input: ThumbnailInput) {
@@ -74,11 +94,13 @@ final class ThumbnailPanel {
   private func pause() {
     clock?.pause(at: .now)
     expiry?.invalidate()
+    updateCountdown()
   }
 
   private func resume() {
     clock?.resume(at: .now)
     scheduleExpiry()
+    updateCountdown()
   }
 
   private func scheduleExpiry() {
@@ -121,6 +143,7 @@ final class ThumbnailPanel {
   /// Takes the thumbnail away and releases its E key.
   func hide(animated: Bool) {
     expiry?.invalidate()
+    ticker?.invalidate()
     load?.cancel()
     hoverKey.deactivate()
     clock = nil

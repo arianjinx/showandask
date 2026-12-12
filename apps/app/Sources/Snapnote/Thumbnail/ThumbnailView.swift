@@ -11,10 +11,10 @@ enum ThumbnailInput {
   case fileDragEnded(dropped: Bool)
 }
 
-/// The picture inside the thumbnail panel. Turns mouse and trackpad input into `ThumbnailInput`,
-/// and is the dragging source that drops the PNG file. OUT-3.
+/// The picture inside the thumbnail card. Turns mouse and trackpad input into `ThumbnailInput`,
+/// and is the dragging source that drops the PNG file. The card reports hover. OUT-3.
 final class ThumbnailView: NSView, NSDraggingSource {
-  private static let cornerRadius: CGFloat = 10
+  private static let cornerRadius: CGFloat = 8
 
   var fileURL: URL?
   var onInput: ((ThumbnailInput) -> Void)?
@@ -52,15 +52,6 @@ final class ThumbnailView: NSView, NSDraggingSource {
   override var wantsUpdateLayer: Bool { true }
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-  override func updateTrackingAreas() {
-    super.updateTrackingAreas()
-    trackingAreas.forEach(removeTrackingArea)
-    addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
-  }
-
-  override func mouseEntered(with event: NSEvent) { onInput?(.hoverBegan) }
-  override func mouseExited(with event: NSEvent) { onInput?(.hoverEnded) }
 
   override func mouseDown(with event: NSEvent) {
     pressedAt = NSEvent.mouseLocation

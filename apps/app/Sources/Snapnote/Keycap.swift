@@ -36,9 +36,9 @@ enum Keycap {
 
 extension Keycap {
   /// An SF Symbol as an inline attachment sized to `font`, tinted with `ink`.
-  static func symbol(_ name: String, font: NSFont, ink: NSColor = .labelColor) -> NSAttributedString {
+  static func symbol(_ name: String, font: NSFont, ink: NSColor = .labelColor, palette: [NSColor]? = nil) -> NSAttributedString {
     let configuration = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .medium)
-      .applying(.init(paletteColors: [ink]))
+      .applying(.init(paletteColors: palette ?? [ink]))
     guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) else {
       return NSAttributedString()
     }

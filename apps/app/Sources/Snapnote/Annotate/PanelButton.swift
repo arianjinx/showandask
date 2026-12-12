@@ -50,7 +50,7 @@ class PanelButton: NSButton {
   override func updateLayer() {
     switch style {
     case .plain: layer?.backgroundColor = nil
-    case .chip: layer?.backgroundColor = NSColor.white.withAlphaComponent(0.1).cgColor
+    case .chip: layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.1).cgColor
     case .filled: layer?.backgroundColor = NSColor.controlAccentColor.cgColor
     }
   }

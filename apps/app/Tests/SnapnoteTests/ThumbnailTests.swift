@@ -48,8 +48,20 @@ import Testing
   @Test func sitsBottomLeftAndFitsTheBox() {
     let visible = CGRect(x: 100, y: 50, width: 1000, height: 800)
     let size = ThumbnailPlacement.size(forImage: CGSize(width: 900, height: 300))
-    #expect(size == CGSize(width: 180, height: 60))
+    #expect(size == CGSize(width: 240, height: 80))
     #expect(ThumbnailPlacement.frame(size: size, in: visible).origin == CGPoint(x: 120, y: 70))
     #expect(ThumbnailPlacement.size(forImage: CGSize(width: 40, height: 30)) == CGSize(width: 40, height: 30))
+  }
+
+  @Test func theCardHoldsThePictureTheCopiedLineAndTheEditRowInOrder() {
+    let layout = ThumbnailPlacement.layout(forImage: CGSize(width: 452, height: 292))
+    #expect(layout.picture.size == CGSize(width: 240, height: 155))
+    #expect(layout.card.width == 256)
+    #expect(layout.picture.maxY < layout.copied.minY)
+    #expect(layout.copied.maxY < layout.row.minY)
+    #expect(layout.row.maxY + ThumbnailPlacement.padding == layout.card.height)
+    let wide = ThumbnailPlacement.layout(forImage: CGSize(width: 2000, height: 100))
+    #expect(wide.picture.width == 240)
+    #expect(wide.card.width == 256)
   }
 }

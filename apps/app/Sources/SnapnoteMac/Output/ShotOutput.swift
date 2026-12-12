@@ -7,11 +7,14 @@ import Synchronization
 public struct ExportedShot: Sendable {
   public let shot: Shot
   public let fileURL: URL
+  /// Whether the prompt went to the clipboard as text beside the image.
+  public let promptCopied: Bool
   private let export: PendingExport
 
   init(shot: Shot, export: PendingExport) {
     self.shot = shot
     self.fileURL = export.fileURL
+    self.promptCopied = export.text != nil
     self.export = export
   }
 
