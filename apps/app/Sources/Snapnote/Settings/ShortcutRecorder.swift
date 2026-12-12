@@ -52,7 +52,7 @@ struct ShortcutRecorder: View {
   }
 
   private func pressed(_ event: NSEvent) {
-    guard event.keyCode != KeyPress.escapeKeyCode else { return stop() }
+    guard UInt32(event.keyCode) != KeyCode.escape else { return stop() }
     refusal = record(KeyPress.combo(keyCode: event.keyCode, flags: event.modifierFlags))
     stop()
   }

@@ -1,4 +1,5 @@
 import AppKit
+import SnapnoteCore
 
 /// What the overlay shows when Screen Recording is off: the reason and a way to fix it, over the
 /// live screen, instead of a black capture. Esc or a click outside the card closes it. Section 11.
@@ -24,7 +25,7 @@ final class PermissionNotice: NSView {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
   override func keyDown(with event: NSEvent) {
-    if event.keyCode == OverlayKeyCode.escape { onCancel() } else { super.keyDown(with: event) }
+    if UInt32(event.keyCode) == KeyCode.escape { onCancel() } else { super.keyDown(with: event) }
   }
 
   override func mouseDown(with event: NSEvent) {

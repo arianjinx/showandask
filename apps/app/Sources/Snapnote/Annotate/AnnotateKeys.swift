@@ -25,14 +25,15 @@ struct KeyPress: Hashable, Sendable {
     self.modifiers = modifiers
   }
 
-  private static let keyCodes: [UInt16: Key] = [
-    36: .returnKey, 76: .returnKey, 53: .escape, 48: .tab, 51: .delete, 117: .delete,
-    123: .arrow(.left), 124: .arrow(.right), 126: .arrow(.top), 125: .arrow(.bottom),
+  private static let keyCodes: [UInt32: Key] = [
+    KeyCode.returnKey: .returnKey, KeyCode.enter: .returnKey, KeyCode.escape: .escape, KeyCode.tab: .tab,
+    KeyCode.delete: .delete, KeyCode.forwardDelete: .delete,
+    KeyCode.left: .arrow(.left), KeyCode.right: .arrow(.right), KeyCode.up: .arrow(.top), KeyCode.down: .arrow(.bottom),
   ]
 
   init?(event: NSEvent) {
     let modifiers = KeyModifiers(event.modifierFlags)
-    if let key = Self.keyCodes[event.keyCode] {
+    if let key = Self.keyCodes[UInt32(event.keyCode)] {
       self.init(key, modifiers: modifiers)
     } else if let character = event.charactersIgnoringModifiers?.lowercased().first {
       self.init(.character(character), modifiers: modifiers)
@@ -43,8 +44,6 @@ struct KeyPress: Hashable, Sendable {
 }
 
 extension KeyPress {
-  static let escapeKeyCode: UInt16 = 53
-
   /// A recorded global shortcut. SET-2.
   static func combo(keyCode: UInt16, flags: NSEvent.ModifierFlags) -> KeyCombo {
     KeyCombo(keyCode: UInt32(keyCode), modifiers: KeyModifiers(flags))

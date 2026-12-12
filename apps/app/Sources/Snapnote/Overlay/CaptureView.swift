@@ -1,17 +1,6 @@
 import AppKit
 import SnapnoteCore
 
-/// Virtual key codes the overlay reads.
-enum OverlayKeyCode {
-  static let returnKey: UInt16 = 36
-  static let tab: UInt16 = 48
-  static let space: UInt16 = 49
-  static let escape: UInt16 = 53
-  static let enter: UInt16 = 76
-  static let down: UInt16 = 125
-  static let up: UInt16 = 126
-}
-
 /// One display's capture surface: turns mouse and keys into `OverlayEvent`s and draws the scene
 /// of the current phase. Its points are the display's local points. CAP-4 to CAP-8, SEL-1 to SEL-4.
 final class CaptureView: NSView {
@@ -125,17 +114,17 @@ final class CaptureView: NSView {
   }
 
   override func keyUp(with event: NSEvent) {
-    if event.keyCode == OverlayKeyCode.space { spaceHeld = false }
+    if UInt32(event.keyCode) == KeyCode.space { spaceHeld = false }
   }
 
   override func keyDown(with event: NSEvent) {
-    switch event.keyCode {
-    case OverlayKeyCode.escape: send(.cancel)
-    case OverlayKeyCode.returnKey, OverlayKeyCode.enter: send(.take(tight: event.modifierFlags.contains(.option)))
-    case OverlayKeyCode.space: pressSpace(repeating: event.isARepeat)
-    case OverlayKeyCode.tab: send(.cycle)
-    case OverlayKeyCode.up: send(.parent)
-    case OverlayKeyCode.down: send(.child)
+    switch UInt32(event.keyCode) {
+    case KeyCode.escape: send(.cancel)
+    case KeyCode.returnKey, KeyCode.enter: send(.take(tight: event.modifierFlags.contains(.option)))
+    case KeyCode.space: pressSpace(repeating: event.isARepeat)
+    case KeyCode.tab: send(.cycle)
+    case KeyCode.up: send(.parent)
+    case KeyCode.down: send(.child)
     default: break
     }
   }

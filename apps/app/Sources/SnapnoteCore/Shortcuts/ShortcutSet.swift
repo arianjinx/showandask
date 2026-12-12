@@ -16,12 +16,23 @@ public struct KeyModifiers: OptionSet, Hashable, Sendable, Codable {
   ]
 }
 
-/// macOS virtual key codes (ANSI layout) for the keys Snapnote names.
+/// macOS virtual key codes (ANSI layout) for the keys Snapnote reads or names.
 public enum KeyCode {
   public static let digit2: UInt32 = 0x13
   public static let digit3: UInt32 = 0x14
   public static let digit4: UInt32 = 0x15
   public static let digit5: UInt32 = 0x17
+  public static let returnKey: UInt32 = 0x24
+  public static let tab: UInt32 = 0x30
+  public static let space: UInt32 = 0x31
+  public static let delete: UInt32 = 0x33
+  public static let escape: UInt32 = 0x35
+  public static let enter: UInt32 = 0x4C
+  public static let forwardDelete: UInt32 = 0x75
+  public static let left: UInt32 = 0x7B
+  public static let right: UInt32 = 0x7C
+  public static let down: UInt32 = 0x7D
+  public static let up: UInt32 = 0x7E
 
   /// The printed name of each key code, as menus show it.
   static let names: [UInt32: String] = [
