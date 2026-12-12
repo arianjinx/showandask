@@ -23,6 +23,18 @@ import Testing
     #expect(copied.map(\.prompt) == ["ab\nc"])
   }
 
+  @Test func returnWhileComposingStaysInTheInputMethod() throws {
+    let view = try AnnotateFixture.view()
+    var copied: [Shot] = []
+    view.onCopy = { copied.append($0) }
+    view.setFocus(.prompt)
+
+    view.promptPanel.textView.setMarkedText("にほ", selectedRange: NSRange(location: 2, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+    #expect(view.promptPanel.textView.hasMarkedText())
+    AnnotateFixture.press(.returnKey, into: view)
+    #expect(copied.isEmpty)
+  }
+
   @Test func toolLettersTypeInThePrompt() throws {
     let view = try AnnotateFixture.view()
     view.setFocus(.prompt)

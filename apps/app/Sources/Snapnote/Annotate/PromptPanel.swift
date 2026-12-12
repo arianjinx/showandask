@@ -1,7 +1,8 @@
 import AppKit
 import SnapnoteCore
 
-/// The prompt's text view. Each key goes to `onKey` first, so ⏎, esc and Tab act even while typing. PRM-2, PRM-3.
+/// The prompt's text view. Each key goes to `onKey` first, so ⏎, esc and Tab act even while typing.
+/// While an input method is composing, keys go to the text view, so ⏎ commits the composition. PRM-2, PRM-3.
 final class PromptTextView: NSTextView {
   var onKey: ((KeyPress) -> Bool)?
   var onFocus: (() -> Void)?
@@ -11,6 +12,7 @@ final class PromptTextView: NSTextView {
   ]
 
   override func keyDown(with event: NSEvent) {
+    if hasMarkedText() { return super.keyDown(with: event) }
     if let press = KeyPress(event: event), onKey?(press) == true { return }
     super.keyDown(with: event)
   }
