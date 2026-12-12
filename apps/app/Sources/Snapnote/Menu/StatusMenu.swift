@@ -5,6 +5,12 @@ import SnapnoteMac
 /// The menu bar item and its menu, rebuilt from `MenuModel` each time it opens. MENU-1, MENU-2.
 final class StatusMenu: NSObject, NSMenuDelegate {
   private static let symbol = "text.viewfinder"
+  /// One right-aligned stop, so the status word and the window key line up at the menu's right edge.
+  private static let rightTab: NSParagraphStyle = {
+    let style = NSMutableParagraphStyle()
+    style.tabStops = [NSTextTab(textAlignment: .right, location: 250)]
+    return style
+  }()
 
   private let item = Signature.shared.statusItem(length: NSStatusItem.squareLength)
   private let menu = NSMenu()
@@ -45,9 +51,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
   private func header(_ status: MenuStatus) -> NSMenuItem {
     let title = NSMutableAttributedString(
       string: MenuModel.appName, attributes: [.font: NSFont.menuFont(ofSize: 0).bold])
-    let detailColor: NSColor = status == .ready ? .secondaryLabelColor : .systemOrange
+    let detailColor: NSColor = status == .ready ? .systemGreen : .systemOrange
     title.append(NSAttributedString(
-      string: "  " + status.word, attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: detailColor]))
+      string: "\t" + status.word,
+      attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: detailColor, .paragraphStyle: Self.rightTab]))
     let entry = NSMenuItem()
     entry.attributedTitle = title
     entry.setAccessibilityLabel("\(MenuModel.appName), \(status.word)")
@@ -69,7 +76,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     switch row.shortcut {
     case .none: break
     case .global(let combo): Self.setKeyEquivalent(of: entry, to: combo)
-    case .globalThenSpace: entry.subtitle = row.shortcut.text.isEmpty ? nil : row.shortcut.text
+    case .globalThenSpace:
+      if !row.shortcut.text.isEmpty {
+        let line = NSMutableAttributedString(string: row.title, attributes: [.font: NSFont.menuFont(ofSize: 0)])
+        line.append(NSAttributedString(
+          string: "\t" + row.shortcut.text,
+          attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: NSColor.secondaryLabelColor]))
+        line.addAttribute(.paragraphStyle, value: Self.rightTab, range: NSRange(location: 0, length: line.length))
+        entry.attributedTitle = line
+      }
     case .command(let key): entry.keyEquivalent = key
     }
     wire(entry, to: row.command)

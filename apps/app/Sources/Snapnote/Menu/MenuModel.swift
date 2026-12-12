@@ -22,7 +22,7 @@ enum MenuShortcut: Hashable {
     switch self {
     case .none: ""
     case .global(let combo): combo.display
-    case .globalThenSpace(let combo): combo.display.isEmpty ? "" : "\(combo.display), then Space"
+    case .globalThenSpace(let combo): combo.display.isEmpty ? "" : "\(combo.display)  Space"
     case .command(let key): "⌘" + key
     }
   }
@@ -82,8 +82,8 @@ struct MenuModel: Hashable {
       MenuRow(title: ShortcutAction.captureArea.title, shortcut: key(.captureArea), command: .capture(.area), isEnabled: true),
       MenuRow(title: "Capture window or element", shortcut: area, command: .capture(.window), isEnabled: true),
       MenuRow(title: ShortcutAction.captureFullScreen.title, shortcut: key(.captureFullScreen), command: .capture(.fullScreen), isEnabled: true),
-      nil,
       MenuRow(title: ShortcutAction.repeatLastArea.title, shortcut: key(.repeatLastArea), command: .repeatLastArea, isEnabled: false),
+      nil,
       MenuRow(title: ShortcutAction.openTray.title, shortcut: key(.openTray), command: .openTray, isEnabled: false),
       MenuRow(title: "Copy tray as one image", shortcut: .none, command: .copyTray, isEnabled: false),
     ]

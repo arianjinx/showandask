@@ -27,7 +27,7 @@ import Testing
       let area = key(.captureArea)
       let expected: [(String, String)] = [
         ("Capture area", area),
-        ("Capture window or element", area.isEmpty ? "" : "\(area), then Space"),
+        ("Capture window or element", area.isEmpty ? "" : "\(area)  Space"),
         ("Capture full screen", key(.captureFullScreen)),
         ("Repeat last area", key(.repeatLastArea)),
         ("Tray", key(.openTray)),
@@ -42,6 +42,12 @@ import Testing
     }
     #expect(MenuModel.settingsRow.title == "Settings…")
     #expect(MenuModel.settingsRow.shortcut.text == "⌘,")
+  }
+
+  @Test func theSeparatorFollowsRepeatLastArea() {
+    let rows = Self.model().rows
+    let at = rows.firstIndex { $0 == nil }
+    #expect(at != nil && rows[at! - 1]?.title == "Repeat last area")
   }
 
   @Test func laterItemsAreShownDisabled() {
