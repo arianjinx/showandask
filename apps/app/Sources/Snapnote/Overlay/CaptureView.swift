@@ -8,8 +8,6 @@ enum OverlayKeyCode {
   static let space: UInt16 = 49
   static let escape: UInt16 = 53
   static let enter: UInt16 = 76
-  static let left: UInt16 = 123
-  static let right: UInt16 = 124
   static let down: UInt16 = 125
   static let up: UInt16 = 126
 }
@@ -131,29 +129,22 @@ final class CaptureView: NSView {
   }
 
   override func keyDown(with event: NSEvent) {
-    let shift = event.modifierFlags.contains(.shift)
     switch event.keyCode {
     case OverlayKeyCode.escape: send(.cancel)
     case OverlayKeyCode.returnKey, OverlayKeyCode.enter: send(.take(tight: event.modifierFlags.contains(.option)))
     case OverlayKeyCode.space: pressSpace(repeating: event.isARepeat)
     case OverlayKeyCode.tab: send(.cycle)
-    case OverlayKeyCode.up: send(adjusting ? .nudge(.up, big: shift) : .parent)
-    case OverlayKeyCode.down: send(adjusting ? .nudge(.down, big: shift) : .child)
-    case OverlayKeyCode.left where adjusting: send(.nudge(.left, big: shift))
-    case OverlayKeyCode.right where adjusting: send(.nudge(.right, big: shift))
+    case OverlayKeyCode.up: send(.parent)
+    case OverlayKeyCode.down: send(.child)
     default: break
     }
   }
 
   private var capturing: Bool {
     switch phase {
-    case .choosing, .dragging, .adjusting: true
+    case .choosing, .dragging: true
     case .closed, .annotating: false
     }
-  }
-
-  private var adjusting: Bool {
-    if case .adjusting = phase { true } else { false }
   }
 
   private func pressSpace(repeating: Bool) {

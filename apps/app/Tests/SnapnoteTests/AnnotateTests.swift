@@ -34,6 +34,24 @@ import Testing
 }
 
 @MainActor
+@Suite struct AnnotateNudge {
+  @Test func arrowsMoveTheSelectionsBottomRightEdgesAndShiftMovesTen() throws {
+    let view = try AnnotateFixture.view()
+    AnnotateFixture.press(.arrow(.right), into: view)
+    #expect(view.shot.selection == Rect(x: 5, y: 5, width: 21, height: 10))
+    AnnotateFixture.press(.arrow(.bottom), modifiers: .shift, into: view)
+    #expect(view.shot.selection == Rect(x: 5, y: 5, width: 21, height: 20))
+    view.handle(KeyPress(.character("z"), modifiers: .command))
+    #expect(view.shot.selection == Rect(x: 5, y: 5, width: 21, height: 10))
+  }
+
+  @Test func arrowsTypeInThePrompt() {
+    #expect(AnnotateKeys.action(for: KeyPress(.arrow(.left)), promptFocused: true) == .passThrough)
+    #expect(AnnotateKeys.action(for: KeyPress(.arrow(.left)), promptFocused: false) == .nudge(toward: .left, big: false))
+  }
+}
+
+@MainActor
 @Suite struct AnnotateFocusFlow {
   @Test func tabMovesFocusBetweenPromptAndCanvas() throws {
     let view = try AnnotateFixture.view()

@@ -13,6 +13,8 @@ struct KeyPress: Hashable, Sendable {
   enum Key: Hashable, Sendable {
     case character(Character)
     case returnKey, escape, tab, delete
+    /// An arrow key, named by the edge it points to.
+    case arrow(Edge)
   }
 
   var key: Key
@@ -25,6 +27,7 @@ struct KeyPress: Hashable, Sendable {
 
   private static let keyCodes: [UInt16: Key] = [
     36: .returnKey, 76: .returnKey, 53: .escape, 48: .tab, 51: .delete, 117: .delete,
+    123: .arrow(.left), 124: .arrow(.right), 126: .arrow(.top), 125: .arrow(.bottom),
   ]
 
   init?(event: NSEvent) {
@@ -61,10 +64,12 @@ enum AnnotateAction: Hashable, Sendable {
   case copy, cancel, newLine, switchFocus
   case pickTool(Tool)
   case cycleColor, undo, redo, deleteSelection
+  /// Moves the selection's active edge on that axis toward `toward`, 10 pt with ⇧. SEL-4, ANN-6.
+  case nudge(toward: Edge, big: Bool)
   case passThrough
 }
 
-/// The annotate key map, as a pure function. ANN-2, PRM-2, PRM-3.
+/// The annotate key map, as a pure function. ANN-2, PRM-2, PRM-3, SEL-4.
 enum AnnotateKeys {
   private static let colorKey: Character = "c"
   private static let undoKey: Character = "z"
@@ -81,6 +86,9 @@ enum AnnotateKeys {
       return mods.isDisjoint(with: [.command, .option, .control]) ? .switchFocus : .passThrough
     case .delete:
       return promptFocused || !mods.isEmpty ? .passThrough : .deleteSelection
+    case .arrow(let edge):
+      guard !promptFocused, mods.isDisjoint(with: [.command, .option, .control]) else { return .passThrough }
+      return .nudge(toward: edge, big: mods.contains(.shift))
     case .character(let character):
       return characterAction(character, modifiers: mods, promptFocused: promptFocused)
     }

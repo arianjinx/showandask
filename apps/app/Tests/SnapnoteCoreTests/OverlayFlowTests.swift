@@ -29,10 +29,10 @@ private func dragged(to point: Point) -> OverlayMachine {
   @Test func escCancelsFromEveryPhase() {
     var annotating = opened()
     annotating.send(.take(tight: false))
-    var adjusting = dragged(to: Point(x: 600, y: 500))
-    adjusting.send(.mouseUp(Point(x: 600, y: 500), tight: false))
-    let machines = [opened(), opened(.window), dragged(to: Point(x: 600, y: 500)), adjusting, annotating, opened(.fullScreen)]
-    #expect(machines.map(\.phase.name) == ["choosing", "choosing", "dragging", "adjusting", "annotating", "annotating"])
+    var drawn = dragged(to: Point(x: 600, y: 500))
+    drawn.send(.mouseUp(Point(x: 600, y: 500), tight: false))
+    let machines = [opened(), opened(.window), dragged(to: Point(x: 600, y: 500)), drawn, annotating, opened(.fullScreen)]
+    #expect(machines.map(\.phase.name) == ["choosing", "choosing", "dragging", "annotating", "annotating", "annotating"])
 
     for var machine in machines {
       #expect(machine.send(.cancel) == .close)
@@ -78,13 +78,11 @@ private func dragged(to point: Point) -> OverlayMachine {
     #expect(machine.phase == .annotating(wholeSide))
   }
 
-  @Test func aDragEndsInAdjustableSelectionThatTakesOnReturn() {
+  @Test func releasingADragAnnotatesTheSelection() {
     var machine = dragged(to: Point(x: 600, y: 500))
-    machine.send(.mouseUp(Point(x: 600, y: 500), tight: false))
-    guard case .adjusting(let adjust) = machine.phase else { Issue.record("not adjusting: \(machine.phase)"); return }
-    #expect(adjust.selection == Rect(x: 400, y: 300, width: 200, height: 200))
-    #expect(adjust.activeCorner == .bottomRight)
-    #expect(machine.send(.take(tight: false)) == .annotate(Shot(displayID: main.id, scale: 2, selection: adjust.selection)))
+    let drawn = Shot(displayID: main.id, scale: 2, selection: Rect(x: 400, y: 300, width: 200, height: 200))
+    #expect(machine.send(.mouseUp(Point(x: 600, y: 500), tight: false)) == .annotate(drawn))
+    #expect(machine.phase == .annotating(drawn))
   }
 
   @Test func holdingSpaceMovesTheWholeSelection() {
@@ -92,24 +90,6 @@ private func dragged(to point: Point) -> OverlayMachine {
     machine.send(.mouseDragged(Point(x: 550, y: 420), [], moving: true))
     guard case .dragging(let drag) = machine.phase else { Issue.record("not dragging"); return }
     #expect(drag.result.rect == Rect(x: 450, y: 320, width: 100, height: 100))
-  }
-
-  @Test func aClickOnAHandleKeepsTheSelectionAndMakesThatCornerActive() {
-    var machine = dragged(to: Point(x: 600, y: 500))
-    machine.send(.mouseUp(Point(x: 600, y: 500), tight: false))
-    machine.send(.mouseDown(at(401, 302)))
-    machine.send(.mouseUp(Point(x: 401, y: 302), tight: false))
-    let selection = Rect(x: 400, y: 300, width: 200, height: 200)
-    #expect(machine.phase == .adjusting(Adjust(display: main.id, selection: selection, activeCorner: .topLeft)))
-  }
-
-  @Test func draggingAHandleMovesOnlyItsCorner() {
-    var machine = dragged(to: Point(x: 600, y: 500))
-    machine.send(.mouseUp(Point(x: 600, y: 500), tight: false))
-    machine.send(.mouseDown(at(600, 500)))
-    machine.send(.mouseDragged(Point(x: 700, y: 650), [], moving: false))
-    machine.send(.mouseUp(Point(x: 700, y: 650), tight: false))
-    #expect(machine.phase == .adjusting(Adjust(display: main.id, selection: Rect(x: 400, y: 300, width: 300, height: 350), activeCorner: .bottomRight)))
   }
 
   @Test func theHoveredDisplayShowsTheOutlineWithNameAndSizeAndTheOthersOnlyDim() {
@@ -129,7 +109,6 @@ private extension OverlayPhase {
     case .closed: "closed"
     case .choosing: "choosing"
     case .dragging: "dragging"
-    case .adjusting: "adjusting"
     case .annotating: "annotating"
     }
   }

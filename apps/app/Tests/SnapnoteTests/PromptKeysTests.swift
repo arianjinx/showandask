@@ -75,6 +75,16 @@ enum AnnotateFixture {
     case .tab: send(event(characters: "\t", keyCode: 48, flags: modifiers), to: view)
     case .delete: send(event(characters: "\u{7f}", keyCode: 51, flags: modifiers), to: view)
     case .character(let letter): type(String(letter), into: view)
+    case .arrow(let edge):
+      let (code, function): (UInt16, Int) =
+        switch edge {
+        case .left: (123, NSLeftArrowFunctionKey)
+        case .right: (124, NSRightArrowFunctionKey)
+        case .top: (126, NSUpArrowFunctionKey)
+        case .bottom: (125, NSDownArrowFunctionKey)
+        }
+      let characters = String(Character(UnicodeScalar(UInt16(function))!))
+      send(event(characters: characters, keyCode: code, flags: modifiers.union(.numericPad).union(.function)), to: view)
     }
   }
 

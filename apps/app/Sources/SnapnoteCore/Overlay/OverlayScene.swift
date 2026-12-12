@@ -1,12 +1,11 @@
 import Foundation
 
 /// What one display's capture view draws for the current phase. The shell turns it into layers.
-/// CAP-4, CAP-8, SEL-1, SEL-3, SEL-4.
+/// CAP-4, CAP-8, SEL-1, SEL-3.
 public struct OverlayScene: Hashable, Sendable {
   /// Which hint bar to show, if any. CAP-8.
   public enum Hint: Hashable, Sendable {
     case choosing(windowMode: Bool)
-    case adjusting
   }
 
   /// The area left undimmed: the outlined candidate or the selection.
@@ -17,9 +16,8 @@ public struct OverlayScene: Hashable, Sendable {
   public var label: String?
   /// The hierarchy, outermost first, below the outline. CAP-4.
   public var breadcrumb: String?
-  /// The drawn or adjusted selection. SEL-1.
+  /// The selection being drawn. SEL-1.
   public var selection: Rect?
-  public var handles = false
   public var guides: [SnapGuide] = []
   public var equalPadding = false
   /// Width × height of the selection, in points. SEL-3.
@@ -48,12 +46,6 @@ public struct OverlayScene: Hashable, Sendable {
       equalPadding = drag.result.equalPadding
       sizeLabel = Self.size(drag.result.rect)
       loupe = machine.display(display).map { Self.clamp(drag.pointer, to: $0.bounds) } ?? drag.pointer
-    case .adjusting(let adjust) where adjust.display == display:
-      hole = adjust.selection
-      selection = adjust.selection
-      handles = true
-      sizeLabel = Self.size(adjust.selection)
-      hint = .adjusting
     default:
       break
     }

@@ -3,7 +3,7 @@ import QuartzCore
 import SnapnoteCore
 
 /// The layers of one capture view: the dim with its hole, the hover outline with its label and
-/// breadcrumb, the selection with handles, guides and size, and the loupe. Draws an `OverlayScene`
+/// breadcrumb, the selection, guides and size, and the loupe. Draws an `OverlayScene`
 /// inside one transaction with no animation, so hover keeps up at 120 Hz. CAP-4, SEL-1, SEL-3, SEL-4.
 final class OverlayCanvas: NSView {
   private enum Metric {
@@ -11,7 +11,6 @@ final class OverlayCanvas: NSView {
     static let outlineWidth: CGFloat = 2
     static let selectionWidth: CGFloat = 1
     static let guideWidth: CGFloat = 1
-    static let handleRadius: CGFloat = 5
     static let labelGap: CGFloat = 6
     static let maxGuideLabels = 4
   }
@@ -20,7 +19,6 @@ final class OverlayCanvas: NSView {
   private let outline = CAShapeLayer()
   private let selection = CAShapeLayer()
   private let guideLines = CAShapeLayer()
-  private let handles = CAShapeLayer()
   private let label = Pill()
   private let breadcrumb = Pill()
   private let sizeLabel = Pill()
@@ -39,8 +37,7 @@ final class OverlayCanvas: NSView {
     outline.lineWidth = Metric.outlineWidth
     selection.lineWidth = Metric.selectionWidth
     guideLines.lineWidth = Metric.guideWidth
-    handles.lineWidth = 1.5
-    let layers: [CALayer] = [dim, outline, selection, guideLines, handles]
+    let layers: [CALayer] = [dim, outline, selection, guideLines]
       + [label, breadcrumb, sizeLabel, equalPadding].map(\.layer) + guideLabels.map(\.layer) + [loupe.layer, loupe.label]
     layers.forEach(layer!.addSublayer)
   }
@@ -72,8 +69,6 @@ final class OverlayCanvas: NSView {
       dim.fillColor = NSColor.black.withAlphaComponent(Metric.dimAlpha).cgColor
       outline.strokeColor = accent
       selection.strokeColor = accent
-      handles.fillColor = NSColor.white.cgColor
-      handles.strokeColor = accent
       guideLines.strokeColor = pink
       label.style(font: font, fill: fill, ink: ink, scale: backing)
       breadcrumb.style(font: NSFont.systemFont(ofSize: 11), fill: fill, ink: NSColor.secondaryLabelColor.cgColor, scale: backing)
@@ -98,7 +93,6 @@ final class OverlayCanvas: NSView {
 
     outline.path = scene.outline.map { CGPath(rect: $0.overlayFrame, transform: nil) }
     selection.path = scene.selection.map { CGPath(rect: $0.overlayFrame, transform: nil) }
-    handles.path = scene.handles ? scene.selection.map(handlePath) : nil
     drawHoverLabels(scene, in: area)
     drawGuides(scene, in: area)
     drawSize(scene, in: area)
@@ -181,16 +175,6 @@ final class OverlayCanvas: NSView {
     let below = frame.maxY + Metric.labelGap
     let y = below + size.height <= area.maxY ? below : frame.maxY - Metric.labelGap - size.height
     sizeLabel.place(at: CGPoint(x: frame.maxX - size.width, y: y), inside: area)
-  }
-
-  private func handlePath(_ rect: Rect) -> CGPath {
-    let path = CGMutablePath()
-    let r = Metric.handleRadius
-    for corner in Corner.allCases {
-      let point = corner.point(in: rect)
-      path.addEllipse(in: CGRect(x: point.x - r, y: point.y - r, width: 2 * r, height: 2 * r))
-    }
-    return path
   }
 }
 

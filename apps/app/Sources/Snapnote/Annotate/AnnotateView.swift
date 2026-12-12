@@ -32,6 +32,8 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   private(set) var color: MarkColor = .red
   private(set) var focus: AnnotateFocus = .canvas
   private(set) var selectedID: Int?
+  /// The selection edges the arrow keys move: the last handle grabbed, bottom right at first. SEL-4.
+  private(set) var activeEdges: Set<Edge> = [.right, .bottom]
 
   var onCopy: ((Shot) -> Void)?
   var onCancel: (() -> Void)?
@@ -114,6 +116,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     case .undo: undo()
     case .redo: redo()
     case .deleteSelection: deleteSelection()
+    case .nudge(let toward, let big): nudge(toward: toward, big: big)
     case .passThrough: return false
     }
     return true
@@ -174,6 +177,17 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     commit(MarkerNumbering.remove(id, from: shot))
   }
 
+  private func nudge(toward: Edge, big: Bool) {
+    guard let edge = activeEdges.first(where: { $0.isVertical == toward.isVertical }) else { return }
+    let step = big ? SnapEngine.largeNudgeStep : SnapEngine.nudgeStep
+    let sign: Double = toward == .left || toward == .top ? -1 : 1
+    var next = shot
+    next.selection = SnapEngine.nudge(
+      shot.selection, edge: edge, by: sign * step, display: frozen.info.localBounds, grid: frozen.info.grid)
+    guard next.selection != shot.selection else { return }
+    commit(next)
+  }
+
   private func placeMarker(at point: Point) {
     let placed = MarkerNumbering.addMarker(to: shot, at: point, color: color)
     commit(placed.shot)
@@ -200,6 +214,9 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
       gesture = .reshaping(id: grab.id, handle: grab.handle, before: shot)
     } else if let handle = SelectionHandle.all.first(where: { near($0.position(on: shot.selection), point) }) {
       gesture = .resizingSelection(handle, before: shot)
+      for edge in handle.edges {
+        activeEdges = activeEdges.filter { $0.isVertical != edge.isVertical }.union([edge])
+      }
     } else if let id = AnnotationGeometry.hit(point, in: shot.annotations, textSize: AnnotatePalette.textSize) {
       selectedID = id
       if event.clickCount == 2, let annotation = annotation(id), case .text(let origin, _) = annotation.shape {

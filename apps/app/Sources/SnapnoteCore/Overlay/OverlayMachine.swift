@@ -29,14 +29,6 @@ public struct DisplayPoint: Hashable, Sendable {
   }
 }
 
-/// An arrow key's direction, for nudges. SEL-4.
-public enum NudgeDirection: Hashable, Sendable {
-  case left, right, up, down
-
-  var isHorizontal: Bool { self == .left || self == .right }
-  var sign: Double { self == .left || self == .up ? -1 : 1 }
-}
-
 /// The hover phase: the cursor, window mode and the outlined candidate. CAP-4, CAP-5, CAP-7.
 public struct Hover: Hashable, Sendable {
   public var display: UInt32
@@ -45,36 +37,17 @@ public struct Hover: Hashable, Sendable {
   public var pick: HoverPick
 }
 
-/// What a drag started from.
-public enum DragKind: Hashable, Sendable {
-  /// A new selection. A click takes `hovered`; a click on nothing goes back to hovering.
-  case draw(hovered: Candidate?, windowMode: Bool)
-  /// A corner handle of an earlier selection. A click keeps that selection with this corner active.
-  case resize(Adjust)
-}
-
 /// The drag phase. `anchor` is the fixed corner, `pointer` the raw cursor and `press` where the
 /// button went down. SEL-1 to SEL-3.
 public struct Drag: Hashable, Sendable {
   public var display: UInt32
-  public var kind: DragKind
+  /// The candidate under the press, which a click takes; a click on nothing goes back to hovering.
+  public var hovered: Candidate?
+  public var windowMode: Bool
   public var press: Point
   public var anchor: Point
   public var pointer: Point
   public var result: DragResult
-}
-
-/// The phase after a drag: a selection with corner handles. Arrows move the active corner's edges. SEL-4.
-public struct Adjust: Hashable, Sendable {
-  public var display: UInt32
-  public var selection: Rect
-  public var activeCorner: Corner
-
-  public init(display: UInt32, selection: Rect, activeCorner: Corner) {
-    self.display = display
-    self.selection = selection
-    self.activeCorner = activeCorner
-  }
 }
 
 /// Where the overlay is in one capture. Section 7.
@@ -82,7 +55,6 @@ public enum OverlayPhase: Hashable, Sendable {
   case closed
   case choosing(Hover)
   case dragging(Drag)
-  case adjusting(Adjust)
   case annotating(Shot)
 }
 
@@ -102,9 +74,8 @@ public enum OverlayEvent: Hashable, Sendable {
   case mouseDragged(Point, DragModifiers, moving: Bool)
   /// The end of a press. `tight` is ⌥ held: a click takes the candidate with no padding.
   case mouseUp(Point, tight: Bool)
-  /// ⏎: take the outlined candidate, or the adjusted selection.
+  /// ⏎: take the outlined candidate.
   case take(tight: Bool)
-  case nudge(NudgeDirection, big: Bool)
   case cancel
   case copy(Shot)
 }
@@ -119,11 +90,9 @@ public enum OverlayEffect: Hashable, Sendable {
   case close
 }
 
-/// The capture overlay's state machine: closed → choosing → dragging → adjusting → annotating → closed.
+/// The capture overlay's state machine: closed → choosing → dragging → annotating → closed.
 /// Pure: the shell feeds it events and draws `phase`. Section 7, CAP-4 to CAP-10, SEL-1 to SEL-5, OUT-5.
 public struct OverlayMachine: Sendable {
-  public static let bigNudge = 10.0
-
   public private(set) var phase = OverlayPhase.closed
   public private(set) var displays: [OverlayDisplay] = []
   public private(set) var indexes: [UInt32: CandidateIndex] = [:]
@@ -170,7 +139,6 @@ public struct OverlayMachine: Sendable {
     case .closed, .annotating: return nil
     case .choosing(let hover): return choosing(hover, event)
     case .dragging(let drag): return dragging(drag, event)
-    case .adjusting(let adjust): return adjusting(adjust, event)
     }
   }
 
@@ -234,9 +202,7 @@ public struct OverlayMachine: Sendable {
       return nil
     case .mouseUp(let point, let tight):
       guard SnapEngine.isClick(from: drag.press, to: point) else {
-        phase = .adjusting(Adjust(display: display.id, selection: drag.result.rect,
-                                  activeCorner: Corner(of: drag.pointer, from: drag.anchor)))
-        return nil
+        return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: drag.result.rect))
       }
       return click(drag, at: point, tight: tight, on: display)
     default:
@@ -245,53 +211,16 @@ public struct OverlayMachine: Sendable {
   }
 
   private mutating func click(_ drag: Drag, at point: Point, tight: Bool, on display: OverlayDisplay) -> OverlayEffect? {
-    switch drag.kind {
-    case .resize(let previous):
-      phase = .adjusting(previous)
-      return nil
-    case .draw(let hovered?, _):
-      return take(hovered, tight: tight, on: display)
-    case .draw(nil, let windowMode):
-      phase = .choosing(Hover(display: display.id, cursor: point, windowMode: windowMode,
-                              pick: pick(at: point, on: display.id, windowMode: windowMode)))
-      return nil
-    }
-  }
-
-  private mutating func adjusting(_ adjust: Adjust, _ event: OverlayEvent) -> OverlayEffect? {
-    guard let display = display(adjust.display) else { return nil }
-    switch event {
-    case .nudge(let direction, let big):
-      var adjust = adjust
-      let edge = direction.isHorizontal ? adjust.activeCorner.xEdge : adjust.activeCorner.yEdge
-      adjust.selection = SnapEngine.nudge(
-        adjust.selection, edge: edge, by: direction.sign * (big ? Self.bigNudge : 1),
-        display: display.bounds, grid: display.grid)
-      phase = .adjusting(adjust)
-      return nil
-    case .mouseDown(let at):
-      if at.display == adjust.display, let corner = SelectionHandles.corner(at: at.point, of: adjust.selection) {
-        var grabbed = adjust
-        grabbed.activeCorner = corner
-        let result = DragResult(rect: adjust.selection, guides: [], equalPadding: false)
-        phase = .dragging(Drag(display: display.id, kind: .resize(grabbed), press: at.point,
-                               anchor: corner.opposite.point(in: adjust.selection), pointer: corner.point(in: adjust.selection),
-                               result: result))
-        return nil
-      }
-      let hovered = indexes[at.display]?.stack(at: at.point, windowsOnly: false).first
-      return startDrawing(at, hovered: hovered, windowMode: false)
-    case .take:
-      return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: adjust.selection))
-    default:
-      return nil
-    }
+    if let hovered = drag.hovered { return take(hovered, tight: tight, on: display) }
+    phase = .choosing(Hover(display: display.id, cursor: point, windowMode: drag.windowMode,
+                            pick: pick(at: point, on: display.id, windowMode: drag.windowMode)))
+    return nil
   }
 
   private mutating func startDrawing(_ at: DisplayPoint, hovered: Candidate?, windowMode: Bool) -> OverlayEffect? {
     guard display(at.display) != nil else { return nil }
     let result = DragResult(rect: Rect(origin: at.point, size: Size(width: 0, height: 0)), guides: [], equalPadding: false)
-    phase = .dragging(Drag(display: at.display, kind: .draw(hovered: hovered, windowMode: windowMode),
+    phase = .dragging(Drag(display: at.display, hovered: hovered, windowMode: windowMode,
                            press: at.point, anchor: at.point, pointer: at.point, result: result))
     return nil
   }

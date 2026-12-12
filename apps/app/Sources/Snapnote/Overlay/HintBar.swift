@@ -12,9 +12,6 @@ final class HintBar: NSVisualEffectView {
     .choosing(windowMode: true): [
       ("⏎", "Take window"), ("drag", "Draw area"), ("Space", "Element mode"), ("⌥", "Tight crop"), ("esc", "Cancel"),
     ],
-    .adjusting: [
-      ("⏎", "Annotate"), ("←→↑↓", "Nudge edge"), ("⇧", "10 pt"), ("drag a corner", "Resize"), ("esc", "Cancel"),
-    ],
   ]
   private static let accessibilityNotice = "Element snapping needs Accessibility. Windows and shapes still snap."
   private static let padding = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
