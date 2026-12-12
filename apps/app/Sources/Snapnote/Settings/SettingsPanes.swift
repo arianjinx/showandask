@@ -1,0 +1,203 @@
+import AppKit
+import ServiceManagement
+import SnapnoteCore
+import SnapnoteMac
+import SwiftUI
+
+/// The panes of the Settings window, in toolbar order. SET-1.
+enum SettingsPane: String, CaseIterable {
+  case general, shortcuts, capture, output
+
+  var title: String {
+    switch self {
+    case .general: "General"
+    case .shortcuts: "Shortcuts"
+    case .capture: "Capture & Snapping"
+    case .output: "Output"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .general: "gearshape"
+    case .shortcuts: "keyboard"
+    case .capture: "viewfinder"
+    case .output: "square.and.arrow.up"
+    }
+  }
+
+  @ViewBuilder
+  func view(store: SettingsStore, onRecording: @escaping (Bool) -> Void) -> some View {
+    switch self {
+    case .general: GeneralPane(store: store)
+    case .shortcuts: ShortcutsPane(store: store, status: .shared, onRecording: onRecording)
+    case .capture: CapturePane(store: store)
+    case .output: OutputPane(store: store)
+    }
+  }
+}
+
+/// One pane's frame: a grouped form at the Settings width, with the maker's credit under it.
+struct PaneFrame<Content: View>: View {
+  static var width: CGFloat { 480 }
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(spacing: 0) {
+      Form { content }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+      CreditLine().padding(.bottom, 14)
+    }
+    .frame(width: Self.width)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+private struct CreditLine: NSViewRepresentable {
+  func makeNSView(context: Context) -> NSButton { Signature.shared.creditButton() }
+  func updateNSView(_ nsView: NSButton, context: Context) {}
+}
+
+/// Launch at login through SMAppService. Only the packaged app may touch Login Items.
+enum LoginItem {
+  static var isOn: Bool { SMAppService.mainApp.status == .enabled }
+
+  static func set(_ on: Bool) {
+    guard Signature.isPackaged else { return }
+    do { try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() } catch {
+      FileHandle.standardError.write(Data("login item: \(error)\n".utf8))
+    }
+  }
+}
+
+/// SET-5.
+struct GeneralPane: View {
+  @Bindable var store: SettingsStore
+
+  var body: some View {
+    PaneFrame {
+      Section {
+        Toggle("Launch at login", isOn: launchAtLogin)
+          .disabled(!Signature.isPackaged)
+        Toggle("Check for updates automatically", isOn: $store.settings.checkForUpdates)
+      } footer: {
+        if !Signature.isPackaged {
+          Text("Launch at login works in the installed app.").foregroundStyle(.secondary)
+        }
+      }
+    }
+  }
+
+  private var launchAtLogin: Binding<Bool> {
+    Binding(
+      get: { Signature.isPackaged ? LoginItem.isOn : store.settings.launchAtLogin },
+      set: { on in
+        LoginItem.set(on)
+        store.settings.launchAtLogin = on
+      })
+  }
+}
+
+/// SET-2: the takeover switch, its warnings, and a recorder per action.
+struct ShortcutsPane: View {
+  @Bindable var store: SettingsStore
+  let status: SystemStatus
+  let onRecording: (Bool) -> Void
+
+  var body: some View {
+    PaneFrame {
+      Section {
+        Toggle("Use macOS screenshot keys", isOn: useSystemKeys)
+        if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
+          notice(
+            "macOS still owns ⌘⇧3, ⌘⇧4 and ⌘⇧5, so Snapnote uses ⌘⇧2 for now. Untick Screenshots in Keyboard Shortcuts to finish.",
+            symbol: "exclamationmark.triangle.fill", tint: .orange)
+        } else if !store.settings.useSystemKeys && !status.systemKeysOn {
+          notice(
+            "Snapnote no longer uses ⌘⇧3, ⌘⇧4 and ⌘⇧5. You can turn the macOS screenshot keys back on in Keyboard Shortcuts.",
+            symbol: "info.circle", tint: .secondary)
+        }
+      } footer: {
+        Text("On, ⌘⇧4 opens Snapnote and ⌘⇧3 captures the full screen. Off, Snapnote uses ⌘⇧2.")
+          .foregroundStyle(.secondary)
+      }
+      Section {
+        ForEach(ShortcutAction.allCases, id: \.self) { action in
+          ShortcutRecorder(
+            title: action.isLater ? "\(action.title) (coming soon)" : action.title,
+            combo: store.settings.shortcuts.bindings[action],
+            record: { record($0, for: action) },
+            onRecording: onRecording)
+        }
+      } footer: {
+        Text("During a capture, Space switches to window or element mode.").foregroundStyle(.secondary)
+      }
+    }
+    .onAppear(perform: status.beginWatching)
+    .onDisappear(perform: status.endWatching)
+  }
+
+  private var useSystemKeys: Binding<Bool> {
+    Binding(
+      get: { store.settings.useSystemKeys },
+      set: { store.settings = KeySet.choosing(systemKeys: $0, in: store.settings) })
+  }
+
+  private func notice(_ text: String, symbol: String, tint: some ShapeStyle) -> some View {
+    HStack(alignment: .firstTextBaseline) {
+      Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
+      Spacer()
+      Button("Open Keyboard Shortcuts…") { SystemScreenshotKeys.openSettings() }
+    }
+  }
+
+  private func record(_ combo: KeyCombo, for action: ShortcutAction) -> String? {
+    switch KeySet.refusal(for: combo, action: action, in: store.settings.shortcuts) {
+    case .needsModifier: return "Add ⌘, ⌥ or ⌃ to the shortcut."
+    case .takenBy(let other): return "\(other.title) already uses this shortcut."
+    case nil:
+      store.settings.shortcuts.bindings[action] = combo
+      return nil
+    }
+  }
+}
+
+/// SET-4.
+struct CapturePane: View {
+  @Bindable var store: SettingsStore
+
+  var body: some View {
+    PaneFrame {
+      Section {
+        Stepper(value: $store.settings.padding, in: AppSettings.paddingRange, step: 1) {
+          LabeledContent("Snap padding around elements", value: "\(Int(store.settings.padding)) pt")
+        }
+        Toggle("Edge snapping", isOn: $store.settings.edgeSnapping)
+      } footer: {
+        Text("A click on a window or element adds this much space on every side. Edge snapping pulls a dragged edge to nearby edges.")
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+}
+
+/// SET-3.
+struct OutputPane: View {
+  @Bindable var store: SettingsStore
+
+  var body: some View {
+    PaneFrame {
+      Section {
+        Toggle("Burn the prompt into the image", isOn: $store.settings.burnPrompt)
+        Toggle("Also copy the prompt as text", isOn: $store.settings.copyPromptText)
+        Toggle("Save a PNG file too (coming soon)", isOn: .constant(false))
+          .disabled(true)
+        Picker("Export scale", selection: $store.settings.exportScale) {
+          ForEach(ExportScale.allCases, id: \.self) { Text("\($0.rawValue)x").tag($0) }
+        }
+        .pickerStyle(.segmented)
+      }
+    }
+  }
+}
