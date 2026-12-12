@@ -14,7 +14,7 @@ enum HoverFixture {
   static let icon = Candidate(
     id: 5, frame: Rect(x: 225, y: 350, width: 16, height: 16), source: .element, name: "Lock icon", parentID: 4)
   static let banner = Candidate(
-    id: 6, frame: Rect(x: 300, y: 330, width: 180, height: 60), source: .vision, name: "Rectangle")
+    id: 6, frame: Rect(x: 300, y: 330, width: 180, height: 60), source: .element, name: "Promo banner", parentID: 3)
 
   static let all = [window, page, card, button, icon, banner]
   static let index = CandidateIndex(all)
@@ -69,7 +69,7 @@ enum HoverFixture {
   @Test func theBreadcrumbRunsFromTheWindowDown() {
     let index = HoverFixture.index
     #expect(index.breadcrumb(for: HoverFixture.button).map(\.name) == ["Browser window", "Page", "Checkout card", "Pay"])
-    #expect(index.breadcrumb(for: HoverFixture.banner).map(\.name) == ["Browser window", "Page", "Checkout card", "Rectangle"])
+    #expect(index.breadcrumb(for: HoverFixture.banner).map(\.name) == ["Browser window", "Page", "Checkout card", "Promo banner"])
     #expect(index.breadcrumb(for: HoverFixture.window) == [HoverFixture.window])
   }
 

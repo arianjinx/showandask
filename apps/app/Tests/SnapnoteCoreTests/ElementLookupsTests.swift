@@ -10,11 +10,11 @@ import Testing
     var lookups = ElementLookups()
     let main = DisplayPoint(display: 1, point: Point(x: 100, y: 100))
     let side = DisplayPoint(display: 2, point: Point(x: 100, y: 100))
-    #expect(lookups.claim(under: main, in: index) == 1)
+    #expect(lookups.claim(under: main, in: index) == ElementLookup(number: 1, window: front.id))
     #expect(lookups.claim(under: main, in: index) == nil)
-    #expect(lookups.claim(under: side, in: index) == 2, "the same window id on another display is another window")
-    #expect(lookups.claim(under: DisplayPoint(display: 1, point: Point(x: 600, y: 500)), in: index) == 3)
-    #expect(lookups.claim(under: DisplayPoint(display: 1, point: Point(x: 900, y: 700)), in: index) == 4)
+    #expect(lookups.claim(under: side, in: index) == ElementLookup(number: 2, window: front.id), "the same window id on another display is another window")
+    #expect(lookups.claim(under: DisplayPoint(display: 1, point: Point(x: 600, y: 500)), in: index) == ElementLookup(number: 3, window: back.id))
+    #expect(lookups.claim(under: DisplayPoint(display: 1, point: Point(x: 900, y: 700)), in: index) == ElementLookup(number: 4, window: nil))
     #expect(lookups.claim(under: DisplayPoint(display: 1, point: Point(x: 950, y: 750)), in: index) == nil)
   }
 

@@ -159,14 +159,15 @@ final class OverlayCoordinator {
     guard let info = frozen[cursor.display]?.info,
       let lookup = elementLookups.claim(under: cursor, in: machine.indexes[cursor.display])
     else { return }
-    let firstID = FirstID.elements + lookup * FirstID.elementStride
+    let firstID = FirstID.elements + lookup.number * FirstID.elementStride
     let quartz = CGPoint(x: info.quartzFrame.minX + cursor.point.x, y: info.quartzFrame.minY + cursor.point.y)
     let session = session
     prefetches.append(Task { [weak self] in
       let found = await Task.detached(priority: .userInitiated) {
         await ElementCandidates.prefetch(at: quartz, display: info, firstID: firstID)
       }.value
-      self?.arrived(found, display: info.id, session: session)
+      guard let self, session == self.session, self.stage == .open else { return }
+      self.apply(.elementsArrived(found, window: lookup.window, display: info.id))
     })
   }
 

@@ -68,6 +68,9 @@ public enum OverlayEvent: Hashable, Sendable {
   case reopen(Shot, display: OverlayDisplay)
   /// Candidates found after the overlay opened, merged into that display's index. Ids must be new.
   case candidatesArrived([Candidate], display: UInt32)
+  /// The finished Accessibility read of one window, or of the bare display when `window` is nil,
+  /// even when it found nothing. Ids must be new. CAP-3.
+  case elementsArrived([Candidate], window: Int?, display: UInt32)
   case mouseMoved(DisplayPoint)
   case toggleWindowMode
   case parent, child, cycle
@@ -126,7 +129,10 @@ public struct OverlayMachine: Sendable {
       displays = [display]
       return annotate(shot)
     case .candidatesArrived(let found, let display):
-      merge(found, on: display)
+      merge(on: display) { $0.merge(found) }
+      return nil
+    case .elementsArrived(let found, let window, let display):
+      merge(on: display) { $0.mergeElements(found, of: window) }
       return nil
     case .cancel:
       guard isOpen else { return nil }
@@ -201,7 +207,7 @@ public struct OverlayMachine: Sendable {
       }
       drag.pointer = point
       drag.result = SnapEngine.drag(
-        from: drag.anchor, to: point, modifiers: modifiers, candidates: indexes[display.id]?.candidates ?? [],
+        from: drag.anchor, to: point, modifiers: modifiers, candidates: indexes[display.id]?.visible ?? [],
         display: display.bounds, grid: display.grid, snapping: snapping)
       phase = .dragging(drag)
       return nil
@@ -241,9 +247,9 @@ public struct OverlayMachine: Sendable {
     return .annotate(shot)
   }
 
-  private mutating func merge(_ found: [Candidate], on display: UInt32) {
+  private mutating func merge(on display: UInt32, _ change: (inout CandidateIndex) -> Void) {
     guard isOpen, indexes[display] != nil else { return }
-    indexes[display]?.merge(found)
+    change(&indexes[display]!)
     if case .choosing(var hover) = phase, hover.display == display {
       let outlined = hover.pick.current
       hover.pick = pick(at: hover.cursor, on: display, windowMode: hover.windowMode)

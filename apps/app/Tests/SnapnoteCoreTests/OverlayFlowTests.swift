@@ -94,10 +94,10 @@ private func dragged(to point: Point) -> OverlayMachine {
   @Test func lateCandidatesKeepTheOutlinedLevel() {
     var machine = opened()
     machine.send(.parent)
-    let vision = Candidate(id: 500_000, frame: Rect(x: 120, y: 120, width: 60, height: 60), source: .vision, name: "")
-    machine.send(.candidatesArrived([vision], display: main.id))
+    let late = Candidate(id: 1_010_000, frame: Rect(x: 120, y: 120, width: 60, height: 60), source: .element, name: "")
+    machine.send(.elementsArrived([late], window: window.id, display: main.id))
     guard case .choosing(let hover) = machine.phase else { Issue.record("not choosing"); return }
-    #expect(hover.pick.stack.map(\.id) == [vision.id, card.id, window.id])
+    #expect(hover.pick.stack.map(\.id) == [late.id, card.id, window.id])
     #expect(hover.pick.current == window)
   }
 

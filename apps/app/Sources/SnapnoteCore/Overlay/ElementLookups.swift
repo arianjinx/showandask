@@ -16,14 +16,22 @@ public struct ElementLookups: Sendable {
   public init() {}
 
   /// Claims a lookup for the frontmost window under `cursor`, or for the bare display when no window
-  /// is there. Window ids run front to back, so the lowest id under the cursor is the frontmost.
-  /// Returns the lookup's number, from 1, or nil when that window was read already or `limit` is reached.
-  public mutating func claim(under cursor: DisplayPoint, in index: CandidateIndex?) -> Int? {
+  /// is there. Returns nil when that window was read already or `limit` is reached.
+  public mutating func claim(under cursor: DisplayPoint, in index: CandidateIndex?) -> ElementLookup? {
     guard done.count < Self.limit else { return nil }
-    let front = index?.candidates
-      .filter { $0.source == .window && $0.frame.contains(cursor.point) }
-      .min { $0.id < $1.id }
-    guard done.insert(Key(display: cursor.display, window: front?.id)).inserted else { return nil }
-    return done.count
+    let window = index?.frontWindow(at: cursor.point)?.id
+    guard done.insert(Key(display: cursor.display, window: window)).inserted else { return nil }
+    return ElementLookup(number: done.count, window: window)
+  }
+}
+
+/// One claimed Accessibility read: its number, from 1, and the window candidate it reads, nil for the bare display.
+public struct ElementLookup: Hashable, Sendable {
+  public var number: Int
+  public var window: Int?
+
+  public init(number: Int, window: Int?) {
+    self.number = number
+    self.window = window
   }
 }
