@@ -69,6 +69,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     entry.attributedTitle = title
     entry.setAccessibilityLabel("\(MenuModel.appName), \(status.word)")
     if let fix = status.fix { wire(entry, to: fix) }
+    entry.isEnabled = status.fix != nil
     return entry
   }
 

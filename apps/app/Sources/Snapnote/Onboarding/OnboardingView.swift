@@ -17,10 +17,12 @@ struct OnboardingView: View {
         .foregroundStyle(.tint)
         .accessibilityHidden(true)
       content
-      Divider()
-      Text("You can change your keys anytime in Settings › Shortcuts.")
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+      if showsKeysFooter {
+        Divider()
+        Text("You can change your keys anytime in Settings › Shortcuts.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
     }
     .padding(28)
     .frame(width: 460)
@@ -33,6 +35,14 @@ struct OnboardingView: View {
   }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  /// The note about changing keys belongs on the key steps only, not the permission steps.
+  private var showsKeysFooter: Bool {
+    switch step {
+    case .keys, .freeingKeys, .keysFreed: true
+    case .screenRecording, .accessibility, .finished: false
+    }
+  }
 
   private var symbol: String {
     switch step {

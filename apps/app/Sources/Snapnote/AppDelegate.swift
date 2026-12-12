@@ -83,6 +83,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   @objc func openSettings() { settingsWindow.show() }
 
+  /// Opening the app again reaches Settings, for a user whose menu bar icon is hidden.
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    openSettings()
+    return false
+  }
+
   /// Never shown in an accessory app, but its key equivalents work while a Snapnote window is
   /// key: ⌘, for Settings, ⌘W, ⌘Q, and the Edit keys for text fields.
   private static func mainMenu(target: AppDelegate) -> NSMenu {

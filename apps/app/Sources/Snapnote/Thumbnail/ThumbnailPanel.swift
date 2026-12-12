@@ -9,6 +9,7 @@ final class ThumbnailPanel {
 
   private static let slideIn: CGFloat = 16
   private static let fadeDuration: TimeInterval = 0.2
+  private static let settleCurve = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
   private static let loadAttempts = 20
   private static let loadRetry: Duration = .milliseconds(100)
 
@@ -113,6 +114,7 @@ final class ThumbnailPanel {
   private func settle() {
     NSAnimationContext.runAnimationGroup { context in
       context.duration = Self.fadeDuration
+      context.timingFunction = Self.settleCurve
       panel.animator().setFrame(home, display: true)
       panel.animator().alphaValue = 1
     }
@@ -130,7 +132,7 @@ final class ThumbnailPanel {
     let panel = panel
     NSAnimationContext.runAnimationGroup { context in
       context.duration = Self.fadeDuration
-      context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+      context.timingFunction = Self.settleCurve
       panel.animator().setFrame(end, display: true)
       panel.animator().alphaValue = 0
     } completionHandler: { [weak self] in
