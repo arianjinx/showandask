@@ -10,8 +10,6 @@ final class ThumbnailPanel {
   private static let slideIn: CGFloat = 16
   private static let fadeDuration: TimeInterval = 0.2
   private static let settleCurve = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
-  private static let loadAttempts = 20
-  private static let loadRetry: Duration = .milliseconds(100)
 
   /// Called when the person clicks the thumbnail or presses E over it.
   var onReopen: ((Shot, FrozenDisplay) -> Void)?
@@ -35,9 +33,9 @@ final class ThumbnailPanel {
     let selection = exported.shot.selection
     let size = ThumbnailPlacement.size(forImage: CGSize(width: selection.width, height: selection.height))
     home = ThumbnailPlacement.frame(size: size, in: Self.screen(for: frozen.info.id).visibleFrame)
-    view.fileURL = exported.fileURL
+    view.fileURL = nil
     view.image = Self.placeholder(exported.shot, frozen)
-    loadImage(at: exported.fileURL)
+    load(exported)
     appear()
     clock = ThumbnailClock(startingAt: .now)
     scheduleExpiry()
@@ -143,19 +141,13 @@ final class ThumbnailPanel {
     }
   }
 
-  /// The PNG may still be encoding when the thumbnail appears; retry briefly until it is written.
-  private func loadImage(at url: URL) {
+  /// Shows the rendered PNG once it is written, and only then lets the file be dragged.
+  private func load(_ exported: ExportedShot) {
     load?.cancel()
     load = Task { [weak self] in
-      for _ in 0..<Self.loadAttempts {
-        let data = await Task.detached { try? Data(contentsOf: url) }.value
-        if let data, let image = NSImage(data: data) {
-          self?.view.image = image
-          return
-        }
-        try? await Task.sleep(for: Self.loadRetry)
-        if Task.isCancelled { return }
-      }
+      guard let data = await exported.png(), !Task.isCancelled, let self, let image = NSImage(data: data) else { return }
+      self.view.image = image
+      self.view.fileURL = exported.fileURL
     }
   }
 

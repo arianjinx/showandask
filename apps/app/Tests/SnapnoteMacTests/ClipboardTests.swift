@@ -72,6 +72,13 @@ import Testing
     pasteboard.releaseGlobally()
   }
 
+  @Test func awaitingThePNGFindsTheFileWritten() async throws {
+    let exported = try copy(prompt: "")
+    let png = try #require(await exported.png())
+    #expect(try Data(contentsOf: exported.fileURL) == png)
+    pasteboard.releaseGlobally()
+  }
+
   @Test func aShotWithNoPixelsLeavesTheClipboardAlone() {
     pasteboard.clearContents()
     pasteboard.setString("kept", forType: .string)

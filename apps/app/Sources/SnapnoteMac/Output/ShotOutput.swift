@@ -3,14 +3,21 @@ import Foundation
 import SnapnoteCore
 import Synchronization
 
-/// A shot that has been sent out: the temp PNG it was written to and its file name.
+/// A shot that has been sent out: the temp PNG it is written to and its file name.
 public struct ExportedShot: Sendable {
-  public var shot: Shot
-  public var fileURL: URL
+  public let shot: Shot
+  public let fileURL: URL
+  private let export: PendingExport
 
-  public init(shot: Shot, fileURL: URL) {
+  init(shot: Shot, export: PendingExport) {
     self.shot = shot
-    self.fileURL = fileURL
+    self.fileURL = export.fileURL
+    self.export = export
+  }
+
+  /// The PNG once the background render has written it to `fileURL`, or nil when the render failed.
+  public func png() async -> Data? {
+    await export.readyPNG()
   }
 }
 
@@ -54,7 +61,7 @@ public final class ShotOutput {
     pasteboard.clearContents()
     pasteboard.writeObjects([export.pasteboardItem()])
     pending = (export, pasteboard, pasteboard.changeCount)
-    return ExportedShot(shot: shot, fileURL: fileURL)
+    return ExportedShot(shot: shot, export: export)
   }
 
   /// Renders `shot` and writes it to a temp PNG now, leaving the clipboard alone. For Drag out. PRM-1.
@@ -133,6 +140,15 @@ final class PendingExport: NSObject, NSPasteboardItemDataProvider, Sendable {
   func waitForPNG() -> Data? {
     done.wait()
     return png.withLock { $0 }
+  }
+
+  /// The same PNG, awaited without holding a thread.
+  func readyPNG() async -> Data? {
+    await withCheckedContinuation { continuation in
+      done.notify(queue: .global(qos: .userInitiated)) { [self] in
+        continuation.resume(returning: png.withLock { $0 })
+      }
+    }
   }
 
   /// One item: public.png and public.file-url provided lazily, with the text between them.
