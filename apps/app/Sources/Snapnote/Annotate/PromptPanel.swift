@@ -98,6 +98,7 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     set {
       guard newValue != textView.string else { return }
       textView.string = newValue
+      syncPlaceholder()
       onHeightChange?()
     }
   }
@@ -135,7 +136,12 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     layoutButtons(top: buttonsTop)
   }
 
+  var showsPlaceholder: Bool { !placeholder.isHidden }
+
+  private func syncPlaceholder() { placeholder.isHidden = !textView.string.isEmpty }
+
   func textDidChange(_ notification: Notification) {
+    syncPlaceholder()
     onTextChange?(textView.string)
     onHeightChange?()
   }

@@ -170,4 +170,14 @@ import Testing
     #expect(height(lines: 9) == eight)
     #expect(height(lines: 30) == eight)
   }
+
+  @Test func placeholderShowsOnlyWhileThePromptIsEmpty() {
+    let panel = PromptPanel()
+    #expect(panel.showsPlaceholder)
+    panel.text = "1. Make this bigger"
+    #expect(!panel.showsPlaceholder)
+    panel.textView.string = ""
+    panel.textDidChange(Notification(name: NSText.didChangeNotification))
+    #expect(panel.showsPlaceholder)
+  }
 }
