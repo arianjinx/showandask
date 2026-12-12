@@ -107,7 +107,11 @@ struct ShortcutsPane: View {
   var body: some View {
     PaneFrame {
       Section {
-        Toggle("Use macOS screenshot keys", isOn: useSystemKeys)
+        Toggle(isOn: useSystemKeys) {
+          RowLabel(
+            title: "Use macOS screenshot keys",
+            subtitle: "\(KeySet.screenshotKeys) open Snapnote. System shortcuts are turned off.")
+        }
         if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
           notice(
             "macOS still uses \(KeySet.screenshotKeys), so Snapnote uses \(KeySet.display(.captureArea, in: .fallback)) for now. To finish, untick the Screenshots boxes in Keyboard Shortcuts.",
@@ -124,19 +128,32 @@ struct ShortcutsPane: View {
           .foregroundStyle(.secondary)
       }
       Section {
-        ForEach(ShortcutAction.allCases, id: \.self) { action in
-          ShortcutRecorder(
-            title: action.isLater ? "\(action.title) (coming soon)" : action.title,
-            combo: store.settings.shortcuts.bindings[action],
-            record: { record($0, for: action) },
-            onRecording: onRecording)
-        }
-      } footer: {
-        Text("During a capture, Space switches to window or element mode.").foregroundStyle(.secondary)
+        recorder(.captureArea)
+        windowRow
+        recorder(.captureFullScreen)
+        recorder(.repeatLastArea)
+        recorder(.openTray)
       }
     }
     .onAppear(perform: status.beginWatching)
     .onDisappear(perform: status.endWatching)
+  }
+
+  private func recorder(_ action: ShortcutAction) -> some View {
+    ShortcutRecorder(
+      title: action.isLater ? "\(action.title) (coming soon)" : action.title,
+      combo: store.settings.shortcuts.bindings[action],
+      record: { record($0, for: action) },
+      onRecording: onRecording)
+  }
+
+  /// Window and element mode has no key of its own: it is the area key, then Space.
+  private var windowRow: some View {
+    LabeledContent {
+      KeyLabel(text: store.settings.shortcuts.bindings[.captureArea].map { "\($0.display)  Space" } ?? "Not set")
+    } label: {
+      RowLabel(title: "Capture window or element", subtitle: "Space while capturing switches mode")
+    }
   }
 
   private var useSystemKeys: Binding<Bool> {
@@ -194,15 +211,48 @@ struct OutputPane: View {
   var body: some View {
     PaneFrame {
       Section {
-        Toggle("Burn the prompt into the image", isOn: $store.settings.burnPrompt)
+        Toggle(isOn: $store.settings.burnPrompt) {
+          RowLabel(title: "Burn the prompt into the image", subtitle: "A caption bar under the capture, so any chat sees it")
+        }
         Toggle("Also copy the prompt as text", isOn: $store.settings.copyPromptText)
-        Toggle("Save a PNG file too (coming soon)", isOn: .constant(false))
-          .disabled(true)
+        Toggle(isOn: .constant(false)) {
+          RowLabel(title: "Save a PNG file too (coming soon)", subtitle: "Hold ⌃ while capturing to save just once")
+        }
+        .disabled(true)
         Picker("Export scale", selection: $store.settings.exportScale) {
           ForEach(ExportScale.allCases, id: \.self) { Text("\($0.rawValue)x").tag($0) }
         }
         .pickerStyle(.segmented)
       }
     }
+  }
+}
+
+/// A row title with a quiet line under it.
+struct RowLabel: View {
+  let title: String
+  let subtitle: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(title)
+      Text(subtitle).font(.caption).foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// A shortcut drawn as a keycap.
+struct KeyLabel: View {
+  let text: String
+  var recording = false
+
+  var body: some View {
+    Text(text)
+      .monospacedDigit()
+      .padding(.horizontal, 8)
+      .padding(.vertical, 2)
+      .background(recording ? AnyShapeStyle(.clear) : AnyShapeStyle(.quaternary), in: .rect(cornerRadius: 5))
+      .overlay { if recording { RoundedRectangle(cornerRadius: 11).strokeBorder(Color.accentColor, lineWidth: 1.5) } }
+      .clipShape(.rect(cornerRadius: recording ? 11 : 5))
   }
 }

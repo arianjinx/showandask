@@ -16,11 +16,12 @@ struct ShortcutRecorder: View {
   var body: some View {
     LabeledContent {
       VStack(alignment: .trailing, spacing: 4) {
-        Button(action: toggle) {
-          Text(label).monospacedDigit().frame(minWidth: 96)
+        HStack(spacing: 10) {
+          KeyLabel(text: label, recording: monitor != nil)
+          Button(monitor == nil ? "Record" : "Cancel", action: toggle)
+            .buttonStyle(.link)
+            .accessibilityLabel(monitor == nil ? "Record \(title) shortcut, now \(label)" : "Cancel recording \(title) shortcut")
         }
-        .accessibilityLabel(monitor == nil ? "\(title) shortcut, \(label)" : "Recording \(title) shortcut")
-        .accessibilityHint("Records a new shortcut.")
         if let refusal {
           Text(refusal).font(.caption).foregroundStyle(.red)
         }
@@ -33,7 +34,7 @@ struct ShortcutRecorder: View {
   }
 
   private var label: String {
-    if monitor != nil { return "Press a shortcut…" }
+    if monitor != nil { return "Press new shortcut…" }
     guard let text = combo?.display, !text.isEmpty else { return "Not set" }
     return text
   }

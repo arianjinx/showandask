@@ -30,7 +30,7 @@ import Testing
         ("Capture window or element", area.isEmpty ? "" : "\(area)  Space"),
         ("Capture full screen", key(.captureFullScreen)),
         ("Repeat last area", key(.repeatLastArea)),
-        ("Tray", key(.openTray)),
+        ("Open tray", key(.openTray)),
         ("Copy tray as one image", ""),
       ]
       #expect(rows.map(\.title) == expected.map(\.0))

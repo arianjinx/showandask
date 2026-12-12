@@ -52,7 +52,7 @@ extension ShortcutAction {
     switch self {
     case .captureArea: "Capture area"
     case .captureFullScreen: "Capture full screen"
-    case .openTray: "Tray"
+    case .openTray: "Open tray"
     case .repeatLastArea: "Repeat last area"
     }
   }

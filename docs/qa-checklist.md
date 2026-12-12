@@ -31,3 +31,10 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] With the pointer on the thumbnail, ⌘⇧4 hides it, and E types an E in the prompt. OUT-3
 - [ ] Signposts show in Instruments for hotkey to overlay, ⏎ to clipboard and dismiss, within budget in a release build. Section 5
 - [ ] The paste matrix in `docs/paste-matrix.md` is filled in.
+- [ ] Design match, hover: the padded crop, dashed neighbors and the keyed label follow the cursor at 120 Hz; holding ⌥ collapses the crop to the tight box. CAP-4, CAP-6
+- [ ] Design match, drag: the hint bar shows its own keys, guides run short with bare numbers, the Equal padding pill sits under the size, and the loupe grid and coordinates show real pixels. CAP-8, SEL-1, SEL-3
+- [ ] Design match, annotate: the toolbar shows key letters and four swatches; in the prompt panel, Tab, Cancel (esc) and Copy (⏎) keycaps read in a real key window, and Copy works with the mouse. ANN-2, PRM-1
+- [ ] Design match, thumbnail card: Copied, the Edit button and E, the countdown, and the drag chip dragging a file into Finder. OUT-3
+- [ ] Design match, onboarding: the app icon shows from the installed bundle, the default button is accent colored in a key window, and the callout shows only while the system keys are on. ONB-1, ONB-2
+- [ ] Design match, menu: Ready is green and sits at the right edge, and "⇧⌘4  Space" shares the line of Capture window or element on a real menu bar, with every row the same height. MENU-2
+- [ ] Design match, settings: Record and Cancel work, the recording capsule reads Press new shortcut…, and the read-only window row follows the area key after a re-record. SET-2
