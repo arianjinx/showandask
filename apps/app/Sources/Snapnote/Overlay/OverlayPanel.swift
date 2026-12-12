@@ -1,7 +1,8 @@
 import AppKit
 
 /// A borderless panel over one display, above everything and on every Space, including over
-/// full-screen apps. Made once and kept hidden, so showing it costs no window creation. CAP-1.
+/// full-screen apps and screen dimmers, which sit just above the screen saver level. Made once and
+/// kept hidden, so showing it costs no window creation. CAP-1.
 final class OverlayPanel: NSPanel {
   let displayID: CGDirectDisplayID
   let root = OverlayRootView()
@@ -9,7 +10,7 @@ final class OverlayPanel: NSPanel {
   init(screen: NSScreen, displayID: CGDirectDisplayID) {
     self.displayID = displayID
     super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    level = .screenSaver
+    level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     isFloatingPanel = true
     becomesKeyOnlyIfNeeded = false

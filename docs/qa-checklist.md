@@ -51,3 +51,4 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Over an app with no Accessibility elements, shapes on its page still outline; over a browser page they never cover its elements. CAP-3
 - [ ] Dragging near where a hidden window's edge would be does not snap; a visible window or element edge does. SEL-1
 - [ ] After release, the selection's corners show diagonal resize cursors and its sides straight ones, along the whole side; inside it shows a crosshair; over the prompt an I-beam; dragging a corner or side resizes it with the cursor unchanged. SEL-4, ANN-6
+- [ ] A screen dimmer does not darken Snapnote (CAP-1): with Dimmer on, ⇧⌘4 shows the frozen screen at full brightness above the tint, and the copied image has the screen's real colors.

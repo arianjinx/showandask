@@ -3,15 +3,39 @@ import Foundation
 import ScreenCaptureKit
 import Synchronization
 
-/// What a capture needs from the shareable content: each display and Snapnote's own app to exclude.
+/// A window that tints a whole display from above the normal windows, like a screen dimmer. A capture
+/// leaves its app out, so the shot shows the screen's real colors. CAP-1.
+enum ScreenTint {
+  static let normalLayer = 0
+  static let minimumCover = 0.9
+
+  static func isTint(layer: Int, frame: CGRect, on display: CGRect) -> Bool {
+    let covered = frame.intersection(display)
+    guard layer > normalLayer, !covered.isNull, display.width > 0, display.height > 0 else { return false }
+    return covered.width * covered.height >= minimumCover * display.width * display.height
+  }
+}
+
+/// What a capture needs from the shareable content: each display, and the apps to leave out of it:
+/// Snapnote itself and any app tinting that display.
 /// ScreenCaptureKit does not mark these objects Sendable, but they are never mutated after the fetch.
 struct CaptureTargets: @unchecked Sendable {
   let displays: [CGDirectDisplayID: SCDisplay]
-  let ownApplications: [SCRunningApplication]
+  let excluded: [CGDirectDisplayID: [SCRunningApplication]]
 
   init(_ content: SCShareableContent, ownPID: pid_t) {
     displays = Dictionary(content.displays.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
-    ownApplications = content.applications.filter { $0.processID == ownPID }
+    let own = content.applications.filter { $0.processID == ownPID }
+    excluded = displays.mapValues { display in
+      let tints = content.windows.compactMap { window -> SCRunningApplication? in
+        guard let app = window.owningApplication, app.processID != ownPID, window.isOnScreen,
+          ScreenTint.isTint(layer: window.windowLayer, frame: window.frame, on: display.frame)
+        else { return nil }
+        return app
+      }
+      var seen: Set<pid_t> = []
+      return (own + tints).filter { seen.insert($0.processID).inserted }
+    }
   }
 
   func covers(_ ids: [CGDirectDisplayID]) -> Bool {
@@ -19,7 +43,7 @@ struct CaptureTargets: @unchecked Sendable {
   }
 
   func filter(for id: CGDirectDisplayID) -> SCContentFilter? {
-    displays[id].map { SCContentFilter(display: $0, excludingApplications: ownApplications, exceptingWindows: []) }
+    displays[id].map { SCContentFilter(display: $0, excludingApplications: excluded[id] ?? [], exceptingWindows: []) }
   }
 }
 
