@@ -23,7 +23,6 @@ final class OverlayCoordinator {
     static let vision = 500_000
     static let elements = 1_000_000
     static let elementStride = 10_000
-    static let maxElementLookups = 32
   }
 
   private var stage = Stage.idle
@@ -34,7 +33,7 @@ final class OverlayCoordinator {
   private var annotatingDisplay: CGDirectDisplayID?
   private let windows = WindowList()
   private var prefetches: [Task<Void, Never>] = []
-  private var lookedUpWindows: Set<Int> = []
+  private var elementLookups = ElementLookups()
   private var session = 0
   private var observers: [NSObjectProtocol] = []
 
@@ -148,16 +147,12 @@ final class OverlayCoordinator {
     }
   }
 
-  /// Reads the Accessibility elements of the frontmost window under `cursor`, once per window.
-  /// Window ids run front to back, so the lowest id under the cursor is the frontmost. CAP-3.
+  /// Reads the Accessibility elements of the frontmost window under `cursor`, once per window. CAP-3.
   private func prefetchElements(under cursor: DisplayPoint) {
-    guard lookedUpWindows.count < FirstID.maxElementLookups, let info = frozen[cursor.display]?.info else { return }
-    let front = machine.indexes[cursor.display]?.candidates
-      .filter { $0.source == .window && $0.frame.contains(cursor.point) }
-      .min { $0.id < $1.id }
-    let key = front?.id ?? -Int(cursor.display)
-    guard lookedUpWindows.insert(key).inserted else { return }
-    let firstID = FirstID.elements + lookedUpWindows.count * FirstID.elementStride
+    guard let info = frozen[cursor.display]?.info,
+      let lookup = elementLookups.claim(under: cursor, in: machine.indexes[cursor.display])
+    else { return }
+    let firstID = FirstID.elements + lookup * FirstID.elementStride
     let quartz = CGPoint(x: info.quartzFrame.minX + cursor.point.x, y: info.quartzFrame.minY + cursor.point.y)
     let session = session
     prefetches.append(Task { [weak self] in
@@ -240,7 +235,7 @@ final class OverlayCoordinator {
     session += 1
     prefetches.forEach { $0.cancel() }
     prefetches = []
-    lookedUpWindows = []
+    elementLookups = ElementLookups()
     for panel in panels.values {
       panel.dismiss()
       panel.alphaValue = 1
