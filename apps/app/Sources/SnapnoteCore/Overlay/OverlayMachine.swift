@@ -201,8 +201,9 @@ public struct OverlayMachine: Sendable {
       phase = .dragging(drag)
       return nil
     case .mouseUp(let point, let tight):
-      guard SnapEngine.isClick(from: drag.press, to: point) else {
-        return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: drag.result.rect))
+      let rect = drag.result.rect
+      guard SnapEngine.isClick(from: drag.press, to: point) || SnapEngine.isTooThin(rect) else {
+        return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: rect))
       }
       return click(drag, at: point, tight: tight, on: display)
     default:

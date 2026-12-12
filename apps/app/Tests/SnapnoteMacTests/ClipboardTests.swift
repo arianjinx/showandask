@@ -8,9 +8,9 @@ import Testing
   let directory = FileManager.default.temporaryDirectory.appending(path: "snapnote-test-\(UUID().uuidString)")
   let frozen = RenderTestImages.noisyDisplay(width: 400, height: 300, scale: 2)
 
-  func copy(prompt: String, settings: AppSettings = AppSettings()) -> ExportedShot {
+  func copy(prompt: String, settings: AppSettings = AppSettings()) throws -> ExportedShot {
     let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80), prompt: prompt)
-    return ShotOutput(directory: directory).copy(shot, from: frozen, settings: settings, pasteboard: pasteboard)
+    return try #require(ShotOutput(directory: directory).copy(shot, from: frozen, settings: settings, pasteboard: pasteboard))
   }
 
   static func image(_ item: NSPasteboardItem) -> PixelImage? {
@@ -22,7 +22,7 @@ import Testing
   }
 
   @Test func oneItemWithPngTextAndFile() throws {
-    let exported = copy(prompt: "1. Make this bigger")
+    let exported = try copy(prompt: "1. Make this bigger")
     let items = try #require(pasteboard.pasteboardItems)
     #expect(items.count == 1)
     let item = try #require(items.first)
@@ -41,7 +41,7 @@ import Testing
   }
 
   @Test func anEmptyPromptAddsNoText() throws {
-    _ = copy(prompt: "")
+    _ = try copy(prompt: "")
     let item = try #require(pasteboard.pasteboardItems?.first)
     #expect(item.types == [.png, .fileURL])
     let png = try #require(Self.image(item))
@@ -53,7 +53,7 @@ import Testing
     var settings = AppSettings()
     settings.copyPromptText = false
     settings.burnPrompt = false
-    _ = copy(prompt: "Make this bigger", settings: settings)
+    _ = try copy(prompt: "Make this bigger", settings: settings)
     let item = try #require(pasteboard.pasteboardItems?.first)
     #expect(item.types == [.png, .fileURL])
     #expect(Self.image(item)?.height == 160)
@@ -69,6 +69,15 @@ import Testing
     #expect(file.width == 200 && file.height == 160)
     #expect(exported.fileURL.lastPathComponent.hasPrefix("Snapnote "))
     #expect(pasteboard.changeCount == before)
+    pasteboard.releaseGlobally()
+  }
+
+  @Test func aShotWithNoPixelsLeavesTheClipboardAlone() {
+    pasteboard.clearContents()
+    pasteboard.setString("kept", forType: .string)
+    let flat = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 60, height: 0))
+    #expect(ShotOutput(directory: directory).copy(flat, from: frozen, settings: AppSettings(), pasteboard: pasteboard) == nil)
+    #expect(pasteboard.string(forType: .string) == "kept")
     pasteboard.releaseGlobally()
   }
 

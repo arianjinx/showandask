@@ -39,12 +39,14 @@ public final class ShotOutput {
 
   /// Puts `shot` on `pasteboard` and returns before the image is rendered. The PNG and the temp file
   /// are made on a background queue; a reader that asks first waits for that same work.
+  /// Returns nil and leaves `pasteboard` as it was when the shot is too small to render.
   @discardableResult
   public func copy(_ shot: Shot, from frozen: FrozenDisplay, settings: AppSettings, pasteboard: NSPasteboard = .general)
-    -> ExportedShot
+    -> ExportedShot?
   {
     let signpost = Signposts.begin(.returnToClipboard)
     defer { Signposts.end(.returnToClipboard, signpost) }
+    guard ShotRenderer.pixelSize(of: shot, options: RenderOptions(settings)) != nil else { return nil }
     let fileURL = temporaryFileURL()
     let export = PendingExport(
       shot: shot, frozen: frozen, options: RenderOptions(settings), text: ClipboardText.text(for: shot.prompt, settings: settings),

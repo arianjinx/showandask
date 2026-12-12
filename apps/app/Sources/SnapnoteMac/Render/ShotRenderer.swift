@@ -26,10 +26,7 @@ public struct RenderOptions: Hashable, Sendable {
 public enum ShotRenderer {
   /// The flattened image. Its width in pixels is the selection width × `options.exportScale`.
   public static func render(_ shot: Shot, from frozen: FrozenDisplay, options: RenderOptions) -> CGImage? {
-    guard !shot.selection.isEmpty, options.exportScale > 0 else { return nil }
-    let width = Int((shot.selection.width * options.exportScale).rounded())
-    let imageHeight = Int((shot.selection.height * options.exportScale).rounded())
-    guard width > 0, imageHeight > 0 else { return nil }
+    guard let (width, imageHeight) = pixelSize(of: shot, options: options) else { return nil }
     let caption = options.caption ? CaptionBar(shot: shot, width: width, scale: options.exportScale) : nil
     let captionHeight = caption?.height ?? 0
     let colorSpace = outputColorSpace(of: frozen.image)
@@ -46,6 +43,16 @@ public enum ShotRenderer {
     }
     caption?.draw(in: context)
     return context.makeImage()
+  }
+
+  /// The width and height in pixels of the shot's image, without the caption bar, or nil when the
+  /// selection is too small to make one pixel. A nil size means `render` returns nil.
+  public static func pixelSize(of shot: Shot, options: RenderOptions) -> (width: Int, height: Int)? {
+    guard !shot.selection.isEmpty, options.exportScale > 0 else { return nil }
+    let width = Int((shot.selection.width * options.exportScale).rounded())
+    let height = Int((shot.selection.height * options.exportScale).rounded())
+    guard width > 0, height > 0 else { return nil }
+    return (width, height)
   }
 
   /// The image encoded as PNG with ImageIO.

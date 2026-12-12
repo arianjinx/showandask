@@ -85,6 +85,12 @@ private func dragged(to point: Point) -> OverlayMachine {
     #expect(machine.phase == .annotating(drawn))
   }
 
+  @Test func releasingAFlatDragCountsAsAClick() {
+    var machine = dragged(to: Point(x: 460, y: 300))
+    let padded = Shot(displayID: main.id, scale: 2, selection: Rect(x: 84, y: 84, width: 232, height: 132))
+    #expect(machine.send(.mouseUp(Point(x: 460, y: 300), tight: false)) == .annotate(padded))
+  }
+
   @Test func holdingSpaceMovesTheWholeSelection() {
     var machine = dragged(to: Point(x: 500, y: 400))
     machine.send(.mouseDragged(Point(x: 550, y: 420), [], moving: true))

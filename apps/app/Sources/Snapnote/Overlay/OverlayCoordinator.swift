@@ -228,8 +228,9 @@ final class OverlayCoordinator {
   }
 
   private func copy(_ shot: Shot) {
-    guard let display = frozen[shot.displayID] else { return closeAll() }
-    let exported = ShotOutput.shared.copy(shot, from: display, settings: SettingsStore.shared.settings)
+    guard let display = frozen[shot.displayID],
+      let exported = ShotOutput.shared.copy(shot, from: display, settings: SettingsStore.shared.settings)
+    else { return closeAll() }
     closeAll()
     onCopied?(exported, display)
   }

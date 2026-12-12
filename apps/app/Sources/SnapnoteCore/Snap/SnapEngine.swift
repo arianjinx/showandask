@@ -87,6 +87,12 @@ public enum SnapEngine {
     abs(start.x - end.x) < clickLimit && abs(start.y - end.y) < clickLimit
   }
 
+  /// True when a selection has a side under `clickLimit`, such as a straight 60 × 0 pt drag.
+  /// It has no area to annotate, so the overlay treats its release as a click. SEL-3.
+  public static func isTooThin(_ rect: Rect) -> Bool {
+    rect.width < clickLimit || rect.height < clickLimit
+  }
+
   /// Moves one edge of `rect` by `points`, kept inside `display` and on the pixel grid.
   /// The edge stops one device pixel short of the opposite edge, so the rect never inverts. SEL-4.
   public static func nudge(_ rect: Rect, edge: Edge, by points: Double, display: Rect, grid: PixelGrid) -> Rect {
