@@ -55,6 +55,10 @@ echo "built $app (signed with $signed_with)"
 
 if [ "${1:-}" = "--install" ]; then
   pkill -f '/Applications/Snapnote.app/Contents/MacOS/Snapnote' || true
+  for _ in $(seq 50); do
+    pgrep -f '/Applications/Snapnote.app/Contents/MacOS/Snapnote' >/dev/null || break
+    sleep 0.1
+  done
   rm -rf /Applications/Snapnote.app
   ditto "$app" /Applications/Snapnote.app
   open /Applications/Snapnote.app
