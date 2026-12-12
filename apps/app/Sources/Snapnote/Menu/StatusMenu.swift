@@ -5,14 +5,11 @@ import SnapnoteMac
 /// The menu bar item and its menu, rebuilt from `MenuModel` each time it opens. MENU-1, MENU-2.
 final class StatusMenu: NSObject, NSMenuDelegate {
   private static let symbol = "text.viewfinder"
-  private static let tintPollInterval: TimeInterval = 0.1
-  private static let openGrace: TimeInterval = 2
 
   private let item = Signature.shared.statusItem(length: NSStatusItem.squareLength)
   private let menu = NSMenu()
   private let model: () -> MenuModel
   private let perform: (MenuCommand) -> Void
-  private var tintTimer: Timer?
 
   init(model: @escaping () -> MenuModel, perform: @escaping (MenuCommand) -> Void) {
     self.model = model
@@ -31,23 +28,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     rebuild(model())
   }
 
-  /// Tints the icon with the accent color while a capture is open. Call right after starting one:
-  /// it follows `OverlayCoordinator.isOpen` until the capture closes.
-  func followCapture() {
-    tintTimer?.invalidate()
-    let started = Date.now
-    let timer = Timer(timeInterval: Self.tintPollInterval, repeats: true) { [weak self] _ in
-      MainActor.assumeIsolated { self?.tint(sinceCaptureStarted: started) }
-    }
-    RunLoop.main.add(timer, forMode: .common)
-    tintTimer = timer
-    timer.fire()
-  }
-
-  private func tint(sinceCaptureStarted started: Date) {
-    let open = OverlayCoordinator.shared.isOpen
+  /// Tints the icon with the accent color while a capture is open.
+  func showCapture(open: Bool) {
     item.button?.contentTintColor = open ? .controlAccentColor : nil
-    if !open, Date.now.timeIntervalSince(started) > Self.openGrace { tintTimer?.invalidate() }
   }
 
   private func rebuild(_ model: MenuModel) {

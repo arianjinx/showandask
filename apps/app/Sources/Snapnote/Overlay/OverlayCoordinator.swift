@@ -10,6 +10,9 @@ final class OverlayCoordinator {
   /// Called after a copy, with the exported shot and the frozen display it came from.
   var onCopied: ((ExportedShot, FrozenDisplay) -> Void)?
 
+  /// Called with true when a capture starts and with false once it has closed.
+  var onOpenChange: ((Bool) -> Void)?
+
   var isOpen: Bool { stage != .idle }
 
   private enum Stage: Equatable {
@@ -25,7 +28,11 @@ final class OverlayCoordinator {
     static let elementStride = 10_000
   }
 
-  private var stage = Stage.idle
+  private var stage = Stage.idle {
+    didSet {
+      if (oldValue != .idle) != isOpen { onOpenChange?(isOpen) }
+    }
+  }
   private var machine = OverlayMachine(padding: AppSettings().padding, snapping: AppSettings().edgeSnapping)
   private var panels: [CGDirectDisplayID: OverlayPanel] = [:]
   private var captureViews: [CGDirectDisplayID: CaptureView] = [:]

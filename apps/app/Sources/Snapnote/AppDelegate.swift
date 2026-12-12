@@ -20,13 +20,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     OverlayCoordinator.shared.onCopied = { exported, frozen in
       ThumbnailPanel.shared.show(exported, frozen: frozen)
     }
+    OverlayCoordinator.shared.onOpenChange = { [weak self] open in
+      self?.statusMenu?.showCapture(open: open)
+    }
     ThumbnailPanel.shared.onReopen = { shot, frozen in
       OverlayCoordinator.shared.reopen(shot, frozen: frozen)
     }
-    hotkeys = HotkeyCenter { [weak self] action in
+    hotkeys = HotkeyCenter { action in
       switch action {
-      case .captureArea: self?.capture(.area)
-      case .captureFullScreen: self?.capture(.fullScreen)
+      case .captureArea: OverlayCoordinator.shared.begin(.area)
+      case .captureFullScreen: OverlayCoordinator.shared.begin(.fullScreen)
       case .openTray, .repeatLastArea: break
       }
     }
@@ -66,14 +69,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     hotkeys?.apply(next)
   }
 
-  private func capture(_ mode: CaptureMode) {
-    OverlayCoordinator.shared.begin(mode)
-    statusMenu?.followCapture()
-  }
-
   private func perform(_ command: MenuCommand) {
     switch command {
-    case .capture(let mode): capture(mode)
+    case .capture(let mode): OverlayCoordinator.shared.begin(mode)
     case .settings: openSettings()
     case .fix(let permission): permission.openSettings()
     case .openKeyboardShortcuts: SystemScreenshotKeys.openSettings()
