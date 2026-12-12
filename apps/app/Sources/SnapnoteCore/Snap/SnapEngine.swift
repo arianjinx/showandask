@@ -66,7 +66,7 @@ public enum SnapEngine {
   ///
   /// `.square` locks a square and `.fromCenter` grows the selection around `start`. Unless `snapping`
   /// is off or `.noSnap` or `.square` is held, each edge moves to the nearest candidate edge or
-  /// equal-padding position within 6 pt. With `.fromCenter` the opposite edge mirrors the snap.
+  /// equal-padding position within `threshold`. With `.fromCenter` the opposite edge mirrors the snap.
   public static func drag(
     from start: Point, to current: Point, modifiers: DragModifiers, candidates: [Candidate],
     display: Rect, grid: PixelGrid, snapping: Bool
@@ -228,7 +228,7 @@ struct EdgeSnapper {
     return best
   }
 
-  /// Picks the one padding that the most edges are within 6 pt of, and snaps those edges to it.
+  /// Picks the one padding that the most edges are within `SnapEngine.threshold` of, and snaps those edges to it.
   /// Needs at least two edges to agree.
   private func equalPaddingSnaps() -> [Edge: EdgeSnap] {
     guard let inner else { return [:] }

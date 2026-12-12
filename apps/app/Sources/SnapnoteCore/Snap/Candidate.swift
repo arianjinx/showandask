@@ -55,7 +55,7 @@ public struct CandidateIndex: Sendable {
     hoverable = candidates.filter(Self.isHoverable).sorted(by: Self.hoversFirst)
   }
 
-  /// Candidates containing `point` and at least 24 × 24 pt, smallest first.
+  /// Candidates containing `point` with both sides at least `minimumSide`, smallest first.
   /// With `windowsOnly`, only windows count. CAP-4, CAP-7.
   public func stack(at point: Point, windowsOnly: Bool) -> [Candidate] {
     hoverable.filter { (!windowsOnly || $0.source == .window) && $0.frame.contains(point) }

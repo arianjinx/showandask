@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// How long the thumbnail stays: 6 s of time not hovered. OUT-3.
+/// How long the thumbnail stays: `lifetime` of time not hovered. OUT-3.
 struct ThumbnailClock: Equatable {
   static let lifetime: TimeInterval = 6
 

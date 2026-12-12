@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 import SnapnoteCore
 import SnapnoteMac
 
-/// The floating thumbnail bottom-left of the active display for 6 s after a copy. OUT-3, T5.5.
+/// The floating thumbnail bottom-left of the active display for `ThumbnailClock.lifetime` after a copy. OUT-3, T5.5.
 final class ThumbnailPanel {
   static let shared = ThumbnailPanel()
 
