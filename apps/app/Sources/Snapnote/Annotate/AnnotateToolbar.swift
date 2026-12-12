@@ -41,14 +41,10 @@ final class AnnotateToolbar: NSVisualEffectView {
 
     let tools = Tool.allCases.map(makeToolButton)
     let colors = MarkColor.allCases.map(makeSwatch)
-    let cycleKey = NSTextField(labelWithString: "C")
-    cycleKey.font = .systemFont(ofSize: 9, weight: .medium)
-    cycleKey.textColor = .tertiaryLabelColor
-    cycleKey.toolTip = "Next color (C)"
     configure(undoButton, symbol: "arrow.uturn.backward", tip: "Undo (⌘Z)", action: #selector(undo))
     configure(redoButton, symbol: "arrow.uturn.forward", tip: "Redo (⇧⌘Z)", action: #selector(redo))
 
-    let stack = NSStackView(views: tools + [separator()] + colors + [cycleKey, separator(), undoButton, redoButton])
+    let stack = NSStackView(views: tools + [separator()] + colors + [separator(), undoButton, redoButton])
     stack.orientation = .horizontal
     stack.spacing = 2
     stack.alignment = .centerY
@@ -90,7 +86,7 @@ final class AnnotateToolbar: NSVisualEffectView {
 
   private func makeSwatch(_ color: MarkColor) -> NSButton {
     let swatch = SwatchButton(color: AnnotatePalette.color(color), name: color.rawValue)
-    swatch.toolTip = "\(color.rawValue.capitalized) (C cycles)"
+    swatch.toolTip = "\(color.rawValue.capitalized) (C for next color)"
     swatch.target = self
     swatch.action = #selector(pickColor)
     swatch.tag = MarkColor.allCases.firstIndex(of: color) ?? 0

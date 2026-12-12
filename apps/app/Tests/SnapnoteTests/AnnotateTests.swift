@@ -118,19 +118,22 @@ import Testing
     #expect(SizeLabel.text(for: Rect(x: 0, y: 0, width: 20.5, height: 10), scale: 1) == "20.5 × 10 · @1x")
   }
 
-  @Test func movesInsideWhenThereIsNoRoomAbove() {
+  @Test func sitsInsideTheBottomRightCornerClearOfTheResizeGrabs() {
     let display = Rect(x: 0, y: 0, width: 800, height: 600)
     let label = Size(width: 100, height: 20)
-    let selection = Rect(x: 200, y: 0, width: 300, height: 200)
-    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: Rect(x: 0, y: 500, width: 10, height: 10),
-      panel: Rect(x: 0, y: 520, width: 10, height: 10), display: display)
-    #expect(selection.contains(Point(x: origin.x, y: origin.y)))
+    let selection = Rect(x: 200, y: 100, width: 300, height: 200)
+    let origin = SizeLabel.origin(size: label, selection: selection, toolbar: Rect(x: 200, y: 50, width: 300, height: 44),
+      panel: Rect(x: 200, y: 308, width: 300, height: 52), display: display)
+    let pill = Rect(origin: origin, size: label)
+    #expect(pill.maxX == selection.maxX - SizeLabel.inset)
+    #expect(pill.maxY == selection.maxY - SizeLabel.inset)
+    #expect(SelectionHandle.at(Point(x: pill.minX + label.width / 2, y: pill.minY + label.height / 2), on: selection, reach: 8) == nil)
   }
 
   @Test func staysOffThePanelWhenTheSelectionIsAtTheBottom() {
     let display = Rect(x: 0, y: 0, width: 800, height: 600)
     let label = Size(width: 100, height: 20)
-    let selection = Rect(x: 200, y: 480, width: 300, height: 100)
+    let selection = Rect(x: 200, y: 480, width: 110, height: 30)
     let panel = Rect(x: 200, y: 420, width: 300, height: 52)
     let toolbar = Rect(x: 200, y: 360, width: 300, height: 44)
     let origin = SizeLabel.origin(size: label, selection: selection, toolbar: toolbar, panel: panel, display: display)

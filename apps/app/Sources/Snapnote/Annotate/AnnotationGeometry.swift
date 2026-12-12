@@ -119,19 +119,28 @@ enum AnnotationGeometry {
 
 /// The size label beside the selection: `520 × 360 · @2x`. ANN-7.
 enum SizeLabel {
-  static let inset = 6.0
+  /// Clear of the 8 pt band where the corner and sides resize, so the pill never hides a resize grab.
+  static let inset = 12.0
 
   static func text(for selection: Rect, scale: Double) -> String {
     "\(points(selection.width)) × \(points(selection.height)) · @\(points(scale))x"
   }
 
-  /// Above the selection's right end, or inside its top-right corner when that spot would overlap
-  /// the toolbar or the panel, or leave the display.
+  /// Inside the selection's bottom-right corner. A selection too small to hold it puts it above the
+  /// selection's right end, or below when that spot would overlap the toolbar or the panel, or leave the display.
   static func origin(size: Size, selection: Rect, toolbar: Rect, panel: Rect, display: Rect) -> Point {
+    if selection.width >= size.width + 2 * inset, selection.height >= size.height + 2 * inset {
+      return Point(x: selection.maxX - size.width - inset, y: selection.maxY - size.height - inset)
+    }
     let above = Rect(x: selection.maxX - size.width, y: selection.minY - Docking.gap - size.height, width: size.width, height: size.height)
-    let fits = display.contains(above) && [toolbar, panel].allSatisfy { above.intersection($0.outset(by: Docking.gap / 2)) == nil }
-    let chosen = fits ? above.origin : Point(x: selection.maxX - size.width - inset, y: selection.minY + inset)
-    return Point(x: max(display.minX, chosen.x), y: max(display.minY, chosen.y))
+    let below = Rect(x: above.minX, y: selection.maxY + Docking.gap, width: size.width, height: size.height)
+    let free = { (spot: Rect) in
+      display.contains(spot) && [toolbar, panel].allSatisfy { spot.intersection($0.outset(by: Docking.gap / 2)) == nil }
+    }
+    let chosen = [above, below].first(where: free) ?? above
+    let x = min(max(display.minX, chosen.minX), display.maxX - size.width)
+    let y = min(max(display.minY, chosen.minY), display.maxY - size.height)
+    return Point(x: x, y: y)
   }
 
   private static func points(_ value: Double) -> String {
