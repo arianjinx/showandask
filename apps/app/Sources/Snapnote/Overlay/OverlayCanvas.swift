@@ -13,6 +13,7 @@ final class OverlayCanvas: NSView {
     static let guideWidth: CGFloat = 1
     static let labelGap: CGFloat = 6
     static let maxGuideLabels = 4
+    static let guideReach: CGFloat = 40
     static let dash: [NSNumber] = [4, 3]
     static let cropTint = 0.08
     static let neighborAlpha = 0.7
@@ -157,32 +158,26 @@ final class OverlayCanvas: NSView {
   }
 
   private func drawGuides(_ scene: OverlayScene, in area: CGRect) {
+    let selection = scene.selection?.overlayFrame ?? .zero
+    let reach = Metric.guideReach
     let lines = CGMutablePath()
     for guide in scene.guides {
       if guide.edge.isVertical {
-        lines.addLines(between: [CGPoint(x: guide.position, y: area.minY), CGPoint(x: guide.position, y: area.maxY)])
+        lines.addLines(between: [CGPoint(x: guide.position, y: selection.minY - reach), CGPoint(x: guide.position, y: selection.maxY + reach)])
       } else {
-        lines.addLines(between: [CGPoint(x: area.minX, y: guide.position), CGPoint(x: area.maxX, y: guide.position)])
+        lines.addLines(between: [CGPoint(x: selection.minX - reach, y: guide.position), CGPoint(x: selection.maxX + reach, y: guide.position)])
       }
     }
     guideLines.path = scene.guides.isEmpty ? nil : lines
 
-    let selection = scene.selection?.overlayFrame ?? .zero
     for (index, pill) in guideLabels.enumerated() {
       guard index < scene.guides.count else {
         pill.isHidden = true
         continue
       }
       let guide = scene.guides[index]
-      let size = pill.set("\(guide.distancePixels) px")
+      let size = pill.set("\(guide.distancePixels)")
       pill.place(at: guideLabelOrigin(guide, size: size, selection: selection), inside: area)
-    }
-
-    if scene.equalPadding {
-      let size = equalPadding.set("Equal padding")
-      equalPadding.place(at: CGPoint(x: selection.midX - size.width / 2, y: selection.minY + Metric.labelGap), inside: area)
-    } else {
-      equalPadding.isHidden = true
     }
   }
 
@@ -196,15 +191,24 @@ final class OverlayCanvas: NSView {
     }
   }
 
+  /// The size pill sits bottom right under the selection, and "Equal padding" centered below it.
   private func drawSize(_ scene: OverlayScene, in area: CGRect) {
     guard let text = scene.sizeLabel, let frame = scene.selection?.overlayFrame else {
       sizeLabel.isHidden = true
+      equalPadding.isHidden = true
       return
     }
     let size = sizeLabel.set(text)
     let below = frame.maxY + Metric.labelGap
-    let y = below + size.height <= area.maxY ? below : frame.maxY - Metric.labelGap - size.height
-    sizeLabel.place(at: CGPoint(x: frame.maxX - size.width, y: y), inside: area)
+    let fits = below + size.height <= area.maxY
+    sizeLabel.place(at: CGPoint(x: frame.maxX - size.width, y: fits ? below : frame.maxY - Metric.labelGap - size.height), inside: area)
+    guard scene.equalPadding else {
+      equalPadding.isHidden = true
+      return
+    }
+    let padding = equalPadding.set(OverlayScene.equalPaddingLabel(pixels: scene.equalPaddingPixels))
+    let lower = fits ? below + size.height + Metric.labelGap : frame.maxY - 2 * Metric.labelGap - size.height - padding.height
+    equalPadding.place(at: CGPoint(x: frame.midX - padding.width / 2, y: lower), inside: area)
   }
 }
 

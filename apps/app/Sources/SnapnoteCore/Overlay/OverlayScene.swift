@@ -107,6 +107,16 @@ public struct OverlayScene: Hashable, Sendable {
     }
   }
 
+  /// "x 980   y 550", the loupe's label. SEL-3.
+  public static func coordinates(_ point: Point) -> String {
+    "x \(Int(point.x.rounded()))   y \(Int(point.y.rounded()))"
+  }
+
+  /// "Equal padding · 20 px", with the distance when it is known. SEL-1.
+  public static func equalPaddingLabel(pixels: Int?) -> String {
+    pixels.map { "Equal padding · \($0) px" } ?? "Equal padding"
+  }
+
   /// "320 × 200", with one decimal only where a size falls between whole points.
   public static func size(_ rect: Rect) -> String {
     "\(points(rect.width)) × \(points(rect.height))"

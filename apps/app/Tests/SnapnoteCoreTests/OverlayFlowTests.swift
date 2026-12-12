@@ -148,6 +148,21 @@ private func dragged(to point: Point) -> OverlayMachine {
     #expect(OverlayScene(windowMode, display: main.id).neighbors.isEmpty)
   }
 
+  @Test func theLoupeAndPaddingLabelsReadAsInTheDesign() {
+    #expect(OverlayScene.coordinates(Point(x: 980.4, y: 549.6)) == "x 980   y 550")
+    #expect(OverlayScene.equalPaddingLabel(pixels: 20) == "Equal padding · 20 px")
+    #expect(OverlayScene.equalPaddingLabel(pixels: nil) == "Equal padding")
+  }
+
+  @Test func anEqualPaddingDragReportsItsDistanceForTheLabel() {
+    var machine = opened()
+    machine.send(.mouseDown(at(68, 68)))
+    machine.send(.mouseDragged(Point(x: 332, y: 232), [], moving: false))
+    let scene = OverlayScene(machine, display: main.id)
+    #expect(scene.equalPadding)
+    #expect(scene.equalPaddingPixels == 64)
+  }
+
   @Test func draggingShowsTheDragHintWithItsFiveKeys() {
     let scene = OverlayScene(dragged(to: Point(x: 600, y: 500)), display: main.id)
     #expect(scene.hint == .dragging)

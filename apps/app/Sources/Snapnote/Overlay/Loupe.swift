@@ -12,6 +12,7 @@ final class Loupe {
 
   let layer = CALayer()
   private let pixels = CALayer()
+  private let grid = CAShapeLayer()
   private let reticle = CAShapeLayer()
   private let coordinates = Pill()
 
@@ -27,9 +28,25 @@ final class Loupe {
     reticle.lineWidth = 1
     let cell = Self.zoom
     reticle.path = CGPath(rect: CGRect(x: (Self.side - cell) / 2, y: (Self.side - cell) / 2, width: cell, height: cell), transform: nil)
+    grid.fillColor = nil
+    grid.lineWidth = 0.5
+    grid.path = Self.gridPath()
     layer.addSublayer(pixels)
+    layer.addSublayer(grid)
     layer.addSublayer(reticle)
     layer.isHidden = true
+  }
+
+  /// One line per magnified pixel edge. Built once, since the loupe never changes size.
+  private static func gridPath() -> CGPath {
+    let path = CGMutablePath()
+    var offset = zoom
+    while offset < side {
+      path.addLines(between: [CGPoint(x: offset, y: 0), CGPoint(x: offset, y: side)])
+      path.addLines(between: [CGPoint(x: 0, y: offset), CGPoint(x: side, y: offset)])
+      offset += zoom
+    }
+    return path
   }
 
   /// The x, y label under the loupe. It sits outside the round mask, so add it beside `layer`.
@@ -38,6 +55,7 @@ final class Loupe {
   func style(border: CGColor, reticle color: CGColor, pill: (font: NSFont, fill: CGColor, ink: CGColor), scale: CGFloat) {
     layer.borderColor = border
     reticle.strokeColor = color
+    grid.strokeColor = NSColor.labelColor.withAlphaComponent(0.18).cgColor
     coordinates.style(font: pill.font, fill: pill.fill, ink: pill.ink, scale: scale)
   }
 
@@ -59,7 +77,7 @@ final class Loupe {
       y: below ? cursor.y + Self.offset : cursor.y - Self.offset - Self.side - Self.labelRoom)
     layer.isHidden = false
 
-    let size = coordinates.set("\(Int(cursor.x.rounded())), \(Int(cursor.y.rounded()))")
+    let size = coordinates.set(OverlayScene.coordinates(cursor))
     coordinates.place(at: CGPoint(x: layer.frame.midX - size.width / 2, y: layer.frame.maxY + 4), inside: area)
   }
 
