@@ -28,12 +28,7 @@ struct KeyPress: Hashable, Sendable {
   ]
 
   init?(event: NSEvent) {
-    var modifiers: KeyModifiers = []
-    let flags = event.modifierFlags
-    if flags.contains(.command) { modifiers.insert(.command) }
-    if flags.contains(.shift) { modifiers.insert(.shift) }
-    if flags.contains(.option) { modifiers.insert(.option) }
-    if flags.contains(.control) { modifiers.insert(.control) }
+    let modifiers = KeyModifiers(event.modifierFlags)
     if let key = Self.keyCodes[event.keyCode] {
       self.init(key, modifiers: modifiers)
     } else if let character = event.charactersIgnoringModifiers?.lowercased().first {
@@ -41,6 +36,22 @@ struct KeyPress: Hashable, Sendable {
     } else {
       return nil
     }
+  }
+}
+
+extension KeyPress {
+  static let escapeKeyCode: UInt16 = 53
+
+  /// A recorded global shortcut. SET-2.
+  static func combo(keyCode: UInt16, flags: NSEvent.ModifierFlags) -> KeyCombo {
+    KeyCombo(keyCode: UInt32(keyCode), modifiers: KeyModifiers(flags))
+  }
+}
+
+extension KeyModifiers {
+  init(_ flags: NSEvent.ModifierFlags) {
+    let pairs: [(NSEvent.ModifierFlags, KeyModifiers)] = [(.command, .command), (.shift, .shift), (.option, .option), (.control, .control)]
+    self = KeyModifiers(pairs.filter { flags.contains($0.0) }.map(\.1))
   }
 }
 

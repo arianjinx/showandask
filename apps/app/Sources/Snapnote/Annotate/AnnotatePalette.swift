@@ -1,21 +1,16 @@
 import AppKit
 import SnapnoteCore
+import SnapnoteMac
 
-/// On-screen colors and type for annotations. The export uses the render slice's palette, so the
-/// two should share one table once both land.
+/// On-screen type for annotations, and the export's colors, so the screen matches the PNG.
 enum AnnotatePalette {
-  static let strokeWidth = 4.0
-  static let highlightAlpha = 0.35
-  static let textFont = NSFont.systemFont(ofSize: 18, weight: .semibold)
-  static let markerFont = NSFont.systemFont(ofSize: 13, weight: .bold)
+  static let strokeWidth = MarkStyle.strokeWidth
+  static let highlightAlpha = MarkStyle.highlightAlpha
+  static let textFont = NSFont.systemFont(ofSize: MarkMetrics.textFontSize, weight: .semibold)
+  static let markerFont = NSFont.systemFont(ofSize: MarkStyle.markerFontSize, weight: .bold)
 
   static func color(_ color: MarkColor) -> NSColor {
-    switch color {
-    case .red: .systemRed
-    case .yellow: .systemYellow
-    case .blue: .systemBlue
-    case .green: .systemGreen
-    }
+    NSColor(cgColor: MarkPalette.cgColor(color)) ?? .systemRed
   }
 
   /// The number color on a marker of `color`, chosen for contrast.
