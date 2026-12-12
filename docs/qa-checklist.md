@@ -46,3 +46,8 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] The Open System Settings links in the menu warning row and the overlay notice also show the panel, and both Privacy links open the right pane on this macOS. ONB-3, MENU-1
 - [ ] The panel never takes focus: Settings stays the active window while the panel shows, and the first click on the icon starts the drag. ONB-3
 - [ ] `scripts/bundle.sh` on a Mac with no signing identity prints the loud ad-hoc warning.
+- [ ] With full-screen apps stacked over a smaller window, ⌘⇧4 outlines only the app in front, never a big outline of a window you cannot see, in element and window mode. CAP-4, CAP-7
+- [ ] Hover over a web page in a browser and over a standard app such as Finder or Mail: the outline sits on the window first, and the first mouse move after it settles on the element under the cursor. With the cursor held still, the outline never jumps on its own. CAP-3, CAP-4
+- [ ] Over an app with no Accessibility elements, shapes on its page still outline; over a browser page they never cover its elements. CAP-3
+- [ ] Dragging near where a hidden window's edge would be does not snap; a visible window or element edge does. SEL-1
+- [ ] After release, the selection's corners show diagonal resize cursors and its sides straight ones, along the whole side; inside it shows a crosshair; over the prompt an I-beam; dragging a corner or side resizes it with the cursor unchanged. SEL-4, ANN-6
