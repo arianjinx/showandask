@@ -1,9 +1,7 @@
 import CoreGraphics
 import Foundation
-import ImageIO
 import ScreenCaptureKit
 import SnapnoteCore
-import UniformTypeIdentifiers
 
 /// One display as Snapnote sees it. `quartzFrame` is in global Quartz points: the main display's
 /// top-left is the origin and y grows down, as Accessibility and the window list report frames.
@@ -113,16 +111,6 @@ public enum ScreenCapture {
     return infos.compactMap { info in frozen.first { $0.info.id == info.id } }
   }
 
-  /// Saves each display's capture as a PNG at full pixel size in `directory`. A debug command. T2.1.
-  public static func debugSaveAll(to directory: URL) async throws -> [URL] {
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    return try await captureAll().map { display in
-      let url = directory.appendingPathComponent("display-\(display.info.id)-\(display.image.width)x\(display.image.height).png")
-      try writePNG(display.image, to: url)
-      return url
-    }
-  }
-
   private static func capture(_ info: DisplayInfo, targets: CaptureTargets) async throws -> FrozenDisplay? {
     guard let filter = targets.filter(for: info.id) else { return nil }
     let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration(for: info))
@@ -143,13 +131,5 @@ public enum ScreenCapture {
   private static func backingScale(of id: CGDirectDisplayID) -> Double {
     guard let mode = CGDisplayCopyDisplayMode(id), mode.width > 0 else { return 1 }
     return max(1, Double(mode.pixelWidth) / Double(mode.width))
-  }
-
-  private static func writePNG(_ image: CGImage, to url: URL) throws {
-    guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-      throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
-    }
-    CGImageDestinationAddImage(destination, image, nil)
-    guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url]) }
   }
 }

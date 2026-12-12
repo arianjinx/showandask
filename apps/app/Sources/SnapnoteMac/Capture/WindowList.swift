@@ -107,11 +107,6 @@ public final class WindowList: @unchecked Sendable {
     WindowCandidates.candidates(records.withLock { $0 }, on: display, firstID: firstID)
   }
 
-  /// The frontmost cached window of another app that contains `point`, in global Quartz points.
-  public func frontmost(at point: CGPoint) -> WindowRecord? {
-    records.withLock { $0.first { $0.quartzFrame.contains(point) } }
-  }
-
   /// Refreshes the cache now. Call on launch, on the hotkey and when windows change.
   public func refresh() async {
     load()
