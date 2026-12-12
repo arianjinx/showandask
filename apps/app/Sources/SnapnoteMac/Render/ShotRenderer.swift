@@ -30,7 +30,7 @@ public enum ShotRenderer {
     let width = Int((shot.selection.width * options.exportScale).rounded())
     let imageHeight = Int((shot.selection.height * options.exportScale).rounded())
     guard width > 0, imageHeight > 0 else { return nil }
-    let caption = options.caption ? CaptionBar(shot: shot, width: width) : nil
+    let caption = options.caption ? CaptionBar(shot: shot, width: width, scale: options.exportScale) : nil
     let captionHeight = caption?.height ?? 0
     let colorSpace = outputColorSpace(of: frozen.image)
     guard

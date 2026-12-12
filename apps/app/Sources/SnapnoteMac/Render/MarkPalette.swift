@@ -14,6 +14,11 @@ public enum MarkPalette {
     return CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
   }
 
+  /// The number color on a marker of `color`: black on yellow, white on the rest, for contrast.
+  public static func ink(on color: MarkColor) -> CGColor {
+    color == .yellow ? CGColor(gray: 0, alpha: 1) : CGColor(gray: 1, alpha: 1)
+  }
+
   private static func components(_ color: MarkColor) -> (Double, Double, Double) {
     switch color {
     case .red: (1.00, 0.23, 0.19)

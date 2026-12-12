@@ -36,7 +36,7 @@ enum AnnotationPainter {
     case .marker(let center, let number):
       let diameter = space.length(MarkStyle.markerDiameter)
       let font = TextKit.boldSystemFont(size: space.length(MarkStyle.markerFontSize))
-      NumberBadge(number: number, diameter: diameter, font: font).draw(centeredAt: space.point(center), fill: color, in: context)
+      NumberBadge(number: number, diameter: diameter, font: font, ink: MarkPalette.ink(on: annotation.color)).draw(centeredAt: space.point(center), fill: color, in: context)
     case .text(let origin, let string):
       drawText(string, at: space.point(origin), color: color, in: context, space: space)
     case .redact(let rect):
@@ -86,15 +86,15 @@ enum AnnotationPainter {
   }
 }
 
-/// A filled circle with a white number, widened into a capsule past 9. ANN-5, OUT-2.
+/// A filled circle with a number in `ink`, widened into a capsule past 9. ANN-5, OUT-2.
 struct NumberBadge {
   let diameter: CGFloat
   let width: CGFloat
   private let label: TextLine
 
-  init(number: Int, diameter: CGFloat, font: CTFont) {
+  init(number: Int, diameter: CGFloat, font: CTFont, ink: CGColor) {
     self.diameter = diameter
-    label = TextKit.line(String(number), font: font, color: CGColor(gray: 1, alpha: 1))
+    label = TextKit.line(String(number), font: font, color: ink)
     width = max(diameter, label.width + diameter * 0.55)
   }
 

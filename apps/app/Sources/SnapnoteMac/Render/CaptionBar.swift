@@ -18,6 +18,7 @@ struct CaptionBar {
     static let text = CGColor(gray: 0.93, alpha: 1)
     static let label = CGColor(gray: 0.6, alpha: 1)
     static let unmatchedMarker = CGColor(gray: 0.45, alpha: 1)
+    static let unmatchedInk = CGColor(gray: 1, alpha: 1)
     static let paddingEm = 1.0
     static let labelSizeEm = 0.72
     static let labelKernEm = 0.08
@@ -35,10 +36,10 @@ struct CaptionBar {
   private let rows: [Row]
 
   /// The bar for `shot` at `width` pixels, or nil when the prompt is blank.
-  init?(shot: Shot, width: Int) {
+  init?(shot: Shot, width: Int, scale: Double) {
     let lines = CaptionText.lines(of: shot.prompt)
     guard !lines.isEmpty else { return nil }
-    let em = CaptionMetrics.fontPixels(imageWidth: width)
+    let em = CaptionMetrics.fontPixels(imageWidth: width, scale: scale)
     let markerColors = CaptionText.markerColors(in: shot)
     self.width = width
     self.em = em
@@ -76,7 +77,7 @@ struct CaptionBar {
   private static func row(for line: PromptLine, em: CGFloat, textWidth: CGFloat, markerColors: [Int: MarkColor]) -> Row {
     let badge = line.marker.map { number in
       (
-        badge: NumberBadge(number: number, diameter: em * Style.badgeDiameterEm, font: TextKit.boldSystemFont(size: em * 0.75)),
+        badge: NumberBadge(number: number, diameter: em * Style.badgeDiameterEm, font: TextKit.boldSystemFont(size: em * 0.75), ink: markerColors[number].map { MarkPalette.ink(on: $0) } ?? Style.unmatchedInk),
         color: markerColors[number].map { MarkPalette.cgColor($0) } ?? Style.unmatchedMarker
       )
     }

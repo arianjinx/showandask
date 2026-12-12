@@ -80,10 +80,10 @@ public enum Docking {
   }
 }
 
-/// The caption bar's font size: 1.4% of the image width, at least 12 px. Section 11.
+/// The caption bar's font size: 1.4% of the image width, at least 13 points at the export scale. Section 11.
 public enum CaptionMetrics {
-  public static func fontPixels(imageWidth: Int) -> Double {
-    max(12, Double(imageWidth) * 0.014)
+  public static func fontPixels(imageWidth: Int, scale: Double) -> Double {
+    max(13 * scale, Double(imageWidth) * 0.014)
   }
 }
 

@@ -15,7 +15,7 @@ enum AnnotatePalette {
 
   /// The number color on a marker of `color`, chosen for contrast.
   static func onColor(_ color: MarkColor) -> NSColor {
-    color == .yellow ? .black : .white
+    NSColor(cgColor: MarkPalette.ink(on: color)) ?? .white
   }
 
   static func textSize(_ string: String) -> Size {

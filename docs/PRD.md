@@ -296,7 +296,7 @@ For each target, record whether the image arrived, whether the text arrived, and
 - **Permission revoked while running:** the next capture detects it, shows the reason and a button to System Settings; no crash.
 - **Accessibility slow or hung target app:** each lookup has a 50 ms timeout (Assumption); on timeout use window and Vision candidates.
 - **Protected content:** DRM video or secure input fields capture as macOS returns them (often black); no special handling.
-- **Huge selections:** a full 6K display at 2x is allowed; the caption bar scales its font with image width so it stays readable (Assumption: 1.4% of image width, minimum 12 px).
+- **Huge selections:** a full 6K display at 2x is allowed; the caption bar scales its font with image width so it stays readable (Assumption: 1.4% of image width, minimum 13 pt, so 26 px at 2x).
 - **Long prompts:** the caption wraps fully; no truncation in the image.
 - **More than 9 markers:** numbers continue (10, 11…); the marker circle widens to fit.
 - **Light and dark mode:** overlay chrome follows the system; the caption bar is always dark for contrast.
