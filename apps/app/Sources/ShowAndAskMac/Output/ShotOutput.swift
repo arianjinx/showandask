@@ -42,6 +42,7 @@ public final class ShotOutput {
 
   private let directory: URL
   private var pending: (export: PendingExport, pasteboard: NSPasteboard, changeCount: Int)?
+  private var sweeper: Timer?
 
   public init(directory: URL = ShotOutput.defaultDirectory) {
     self.directory = directory
@@ -91,7 +92,16 @@ public final class ShotOutput {
     pasteboard.writeObjects([item])
   }
 
-  /// Deletes temp PNGs older than 24 h. Call at launch.
+  /// Deletes temp PNGs past their lifetime now and every hour after, since a login item can run for
+  /// weeks without a relaunch. Call at launch.
+  public func keepTemporaryFilesFresh() {
+    cleanTemporaryFiles()
+    sweeper = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.cleanTemporaryFiles() }
+    }
+  }
+
+  /// Deletes temp PNGs older than 24 h.
   public func cleanTemporaryFiles(now: Date = Date()) {
     let files = FileManager.default
     let keys: Set<URLResourceKey> = [.contentModificationDateKey]
@@ -104,7 +114,8 @@ public final class ShotOutput {
 
   /// A fresh folder per shot keeps the spec file name while two copies in one second stay apart.
   private func temporaryFileURL() -> URL {
-    directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    cleanTemporaryFiles()
+    return directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
       .appending(path: ShotFileName.make(for: Date()), directoryHint: .notDirectory)
   }
 }

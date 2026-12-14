@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     NSApp.mainMenu = Self.mainMenu(target: self)
     status.start()
     followShortcuts()
-    ShotOutput.shared.cleanTemporaryFiles()
+    ShotOutput.shared.keepTemporaryFilesFresh()
     Signature.shared.enableLoginOnFirstRun()
     if !store.settings.onboarded {
       onboarding.show(resumingAtPermissions: CommandLine.arguments.contains(AppRelaunch.resumeArgument))

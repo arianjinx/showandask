@@ -273,7 +273,7 @@ One pasteboard item with these types, in this order:
 
 1. **public.png:** the rendered image, provided lazily through a data provider. If the app is about to quit or loses the pasteboard before a reader asks, it writes the data eagerly.
 2. **public.utf8-plain-text:** the prompt text exactly as typed (only if non-empty and Also copy the prompt as text is on).
-3. **public.file-url:** a temp PNG in the app's caches folder, for apps that only accept files. Temp files older than 24 h are deleted at launch (Assumption).
+3. **public.file-url:** a temp PNG in the app's caches folder, for apps that only accept files. Temp files older than 24 h are deleted at launch, before each new shot, and every hour while the app runs (Assumption).
 
 The spike (ticket T0) tests alternatives: separate items for image and text, an HTML type that embeds the image and the text, and a two-step paste. The winner becomes the default and this section is updated.
 

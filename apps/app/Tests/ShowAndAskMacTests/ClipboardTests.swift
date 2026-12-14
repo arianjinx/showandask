@@ -113,6 +113,16 @@ import Testing
     #expect(files.fileExists(atPath: fresh.path))
   }
 
+  @Test func eachShotDeletesTemporaryFilesPastTheirLifetime() throws {
+    let files = FileManager.default
+    let old = directory.appending(path: "old")
+    try files.createDirectory(at: old, withIntermediateDirectories: true)
+    try files.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -25 * 60 * 60)], ofItemAtPath: old.path)
+    _ = try copy(prompt: "")
+    #expect(!files.fileExists(atPath: old.path), "a login item can run for weeks, so launch alone never sweeps")
+    pasteboard.releaseGlobally()
+  }
+
   @Test func copyReturnsWithinTheBudget() throws {
     let frozen = RenderTestImages.flatDisplay(width: 3024, height: 1964, scale: 2)
     let output = ShotOutput(directory: directory)
