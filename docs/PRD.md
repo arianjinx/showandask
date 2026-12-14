@@ -142,7 +142,7 @@ Acceptance criteria:
 - **ANN-1:** after a capture, the selection stays frozen in place. The toolbar docks above it and the prompt panel below. If there is no room, either flips to the other side or moves inside the selection's display bounds.
 - **ANN-2:** tools, one key each: A arrow (default), R box, H highlight, N numbered marker, T text, B redact. C cycles color through red, yellow, blue, green. ⌘Z undoes, ⇧⌘Z redoes. Tool keys work only while the prompt is not focused.
 - **ANN-3:** click selects an annotation; drag moves it; its handles resize it; Delete removes it.
-- **ANN-4:** redact pixelates the area. The pixels are destroyed in every export, never only covered by a layer that could be removed.
+- **ANN-4:** redact pixelates the area. The pixels are destroyed in every export, never only covered by a layer that could be removed. The mosaic keeps only the area's mean color, so text under it cannot be rebuilt from block averages.
 - **ANN-5:** dropping a marker places the next number (1, 2, 3…), appends a prompt line starting with that number and a full stop, and moves the text cursor to that line. Deleting a marker renumbers later markers and their matching line prefixes.
 - **ANN-6:** the selection handles still work in annotate mode; resizing re-crops from the frozen frame and keeps annotations at their screen positions. Drag the size label, or hold Space and drag inside, to move the selection; marks stay on their pixels, and one move is one undo step.
 - **ANN-7:** a size label beside the selection shows width × height in points and the scale (for example 520 × 360 · @2x).
@@ -153,6 +153,7 @@ Acceptance criteria:
 - [ ] Typing A while the prompt is focused types the letter A and does not change tools.
 - [ ] Placing 3 markers gives prompt lines 1., 2., 3.; deleting marker 2 leaves markers 1 and 2 and lines 1. and 2., with the old line 3 text now on line 2.
 - [ ] A redacted area in the exported PNG has no recoverable original pixels (test compares against the source region).
+- [ ] Rearranging the pixels under a redaction leaves the exported PNG unchanged.
 - [ ] 50 undo steps are kept (Assumption).
 
 ### 8.5 Prompt panel (Figma S5) — P0

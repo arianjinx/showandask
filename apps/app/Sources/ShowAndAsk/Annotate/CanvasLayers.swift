@@ -17,7 +17,6 @@ final class CanvasLayers {
   private static let handleSize = 8.0
   private static let arrowHeadLength = 16.0
   private static let arrowHeadWidth = 14.0
-  private static let redactBlock = 10.0
   private static let markerTextHeight = 16.0
 
   let root = CALayer()
@@ -148,6 +147,7 @@ final class CanvasLayers {
     layer.frame = rect
     layer.backgroundColor = NSColor.gray.cgColor
     layer.contents = pixelatedImage(of: rect)
+    layer.magnificationFilter = .nearest
     return layer
   }
 
@@ -155,19 +155,9 @@ final class CanvasLayers {
     let scale = frozen.info.scale
     let pixels = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral
     guard let source = frozen.image.cropping(to: pixels) else { return nil }
-    let blocks = CGSize(width: max(1, Int(rect.width / Self.redactBlock)), height: max(1, Int(rect.height / Self.redactBlock)))
-    guard let small = redraw(source, size: blocks, quality: .medium) else { return nil }
-    return redraw(small, size: CGSize(width: source.width, height: source.height), quality: .none)
-  }
-
-  private func redraw(_ image: CGImage, size: CGSize, quality: CGInterpolationQuality) -> CGImage? {
-    guard let context = CGContext(
-      data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
-      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-    else { return nil }
-    context.interpolationQuality = quality
-    context.draw(image, in: CGRect(origin: .zero, size: size))
-    return context.makeImage()
+    let columns = max(1, Int((rect.width / Redaction.blockPoints).rounded(.up)))
+    let rows = max(1, Int((rect.height / Redaction.blockPoints).rounded(.up)))
+    return Redaction.mosaic(of: source, columns: columns, rows: rows)
   }
 
   private func selectionChrome(_ selection: CGRect) -> [CALayer] {
