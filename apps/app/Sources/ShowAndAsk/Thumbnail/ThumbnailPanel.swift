@@ -45,7 +45,7 @@ final class ThumbnailPanel {
     startTicker()
   }
 
-  /// Repeats twice a second while the card shows, so "fades in 6s" counts down.
+  /// Repeats twice a second while the card shows, so "closes in 6s" counts down.
   private func startTicker() {
     ticker?.invalidate()
     updateCountdown()

@@ -219,7 +219,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   @Test func theHoverHintsKeepTheCap8Wording() {
     let element = OverlayScene.Hint.choosing(windowMode: false, paddingOn: false).items
     #expect(element.map(\.key) == ["⏎", "⌘ click", "drag", "↑↓", "P", "esc"])
-    #expect(element.map(\.action) == ["Take element", "Whole window", "Draw area", "Parent / child", "Add padding", "Cancel"])
+    #expect(element.map(\.action) == ["Take element", "Whole window", "Draw area", "Outer or inner", "Add padding", "Cancel"])
     #expect(OverlayScene.Hint.choosing(windowMode: false, paddingOn: true).items[4] == HintItem("P", "No padding"))
     #expect(OverlayScene.Hint.choosing(windowMode: true, paddingOn: false).items.first == HintItem("⏎", "Take window"))
   }

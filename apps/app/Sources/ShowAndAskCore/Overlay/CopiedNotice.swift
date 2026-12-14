@@ -4,11 +4,11 @@ import Foundation
 public enum CopiedNotice {
   /// What went to the clipboard: the image, and the prompt text when it was copied too.
   public static func text(promptCopied: Bool) -> String {
-    promptCopied ? "Copied: image + prompt" : "Copied: image"
+    promptCopied ? "Copied image and prompt" : "Copied image"
   }
 
   /// The countdown beside the buttons: whole seconds left, rounded up, or "paused" while hovered.
   public static func countdown(left: TimeInterval, paused: Bool) -> String {
-    paused ? "paused" : "fades in \(max(0, Int(left.rounded(.up))))s"
+    paused ? "paused" : "closes in \(max(0, Int(left.rounded(.up))))s"
   }
 }

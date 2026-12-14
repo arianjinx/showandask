@@ -16,8 +16,8 @@ final class PermissionHelperPanel: NSPanel {
   private let hint = NSTextField(labelWithString: "")
   private let arrow = NSImageView(image: NSImage(systemSymbolName: "arrow.up", accessibilityDescription: nil) ?? NSImage())
   private let chip = AppDragChip()
-  private let relaunch = NSButton(title: "Relaunch ShowAndAsk", target: nil, action: nil)
-  private let alreadyOn = NSButton(title: "Already on? Relaunch", target: nil, action: nil)
+  private let relaunch = NSButton(title: "Restart ShowAndAsk", target: nil, action: nil)
+  private let alreadyOn = NSButton(title: "Already on? Restart", target: nil, action: nil)
   private let offersRelaunchLink: Bool
   private let onClose: () -> Void
   private let onRelaunch: () -> Void
@@ -50,7 +50,7 @@ final class PermissionHelperPanel: NSPanel {
       chip.isHidden = false
       relaunch.isHidden = true
     case .relaunch:
-      hint.stringValue = "It is on. ShowAndAsk needs a restart to use it."
+      hint.stringValue = "It is on. Restart ShowAndAsk to start capturing."
       arrow.isHidden = true
       chip.isHidden = true
       relaunch.isHidden = false

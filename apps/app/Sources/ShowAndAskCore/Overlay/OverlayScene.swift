@@ -18,7 +18,7 @@ extension OverlayScene.Hint {
     switch self {
     case .choosing(windowMode: false, let paddingOn):
       [HintItem("⏎", "Take element"), HintItem("⌘ click", "Whole window"), HintItem("drag", "Draw area"),
-       HintItem("↑↓", "Parent / child"), Self.padding(paddingOn), HintItem("esc", "Cancel")]
+       HintItem("↑↓", "Outer or inner"), Self.padding(paddingOn), HintItem("esc", "Cancel")]
     case .choosing(windowMode: true, let paddingOn):
       [HintItem("⏎", "Take window"), HintItem("drag", "Draw area"), HintItem("Space", "Element mode"),
        Self.padding(paddingOn), HintItem("esc", "Cancel")]

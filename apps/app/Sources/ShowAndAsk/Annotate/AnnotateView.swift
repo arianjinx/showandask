@@ -13,7 +13,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   private static let labelPadding = NSSize(width: 6, height: 3)
   private static let pillReach = 4.0
   private static let moveGlyph = "arrow.up.and.down.and.arrow.left.and.right"
-  private static let moveHint = "Drag to move · or hold Space and drag inside"
+  private static let moveHint = "Drag to move, or hold Space and drag inside"
 
   private enum Gesture {
     case idle
