@@ -7,7 +7,10 @@ import Testing
 @MainActor
 @Suite struct SettingsStoreSaving {
   @Test func aChangeSurvivesANewStore() throws {
-    let defaults = try #require(UserDefaults(suiteName: "showandask.tests.\(UUID().uuidString)"))
+    let suite = "showandask.tests"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defaults.removePersistentDomain(forName: suite)
+    defer { defaults.removePersistentDomain(forName: suite) }
     SettingsStore(defaults: defaults).settings.padding = 24
     #expect(SettingsStore(defaults: defaults).settings.padding == 24)
   }

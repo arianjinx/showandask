@@ -3,10 +3,12 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@MainActor @Suite struct Clipboard {
+@MainActor @Suite final class Clipboard {
   let pasteboard = NSPasteboard(name: NSPasteboard.Name("showandask-test-\(UUID().uuidString)"))
   let directory = FileManager.default.temporaryDirectory.appending(path: "showandask-test-\(UUID().uuidString)")
   let frozen = RenderTestImages.noisyDisplay(width: 400, height: 300, scale: 2)
+
+  deinit { try? FileManager.default.removeItem(at: directory) }
 
   func copy(prompt: String, settings: AppSettings = AppSettings()) throws -> ExportedShot {
     let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80), prompt: prompt)
@@ -122,6 +124,7 @@ import Testing
     let p95 = durations[Int(Double(durations.count) * 0.95) - 1]
     print("copy() return time over \(durations.count) runs: p50 \(durations[durations.count / 2]), p95 \(p95)")
     #expect(p95 < .milliseconds(150))
+    output.flush()
     pasteboard.releaseGlobally()
   }
 }
