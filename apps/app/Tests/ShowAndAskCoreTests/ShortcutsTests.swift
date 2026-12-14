@@ -17,6 +17,16 @@ import Testing
     #expect(ShortcutSet.fallback.bindings[.captureArea] == combo(0x13, [.command, .shift]))
   }
 
+  @Test func controlAddedToACaptureKeySavesUnlessAnotherActionHasThatKey() {
+    #expect(ShortcutSet.takeover.savingBindings.mapValues(\.display) == [
+      .captureArea: "⌃⇧⌘4", .captureFullScreen: "⌃⇧⌘3",
+    ])
+    #expect(ShortcutSet.fallback.savingBindings.mapValues(\.display) == [.captureFullScreen: "⌃⌥⇧⌘2"])
+    var set = ShortcutSet.takeover
+    try? set.bind(.captureArea, to: combo(KeyCode.digit4, [.control, .option]))
+    #expect(set.savingBindings[.captureArea] == nil)
+  }
+
   @Test func aConflictIsRefused() {
     var set = ShortcutSet.fallback
     let fullScreenKey = combo(KeyCode.digit2, [.option, .command, .shift])

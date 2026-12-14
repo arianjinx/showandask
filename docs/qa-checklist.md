@@ -18,7 +18,8 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Three markers give prompt lines 1. 2. 3.; deleting marker 2 renumbers. ANN-5
 - [ ] ⏎ closes the overlay at once; ⌘V in TextEdit pastes the image; in a plain-text field, the prompt. OUT-1
 - [ ] The thumbnail shows for 6 s, pauses on hover, drags a PNG into Finder, and click reopens the shot with its marks. OUT-3
-- [ ] With Save a PNG file too on, ⏎ copies as before and also saves ShowAndAsk YYYY-MM-DD at HH.MM.SS.png to Pictures › ShowAndAsk; the card says Copied and saved to Pictures. SET-3
+- [ ] ⌃⇧⌘4, then ⏎ on the Save button, writes ShowAndAsk YYYY-MM-DD at HH.MM.SS.png to Pictures › ShowAndAsk, leaves the clipboard as it was, and the card says Saved to Pictures › ShowAndAsk. OUT-4
+- [ ] With Save a PNG file too on, ⏎ copies as before and also saves the file; the card says Copied and saved to Pictures. SET-3
 - [ ] Settings persist across a relaunch, and padding 24 gives a 24 pt crop after P. SET-1, SET-4
 - [ ] Closing Settings while a shortcut field says Press a shortcut… stops recording, and ⌘⇧4 works at once. SET-2
 - [ ] The app has no Dock icon. MENU-2

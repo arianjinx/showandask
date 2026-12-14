@@ -42,6 +42,8 @@ final class OverlayCoordinator {
   private var prefetches: [Task<Void, Never>] = []
   private var elementLookups = ElementLookups()
   private var session = 0
+  /// Set when ⌃ was held with the capture key: this capture saves a PNG instead of copying. OUT-4.
+  private var savesOnly = false
   private var observers: [NSObjectProtocol] = []
 
   /// Creates and hides the panels. Call once at launch.
@@ -60,7 +62,8 @@ final class OverlayCoordinator {
   }
 
   /// Starts a capture. A second hotkey while open is ignored, except full screen. Section 11.
-  func begin(_ mode: CaptureMode) {
+  /// `saves` comes from ⌃ held with the capture key. OUT-4.
+  func begin(_ mode: CaptureMode, saves: Bool = false) {
     switch stage {
     case .open:
       apply(.open(mode, displays: machine.displays, cursor: cursor(on: frozen.values.map(\.info))))
@@ -80,6 +83,7 @@ final class OverlayCoordinator {
       return
     }
     stage = .capturing(mode)
+    savesOnly = saves
     session += 1
     let session = session
     let windows = windows
@@ -219,6 +223,7 @@ final class OverlayCoordinator {
     }
     annotatingDisplay = shot.displayID
     let view = AnnotateView(frozen: display, shot: shot)
+    if savesOnly { view.promptPanel.savesInstead() }
     view.onCopy = { [weak self] shot in self?.apply(.copy(shot)) }
     view.onCancel = { [weak self] in self?.apply(.cancel) }
     view.onDragOut = { [weak self, weak view] event in
@@ -254,7 +259,7 @@ final class OverlayCoordinator {
     let settings = SettingsStore.shared.settings
     guard let display = frozen[shot.displayID],
       let exported = ShotOutput.shared.send(
-        shot, from: display, settings: settings, delivery: ShotDelivery(savesOnly: false, settings: settings))
+        shot, from: display, settings: settings, delivery: ShotDelivery(savesOnly: savesOnly, settings: settings))
     else { return closeAll() }
     closeAll()
     onCopied?(exported, display)
@@ -272,6 +277,7 @@ final class OverlayCoordinator {
     if machine.isOpen { machine.send(.cancel) }
     frozen = [:]
     annotatingDisplay = nil
+    savesOnly = false
     stage = .idle
     Signposts.end(.overlayDismiss, signpost)
   }

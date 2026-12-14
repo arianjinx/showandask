@@ -237,6 +237,17 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     copyButton.action = #selector(copyPressed)
   }
 
+  /// ⌃ was held with the capture key: ⏎ and the main button save a PNG instead of copying. OUT-4.
+  func savesInstead() {
+    let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize + 1)
+    copyButton.setLabel(
+      leading: [Keycap.symbol("square.and.arrow.down", font: font, ink: .white)], title: "Save",
+      trailing: [Keycap.attributed("⏎", font: font, ink: .white)])
+    copyButton.toolTip = "Save to Pictures › ShowAndAsk (⏎)"
+    placeholder.stringValue = "Ask your AI… ⏎ saves"
+    needsLayout = true
+  }
+
   @objc private func copyPressed() { onCopy?() }
   @objc private func cancelPressed() { onCancel?() }
 }

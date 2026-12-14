@@ -174,7 +174,7 @@ Acceptance criteria:
 - **OUT-1:** on ⏎, flatten the crop and annotations into one image at the export scale (default 2x), add the caption bar if enabled and the prompt is not empty, and write the clipboard as section 10 specifies. Close the overlay immediately; finish encoding lazily.
 - **OUT-2: caption bar.** A dark bar under the image, full image width, with a small PROMPT label and each prompt line. Lines that start with a marker number show a filled circle in that marker's color with the number, matching the marker on the image. Text wraps; the bar grows to fit.
 - **OUT-3:** a floating thumbnail appears bottom-left of the active display for 6 s. Hover pauses the timer, a swipe or drag left dismisses it, dragging it into any app drops the PNG file, clicking it (or E while hovering it) reopens the shot for editing.
-- **OUT-4 (P1):** holding ⌃ when the capture starts saves a PNG to \~/Pictures/ShowAndAsk instead of copying. A setting saves a file on every copy (off by default).
+- **OUT-4 (P1):** holding ⌃ when the capture starts saves a PNG to \~/Pictures/ShowAndAsk instead of copying. A setting saves a file on every copy (off by default). The ⌃ is held with the capture key itself (⌃⇧⌘4), which ShowAndAsk registers beside each capture key unless another action owns it. A second file in the same second gets a number (`… at 18.30.05 2.png`); a saved file is never overwritten and never swept.
 - **OUT-5:** Esc in any phase closes the overlay and writes nothing.
 
 Acceptance criteria:

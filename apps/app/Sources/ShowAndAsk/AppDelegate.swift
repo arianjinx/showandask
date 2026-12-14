@@ -27,10 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ThumbnailPanel.shared.onReopen = { shot, frozen in
       OverlayCoordinator.shared.reopen(shot, frozen: frozen)
     }
-    hotkeys = HotkeyCenter { action in
+    hotkeys = HotkeyCenter { action, saves in
       switch action {
-      case .captureArea: OverlayCoordinator.shared.begin(.area)
-      case .captureFullScreen: OverlayCoordinator.shared.begin(.fullScreen)
+      case .captureArea: OverlayCoordinator.shared.begin(.area, saves: saves)
+      case .captureFullScreen: OverlayCoordinator.shared.begin(.fullScreen, saves: saves)
       case .openTray, .repeatLastArea: break
       }
     }

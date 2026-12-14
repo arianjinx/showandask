@@ -290,7 +290,7 @@ struct OutputPane: View {
         }
         Toggle("Also copy the prompt as text", isOn: $store.settings.copyPromptText)
         Toggle(isOn: $store.settings.savePNG) {
-          RowLabel(title: "Save a PNG file too", subtitle: "Into Pictures › ShowAndAsk, beside every copy")
+          RowLabel(title: "Save a PNG file too", subtitle: "Into Pictures › ShowAndAsk. Add ⌃ to the capture keys to save without copying.")
         }
         Picker("Export scale", selection: $store.settings.exportScale) {
           ForEach(ExportScale.allCases, id: \.self) { Text("\($0.rawValue)x").tag($0) }

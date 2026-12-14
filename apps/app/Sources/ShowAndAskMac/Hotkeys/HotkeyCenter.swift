@@ -10,30 +10,37 @@ protocol HotkeyRegistrar: AnyObject {
   func unregisterAll()
 }
 
-/// Global hotkeys through Carbon RegisterEventHotKey, which needs no permission. T1.3.
+/// Global hotkeys through Carbon RegisterEventHotKey, which needs no permission. T1.3. Each capture
+/// key is also registered with ⌃ added, and the handler hears `saves` for that form. OUT-4.
 @MainActor
 public final class HotkeyCenter {
-  private let handler: (ShortcutAction) -> Void
+  private static let savingOffset: UInt32 = 100
+  private let handler: (ShortcutAction, _ saves: Bool) -> Void
   private let registrar: any HotkeyRegistrar
 
-  public convenience init(handler: @escaping (ShortcutAction) -> Void) {
+  public convenience init(handler: @escaping (ShortcutAction, _ saves: Bool) -> Void) {
     self.init(registrar: CarbonHotkeyRegistrar(), handler: handler)
   }
 
-  init(registrar: any HotkeyRegistrar, handler: @escaping (ShortcutAction) -> Void) {
+  init(registrar: any HotkeyRegistrar, handler: @escaping (ShortcutAction, _ saves: Bool) -> Void) {
     self.registrar = registrar
     self.handler = handler
     registrar.onPress = { [weak self] id in self?.fire(id: id) }
   }
 
-  /// Unregisters every key and registers `set`. Returns the actions whose key the system refused.
+  /// Unregisters every key and registers `set` with its ⌃ forms. Returns the actions whose key the
+  /// system refused. A refused ⌃ form is not reported: the plain key still captures.
   @discardableResult
   public func apply(_ set: ShortcutSet) -> [ShortcutAction] {
     registrar.unregisterAll()
-    return ShortcutAction.allCases.filter { action in
+    let refused = ShortcutAction.allCases.filter { action in
       guard let combo = set.bindings[action] else { return false }
       return !registrar.register(combo, id: Self.id(of: action))
     }
+    for (action, combo) in set.savingBindings where !refused.contains(action) {
+      _ = registrar.register(combo, id: Self.id(of: action) + Self.savingOffset)
+    }
+    return refused
   }
 
   static func id(of action: ShortcutAction) -> UInt32 {
@@ -46,7 +53,8 @@ public final class HotkeyCenter {
   }
 
   private func fire(id: UInt32) {
-    if let action = Self.action(for: id) { handler(action) }
+    let saves = id > Self.savingOffset
+    if let action = Self.action(for: saves ? id - Self.savingOffset : id) { handler(action, saves) }
   }
 }
 

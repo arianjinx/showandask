@@ -101,6 +101,18 @@ public struct ShortcutSet: Hashable, Sendable, Codable {
     bindings[action] = combo
   }
 
+  /// Each capture key with ⌃ added, which saves a PNG instead of copying. A key that already has ⌃,
+  /// or whose ⌃ form starts another action, gets none. OUT-4, section 9.
+  public var savingBindings: [ShortcutAction: KeyCombo] {
+    var saving: [ShortcutAction: KeyCombo] = [:]
+    for action in [ShortcutAction.captureArea, .captureFullScreen] {
+      guard let combo = bindings[action], !combo.modifiers.contains(.control) else { continue }
+      let withControl = KeyCombo(keyCode: combo.keyCode, modifiers: combo.modifiers.union(.control))
+      if !bindings.values.contains(withControl) { saving[action] = withControl }
+    }
+    return saving
+  }
+
   /// ⌘⇧4 area, ⌘⇧3 full screen, ⌘⇧5 tray, ⌥⌘⇧4 repeat last area.
   public static let takeover = ShortcutSet(bindings: [
     .captureArea: KeyCombo(keyCode: KeyCode.digit4, modifiers: [.command, .shift]),

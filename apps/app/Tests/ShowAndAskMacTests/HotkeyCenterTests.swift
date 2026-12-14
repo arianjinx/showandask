@@ -23,27 +23,28 @@ private final class FakeRegistrar: HotkeyRegistrar {
 @Suite struct Hotkeys {
   @Test func applyReplacesTheWholeSetAndReportsRefusedKeys() {
     let registrar = FakeRegistrar()
-    let center = HotkeyCenter(registrar: registrar) { _ in }
+    let center = HotkeyCenter(registrar: registrar) { _, _ in }
     #expect(center.apply(.takeover).isEmpty)
-    #expect(Set(registrar.registered.values) == Set(ShortcutSet.takeover.bindings.values))
+    #expect(Set(registrar.registered.values)
+      == Set(ShortcutSet.takeover.bindings.values).union(ShortcutSet.takeover.savingBindings.values))
 
-    registrar.refused = [ShortcutSet.fallback.bindings[.openTray]!]
-    #expect(center.apply(.fallback) == [.openTray])
+    registrar.refused = [ShortcutSet.fallback.bindings[.openTray]!, ShortcutSet.fallback.bindings[.captureArea]!]
+    #expect(center.apply(.fallback) == [.captureArea, .openTray])
     #expect(Set(registrar.registered.values) == [
-      ShortcutSet.fallback.bindings[.captureArea]!, ShortcutSet.fallback.bindings[.captureFullScreen]!,
+      ShortcutSet.fallback.bindings[.captureFullScreen]!, ShortcutSet.fallback.savingBindings[.captureFullScreen]!,
     ])
   }
 
   @Test func aPressStartsItsAction() {
     let registrar = FakeRegistrar()
-    var started: [ShortcutAction] = []
-    let center = HotkeyCenter(registrar: registrar) { started.append($0) }
+    var started: [String] = []
+    let center = HotkeyCenter(registrar: registrar) { started.append("\($0)\($1 ? " saves" : "")") }
     center.apply(.takeover)
-    let fullScreen = ShortcutSet.takeover.bindings[.captureFullScreen]!
-    let id = registrar.registered.first { $0.value == fullScreen }!.key
-    registrar.onPress?(id)
+    func press(_ combo: KeyCombo) { registrar.onPress?(registrar.registered.first { $0.value == combo }!.key) }
+    press(ShortcutSet.takeover.bindings[.captureFullScreen]!)
+    press(ShortcutSet.takeover.savingBindings[.captureArea]!)
     registrar.onPress?(999)
-    #expect(started == [.captureFullScreen])
+    #expect(started == ["captureFullScreen", "captureArea saves"])
   }
 
   @Test func modifiersMapToCarbonFlags() {
