@@ -44,6 +44,13 @@ PLIST
 identity=$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development|Developer ID Application/ { print $2; exit }')
 codesign --force --options runtime --timestamp=none --sign "${identity:--}" "$app"
 codesign --verify --strict "$app"
+signature=$(codesign -dv "$app" 2>&1)
+[[ $signature == *"(runtime)"* ]] || { echo "bundle: $app is signed without the hardened runtime" >&2; exit 1; }
+entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null || true)
+if [[ $entitlements == *get-task-allow* ]]; then
+  echo "bundle: $app carries get-task-allow, which lets any debugger attach" >&2
+  exit 1
+fi
 signed_with="ad hoc"
 [ -n "$identity" ] && signed_with="a development identity"
 if [ -z "$identity" ]; then

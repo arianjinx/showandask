@@ -41,7 +41,7 @@ if grep -rnE '^import (AppKit|SwiftUI|ScreenCaptureKit|ApplicationServices|Visio
 fi
 
 # Privacy: no network in the app. Nothing leaves the Mac.
-if grep -rnE 'URLSession|NWConnection|NSURLConnection|CFSocket' apps/app/Sources; then
+if grep -rnE 'URLSession|URLRequest|NWConnection|NSURLConnection|NSURLDownload|CFSocket|CFStream|^import (Network|WebKit)' apps/app/Sources; then
   fail "the app makes a network call; ShowAndAsk sends nothing off the Mac"
 fi
 
