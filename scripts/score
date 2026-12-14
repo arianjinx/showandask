@@ -33,7 +33,7 @@ if scripts/verify.sh >"$tmp/verify.log" 2>&1; then r0=yes; else r0_fail=$(tail -
 RULES='
 CAP-4 hover picks the smallest candidate of at least 24 pt|Hover.picksTheSmallestCandidateAtLeast24pt
 CAP-5 up and down walk the hierarchy, Tab cycles|Hover.upGoesToTheParentAndDownBack Hover.tabCyclesOverlappingCandidates
-CAP-6 a click crop is padded and clamped, option-click is tight|Crop.paddingGrowsEverySideAndClampsToTheDisplay Crop.optionClickIsTight
+CAP-6 a click crop is tight, P or option-click pads it and clamps to the display|Crop.paddingGrowsEverySideAndClampsToTheDisplay Crop.aTightCropIsTheFrameClampedToTheDisplay OverlayFlow.aClickTakesTheTightCandidate OverlayFlow.optionClickTakesThePaddedCandidateClampedToTheDisplay OverlayFlow.pressingPAddsPaddingWithoutHoldingOption
 CAP-7 window mode picks only windows|Hover.windowModePicksOnlyWindows
 SEL-1 drag edges snap to candidate edges and equal padding|DragSnap.anEdgeNearACandidateEdgeSnaps DragSnap.equalPaddingSnapsAndIsReported DragSnap.commandReleasesTheSnap
 SEL-2 shift draws a square, option draws from the center|DragSnap.shiftLocksASquare DragSnap.optionDrawsFromTheCenter
@@ -51,7 +51,7 @@ SEL-3 a 2x export is twice the point size|Export.twoXIsTwiceThePointSize
 TRAY-3 tray prompts join under Shot headings|Prompt.trayJoinsBlocksHeadedShotN
 SET-2 shortcut sets match section 9 and conflicts are refused|Shortcuts.takeoverAndFallbackMatchSection9 Shortcuts.aConflictIsRefused Shortcuts.displayUsesMacOrder
 SET-1 every setting persists and new keys take defaults|SettingsCoding.roundTrips SettingsCoding.missingKeysTakeDefaults
-OUT-5 the overlay flow: esc cancels, a click takes, a second hotkey is ignored|OverlayFlow.escCancelsFromEveryPhase OverlayFlow.aClickTakesThePaddedCandidate OverlayFlow.aSecondHotkeyIsIgnoredExceptFullScreen
+OUT-5 the overlay flow: esc cancels, a click takes, a second hotkey is ignored|OverlayFlow.escCancelsFromEveryPhase OverlayFlow.aClickTakesTheTightCandidate OverlayFlow.aSecondHotkeyIsIgnoredExceptFullScreen
 PRM-3 return copies, shift-return adds a line, tool letters type in the prompt|PromptKeys.returnCopiesAndShiftReturnAddsALine PromptKeys.toolLettersTypeInThePrompt
 MENU-2 the menu lists every item with its shortcut|Menu.listsEveryItemWithItsShortcut
 '

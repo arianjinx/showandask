@@ -50,8 +50,8 @@ public struct Hover: Hashable, Sendable {
   public var cursor: Point
   public var windowMode: Bool
   public var pick: HoverPick
-  /// ⌥ is held, so a click takes the candidate with no padding. CAP-6.
-  public var tight = false
+  /// ⌥ is held: a click flips the padding choice for this one take. CAP-6.
+  public var optionHeld = false
   /// ⌘ is held: the pick is the whole window under the cursor. CAP-7.
   public var peek = WindowPeek.off
 
@@ -95,19 +95,19 @@ public enum OverlayEvent: Hashable, Sendable {
   case mouseMoved(DisplayPoint)
   case toggleWindowMode
   case parent, child, cycle
-  /// ⌥ went down or up while hovering: the outline shows the tight crop. CAP-6.
-  case tightChanged(Bool)
-  /// T: padding off or back on until the overlay closes, for anyone whose ⌥ belongs to another app. CAP-6.
-  case toggleTight
+  /// ⌥ went down or up while hovering: the outline previews the other padding choice. CAP-6.
+  case optionChanged(Bool)
+  /// P: padding on, or back off, until the overlay closes. CAP-6.
+  case togglePadding
   /// ⌘ went down or up while choosing: the outline previews the whole window. CAP-7.
   case commandChanged(Bool)
   case mouseDown(DisplayPoint)
   /// A drag step in the dragging display's points. `moving` is Space held: the whole selection moves.
   case mouseDragged(Point, DragModifiers, moving: Bool)
-  /// The end of a press. `tight` is ⌥ held: a click takes the candidate with no padding.
-  case mouseUp(Point, tight: Bool)
+  /// The end of a press. `option` is ⌥ held: a click flips the padding choice.
+  case mouseUp(Point, option: Bool)
   /// ⏎: take the outlined candidate.
-  case take(tight: Bool)
+  case take(option: Bool)
   case cancel
   case copy(Shot)
 }
@@ -130,8 +130,8 @@ public struct OverlayMachine: Sendable {
   public private(set) var indexes: [UInt32: CandidateIndex] = [:]
   /// The crop padding of a click, in points. CAP-6.
   public var padding: Double
-  /// T switched padding off for this capture. Lasts until the overlay closes. CAP-6.
-  public private(set) var tightLatched = false
+  /// P turned padding on for this capture. Crops are tight until then, and again after the overlay closes. CAP-6.
+  public private(set) var paddingOn = false
   /// Whether drag edges snap. SEL-1.
   public var snapping: Bool
 
@@ -185,7 +185,7 @@ public struct OverlayMachine: Sendable {
       return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: display.bounds))
     }
     displays = newDisplays
-    tightLatched = false
+    paddingOn = false
     indexes = Dictionary(uniqueKeysWithValues: newDisplays.map { ($0.id, CandidateIndex([])) })
     guard let display = display(cursor.display) ?? displays.first else { return nil }
     if mode == .fullScreen {
@@ -209,8 +209,8 @@ public struct OverlayMachine: Sendable {
     case .toggleWindowMode:
       hover.windowMode.toggle()
       hover.pick = pick(at: hover.cursor, on: hover.display, windowsOnly: hover.windowsOnly)
-    case .tightChanged(let tight): hover.tight = tight
-    case .toggleTight: tightLatched.toggle()
+    case .optionChanged(let held): hover.optionHeld = held
+    case .togglePadding: paddingOn.toggle()
     case .commandChanged(let down):
       let peek = hover.peek.commandChanged(down)
       guard peek != hover.peek else { return nil }
@@ -222,9 +222,9 @@ public struct OverlayMachine: Sendable {
     case .mouseDown(let at):
       let hovered = at.display == hover.display ? hover.pick.current : nil
       return startDrawing(at, hovered: hovered, windowMode: hover.windowMode, peek: hover.peek)
-    case .take(let tight):
+    case .take(let option):
       guard let candidate = hover.pick.current, let display = display(hover.display) else { return nil }
-      return take(candidate, tight: tight, on: display)
+      return take(candidate, option: option, on: display)
     default:
       return nil
     }
@@ -250,19 +250,19 @@ public struct OverlayMachine: Sendable {
         display: display.bounds, grid: display.grid, snapping: snapping)
       phase = .dragging(drag)
       return nil
-    case .mouseUp(let point, let tight):
+    case .mouseUp(let point, let option):
       let rect = drag.result.rect
       guard SnapEngine.isClick(from: drag.press, to: point) || SnapEngine.isTooThin(rect) else {
         return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: rect))
       }
-      return click(drag, at: point, tight: tight, on: display)
+      return click(drag, at: point, option: option, on: display)
     default:
       return nil
     }
   }
 
-  private mutating func click(_ drag: Drag, at point: Point, tight: Bool, on display: OverlayDisplay) -> OverlayEffect? {
-    if let hovered = drag.hovered { return take(hovered, tight: tight, on: display) }
+  private mutating func click(_ drag: Drag, at point: Point, option: Bool, on display: OverlayDisplay) -> OverlayEffect? {
+    if let hovered = drag.hovered { return take(hovered, option: option, on: display) }
     phase = .choosing(Hover(display: display.id, cursor: point, windowMode: drag.windowMode,
                             pick: pick(at: point, on: display.id, windowsOnly: drag.windowMode || drag.peek == .on),
                             peek: drag.peek))
@@ -277,8 +277,13 @@ public struct OverlayMachine: Sendable {
     return nil
   }
 
-  private mutating func take(_ candidate: Candidate, tight: Bool, on display: OverlayDisplay) -> OverlayEffect {
-    let crop = Crop.padded(candidate.frame, padding: tight || tightLatched ? 0 : padding, display: display.bounds)
+  /// The padding a take adds: none unless P turned it on, and ⌥ held flips that choice. CAP-6.
+  public func cropPadding(option: Bool) -> Double {
+    paddingOn != option ? padding : 0
+  }
+
+  private mutating func take(_ candidate: Candidate, option: Bool, on display: OverlayDisplay) -> OverlayEffect {
+    let crop = Crop.padded(candidate.frame, padding: cropPadding(option: option), display: display.bounds)
     return annotate(Shot(displayID: display.id, scale: display.grid.scale, selection: display.grid.round(crop)))
   }
 

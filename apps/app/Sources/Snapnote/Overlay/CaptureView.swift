@@ -105,11 +105,11 @@ final class CaptureView: NSView {
 
   override func mouseUp(with event: NSEvent) {
     lastDragPoint = nil
-    send(.mouseUp(point(of: event), tight: event.modifierFlags.contains(.option)))
+    send(.mouseUp(point(of: event), option: event.modifierFlags.contains(.option)))
   }
 
   override func flagsChanged(with event: NSEvent) {
-    if case .choosing = phase { send(.tightChanged(event.modifierFlags.contains(.option))) }
+    if case .choosing = phase { send(.optionChanged(event.modifierFlags.contains(.option))) }
     if capturing { send(.commandChanged(event.modifierFlags.contains(.command))) }
     guard case .dragging = phase, let lastDragPoint else { return }
     send(.mouseDragged(lastDragPoint, Self.modifiers(event.modifierFlags), moving: false))
@@ -122,10 +122,10 @@ final class CaptureView: NSView {
   override func keyDown(with event: NSEvent) {
     switch UInt32(event.keyCode) {
     case KeyCode.escape: send(.cancel)
-    case KeyCode.returnKey, KeyCode.enter: send(.take(tight: event.modifierFlags.contains(.option)))
+    case KeyCode.returnKey, KeyCode.enter: send(.take(option: event.modifierFlags.contains(.option)))
     case KeyCode.space: pressSpace(repeating: event.isARepeat)
     case KeyCode.tab: send(.cycle)
-    case KeyCode.t: send(.toggleTight)
+    case KeyCode.p: send(.togglePadding)
     case KeyCode.up: send(.parent)
     case KeyCode.down: send(.child)
     default: break

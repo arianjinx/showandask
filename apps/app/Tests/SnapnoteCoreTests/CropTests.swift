@@ -12,7 +12,7 @@ import Testing
     #expect(SnapnoteCore.Crop.padded(nearCorner, padding: 16, display: display) == Rect(x: 0, y: 834, width: 120, height: 66))
   }
 
-  @Test func optionClickIsTight() {
+  @Test func aTightCropIsTheFrameClampedToTheDisplay() {
     let card = Rect(x: 200, y: 200, width: 300, height: 200)
     #expect(SnapnoteCore.Crop.tight(card, display: display) == card)
 

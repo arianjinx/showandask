@@ -40,7 +40,7 @@ Annotation features inside AI tools live in the app layer of each tool and diffe
 1. **Fast:** the overlay appears in under 100 ms and a simple annotated shot reaches a chat in about 3 seconds.
 2. **Articulate:** one paste carries the picture, the marks and the ask, tied together by marker numbers.
 3. **Zero migration cost:** the macOS screenshot keys and modifiers keep working the way people already know.
-4. **Precise:** one-click crops land on real element bounds with even padding; drag crops snap to edges at device-pixel accuracy.
+4. **Precise:** one-click crops land exactly on real element bounds, with even padding one key away; drag crops snap to edges at device-pixel accuracy.
 
 ## 5. Non-goals (v1)
 
@@ -76,7 +76,7 @@ Annotation features inside AI tools live in the app layer of each tool and diffe
 Everything happens in one overlay above the current app. The capture never moves into a separate editor window.
 
 1. **Press the usual keys:** ⌘⇧4. Each display is captured once and frozen; the screen dims and the cursor becomes a crosshair.
-2. **Point, click or drag:** hover outlines the window or element under the cursor; click takes it with padding; drag draws a region whose edges snap; Space toggles window mode.
+2. **Point, click or drag:** hover outlines the window or element under the cursor; click takes it tight, P adds padding; drag draws a region whose edges snap; Space toggles window mode.
 3. **Mark it up:** the toolbar docks above the selection. Arrow, box, highlight, numbered marker, text, redact.
 4. **Say what you want:** the prompt field docks below. Each marker adds a matching numbered line.
 5. **Copy:** ⏎ writes the image (prompt burned in) and the prompt as text to the clipboard. The overlay closes at once.
@@ -106,9 +106,9 @@ Acceptance criteria:
 - **CAP-3:** candidates come from three sources, merged into one list: windows (from the shareable-content window list, cached and refreshed on window changes), UI elements (Accessibility frames of the window under the cursor, prefetched when the overlay opens), and Vision rectangle detection on the frozen image where Accessibility gives nothing.
 - **CAP-4:** hover outlines the smallest candidate that contains the cursor and is at least 24 × 24 pt (Assumption). A label above shows the element name and size in points; a breadcrumb below shows the hierarchy (for example Browser window › Page › Checkout card).
 - **CAP-5:** ↑ selects the parent candidate, ↓ goes back to the child, Tab cycles candidates that overlap at the cursor.
-- **CAP-6:** click (or ⏎) takes the highlighted candidate plus padding on every side (default 16 pt, set in Settings), clamped to the display. ⌥-click takes it tight with no padding. T switches padding off, or back on, until the overlay closes, for anyone whose ⌥ belongs to another app.
+- **CAP-6:** click (or ⏎) takes the highlighted candidate tight, with no padding. P adds padding on every side (default 16 pt, set in Settings), clamped to the display, until the overlay closes; P again takes it away. Each capture starts tight. Holding ⌥ flips the current choice for one click, and the outline previews it.
 - **CAP-7:** Space toggles window mode, where only whole windows are candidates, as in the macOS tool. Hold ⌘ to outline the whole window under the cursor; ⌘-click takes it. ⌘ held from the hotkey does not count until it is released once.
-- **CAP-8:** a hint bar near the bottom lists, in element mode: ⏎ Take element, ⌘ click Whole window, drag Draw area, ↑↓ Parent / child, T Tight crop, esc Cancel.
+- **CAP-8:** a hint bar near the bottom lists, in element mode: ⏎ Take element, ⌘ click Whole window, drag Draw area, ↑↓ Parent / child, P Add padding (No padding once it is on), esc Cancel.
 - **CAP-9:** for Electron apps, set the AXManualAccessibility attribute on the target app before reading its tree. For Chrome, accept a shallow tree and rely on Vision for the rest.
 - **CAP-10:** ⌘⇧3 (full screen) skips hover and goes straight to annotate with the whole display under the cursor selected.
 
@@ -117,8 +117,8 @@ Acceptance criteria:
 - [ ] Given the app is warm, when ⌘⇧4 is pressed, then the dimmed frozen overlay is visible on every display within the 100 ms p95 budget.
 - [ ] Given Accessibility is granted, when hovering a button inside a card inside a window, then the button is outlined; ↑ outlines the card; ↑ again outlines the window.
 - [ ] Given Accessibility is not granted, hover still outlines windows and Vision rectangles, and the hint bar shows a one-line notice that element snapping needs Accessibility.
-- [ ] Clicking a highlighted card produces a crop exactly 16 pt larger than its frame on each side, unless clamped by the display edge.
-- [ ] ⌥-click produces a crop equal to the frame.
+- [ ] Clicking a highlighted card produces a crop equal to its frame.
+- [ ] After P, or with ⌥ held, clicking it produces a crop exactly 16 pt larger than its frame on each side, unless clamped by the display edge.
 - [ ] The highlight never lags behind the cursor while an Accessibility lookup is in flight.
 - [ ] Content that macOS hides from capture (protected video, secure fields) shows as macOS returns it; Snapnote does not crash or hang.
 
@@ -222,7 +222,7 @@ Acceptance criteria:
 Acceptance criteria:
 
 - [ ] Every setting persists across relaunch.
-- [ ] Changing padding to 24 pt changes the next one-click crop to 24 pt per side.
+- [ ] Changing padding to 24 pt changes the next padded one-click crop (P) to 24 pt per side.
 - [ ] Recording a new shortcut updates the menu labels and hint bars immediately.
 
 ## 9. Keyboard shortcut map
@@ -243,9 +243,9 @@ Acceptance criteria:
 
 ### In capture (S3, S4)
 
-- **Click or ⏎:** take highlighted element with padding.
-- **⌥-click:** tight crop.
-- **T:** tight crop on or off until the overlay closes.
+- **Click or ⏎:** take highlighted element tight.
+- **P:** padding on or off until the overlay closes.
+- **⌥-click:** the other padding choice, for one click.
 - **Drag:** draw area. ⇧ square, ⌥ from center, hold Space to move, hold ⌘ for no snapping.
 - **↑ / ↓:** parent / child element. **Tab:** next overlapping candidate.
 - **Arrows / ⇧+arrows:** nudge active edge 1 pt / 10 pt.

@@ -22,7 +22,7 @@ public enum KeyCode {
   public static let digit3: UInt32 = 0x14
   public static let digit4: UInt32 = 0x15
   public static let digit5: UInt32 = 0x17
-  public static let t: UInt32 = 0x11
+  public static let p: UInt32 = 0x23
   public static let returnKey: UInt32 = 0x24
   public static let tab: UInt32 = 0x30
   public static let space: UInt32 = 0x31

@@ -15,7 +15,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Three markers give prompt lines 1. 2. 3.; deleting marker 2 renumbers. ANN-5
 - [ ] ⏎ closes the overlay at once; ⌘V in TextEdit pastes the image; in a plain-text field, the prompt. OUT-1
 - [ ] The thumbnail shows for 6 s, pauses on hover, drags a PNG into Finder, and click reopens the shot with its marks. OUT-3
-- [ ] Settings persist across a relaunch, and padding 24 gives a 24 pt crop. SET-1, SET-4
+- [ ] Settings persist across a relaunch, and padding 24 gives a 24 pt crop after P. SET-1, SET-4
 - [ ] Closing Settings while a shortcut field says Press a shortcut… stops recording, and ⌘⇧4 works at once. SET-2
 - [ ] The app has no Dock icon. MENU-2
 - [ ] A drag, on release, opens annotate at once; arrows nudge the bottom-right edges 1 pt, ⇧ 10 pt; dragging a handle makes its edges the ones arrows move. SEL-4, ANN-6
@@ -31,7 +31,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] With the pointer on the thumbnail, ⌘⇧4 hides it, and E types an E in the prompt. OUT-3
 - [ ] Signposts show in Instruments for hotkey to overlay, ⏎ to clipboard and dismiss, within budget in a release build. Section 5
 - [ ] The paste matrix in `docs/paste-matrix.md` is filled in.
-- [ ] Design match, hover: the padded crop, dashed neighbors and the keyed label follow the cursor at 120 Hz; holding ⌥, or pressing T once, collapses the crop to the tight box, and T again brings the padding back. CAP-4, CAP-6
+- [ ] Design match, hover: the tight crop, dashed neighbors and the keyed label follow the cursor at 120 Hz; pressing P once grows the crop by the padding and the hint reads P No padding, P again shrinks it back, and holding ⌥ previews the other choice. Each new capture starts tight. CAP-4, CAP-6
 - [ ] Design match, drag: the hint bar shows its own keys, guides run short with bare numbers, the Equal padding pill sits under the size, and the loupe grid and coordinates show real pixels. CAP-8, SEL-1, SEL-3
 - [ ] Design match, annotate: the toolbar shows key letters and four swatches; in the prompt panel, Tab, Cancel (esc) and Copy (⏎) keycaps read in a real key window, and Copy works with the mouse. ANN-2, PRM-1
 - [ ] Design match, thumbnail card: Copied, the Edit button and E, the countdown, and the drag chip dragging a file into Finder. OUT-3

@@ -35,9 +35,9 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
 @Suite struct OverlayFlow {
   @Test func escCancelsFromEveryPhase() {
     var annotating = opened()
-    annotating.send(.take(tight: false))
+    annotating.send(.take(option: false))
     var drawn = dragged(to: Point(x: 600, y: 500))
-    drawn.send(.mouseUp(Point(x: 600, y: 500), tight: false))
+    drawn.send(.mouseUp(Point(x: 600, y: 500), option: false))
     let machines = [opened(), opened(.window), dragged(to: Point(x: 600, y: 500)), drawn, annotating, opened(.fullScreen)]
     #expect(machines.map(\.phase.name) == ["choosing", "choosing", "dragging", "annotating", "annotating", "annotating"])
 
@@ -50,25 +50,31 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     #expect(closed.send(.cancel) == nil)
   }
 
-  @Test func aClickTakesThePaddedCandidate() {
+  @Test func aClickTakesTheTightCandidate() {
     var machine = opened()
     machine.send(.mouseDown(at(150, 150)))
     machine.send(.mouseDragged(Point(x: 152, y: 153), [], moving: false))
-    let effect = machine.send(.mouseUp(Point(x: 152, y: 153), tight: false))
-    let padded = Shot(displayID: main.id, scale: 2, selection: Rect(x: 84, y: 84, width: 232, height: 132))
-    #expect(effect == .annotate(padded))
-    #expect(machine.phase == .annotating(padded))
+    let effect = machine.send(.mouseUp(Point(x: 152, y: 153), option: false))
+    let tight = Shot(displayID: main.id, scale: 2, selection: card.frame)
+    #expect(effect == .annotate(tight))
+    #expect(machine.phase == .annotating(tight))
 
-    var tight = opened()
-    tight.send(.mouseDown(at(150, 150)))
-    #expect(tight.send(.mouseUp(Point(x: 150, y: 150), tight: true)) == .annotate(Shot(displayID: main.id, scale: 2, selection: card.frame)))
+    var returnKey = opened()
+    #expect(returnKey.send(.take(option: false)) == .annotate(tight))
+  }
+
+  @Test func optionClickTakesThePaddedCandidateClampedToTheDisplay() {
+    var option = opened()
+    option.send(.mouseDown(at(150, 150)))
+    let padded = Shot(displayID: main.id, scale: 2, selection: Rect(x: 84, y: 84, width: 232, height: 132))
+    #expect(option.send(.mouseUp(Point(x: 150, y: 150), option: true)) == .annotate(padded))
 
     var clamped = opened(cursor: at(20, 20))
     clamped.send(.mouseDown(at(20, 20)))
-    #expect(clamped.send(.mouseUp(Point(x: 20, y: 20), tight: false)) == .annotate(Shot(displayID: main.id, scale: 2, selection: Rect(x: 0, y: 0, width: 120, height: 120))))
+    #expect(clamped.send(.mouseUp(Point(x: 20, y: 20), option: true)) == .annotate(Shot(displayID: main.id, scale: 2, selection: Rect(x: 0, y: 0, width: 120, height: 120))))
 
     var returnKey = opened()
-    #expect(returnKey.send(.take(tight: false)) == .annotate(padded))
+    #expect(returnKey.send(.take(option: true)) == .annotate(padded))
   }
 
   @Test func aSecondHotkeyIsIgnoredExceptFullScreen() {
@@ -88,14 +94,13 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   @Test func releasingADragAnnotatesTheSelection() {
     var machine = dragged(to: Point(x: 600, y: 500))
     let drawn = Shot(displayID: main.id, scale: 2, selection: Rect(x: 400, y: 300, width: 200, height: 200))
-    #expect(machine.send(.mouseUp(Point(x: 600, y: 500), tight: false)) == .annotate(drawn))
+    #expect(machine.send(.mouseUp(Point(x: 600, y: 500), option: false)) == .annotate(drawn))
     #expect(machine.phase == .annotating(drawn))
   }
 
   @Test func releasingAFlatDragCountsAsAClick() {
     var machine = dragged(to: Point(x: 460, y: 300))
-    let padded = Shot(displayID: main.id, scale: 2, selection: Rect(x: 84, y: 84, width: 232, height: 132))
-    #expect(machine.send(.mouseUp(Point(x: 460, y: 300), tight: false)) == .annotate(padded))
+    #expect(machine.send(.mouseUp(Point(x: 460, y: 300), option: false)) == .annotate(Shot(displayID: main.id, scale: 2, selection: card.frame)))
   }
 
   @Test func lateCandidatesKeepTheOutlinedLevel() {
@@ -119,50 +124,63 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     let machine = opened()
     let hovered = OverlayScene(machine, display: main.id)
     #expect(hovered.outline == card.frame)
-    #expect(hovered.hole == Rect(x: 84, y: 84, width: 232, height: 132))
-    #expect(hovered.label == "Card  232 × 132 pt")
+    #expect(hovered.hole == card.frame)
+    #expect(hovered.label == "Card  200 × 100 pt")
     #expect(hovered.breadcrumb == ["Browser", "Card"])
-    #expect(hovered.hint == .choosing(windowMode: false))
+    #expect(hovered.hint == .choosing(windowMode: false, paddingOn: false))
     #expect(OverlayScene(machine, display: side.id) == OverlayScene())
   }
 
-  @Test func hoverShowsWhatAClickTakesAndHoldingOptionShowsTheTightCrop() {
+  @Test func hoverShowsTheTightCropAndHoldingOptionPreviewsThePadding() {
     var machine = opened()
-    let padded = OverlayScene(machine, display: main.id)
-    #expect(padded.crop == Rect(x: 84, y: 84, width: 232, height: 132))
-    #expect(padded.outline == card.frame)
-    machine.send(.tightChanged(true))
     let tight = OverlayScene(machine, display: main.id)
     #expect(tight.crop == card.frame)
-    #expect(tight.label == "Card  200 × 100 pt")
+    #expect(tight.outline == card.frame)
+    machine.send(.optionChanged(true))
+    let padded = OverlayScene(machine, display: main.id)
+    #expect(padded.crop == Rect(x: 84, y: 84, width: 232, height: 132))
+    #expect(padded.label == "Card  232 × 132 pt")
     machine.send(.mouseMoved(at(160, 160)))
-    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
-    machine.send(.tightChanged(false))
     #expect(OverlayScene(machine, display: main.id).crop == padded.crop)
+    machine.send(.optionChanged(false))
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
   }
 
-  @Test func pressingTTakesTheTightCropWithoutHoldingOption() {
+  @Test func pressingPAddsPaddingWithoutHoldingOption() {
     var machine = opened()
-    machine.send(.toggleTight)
-    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
-    machine.send(.tightChanged(true))
-    machine.send(.tightChanged(false))
-    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
-    machine.send(.mouseDown(at(160, 160)))
-    let shot = machine.send(.mouseUp(Point(x: 160, y: 160), tight: false))
-    #expect(shot == .annotate(Shot(displayID: main.id, scale: 2, selection: card.frame)))
-  }
-
-  @Test func pressingTAgainBringsThePaddingBack() {
-    var machine = opened()
-    let padded = OverlayScene(machine, display: main.id).crop
-    machine.send(.toggleTight)
-    machine.send(.toggleTight)
+    machine.send(.togglePadding)
+    let padded = Rect(x: 84, y: 84, width: 232, height: 132)
     #expect(OverlayScene(machine, display: main.id).crop == padded)
+    #expect(OverlayScene(machine, display: main.id).hint == .choosing(windowMode: false, paddingOn: true))
+    machine.send(.optionChanged(true))
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
+    machine.send(.optionChanged(false))
+    #expect(OverlayScene(machine, display: main.id).crop == padded)
+    machine.send(.mouseDown(at(160, 160)))
+    let shot = machine.send(.mouseUp(Point(x: 160, y: 160), option: false))
+    #expect(shot == .annotate(Shot(displayID: main.id, scale: 2, selection: padded)))
   }
 
-  @Test func theCropIsClampedToTheDisplayLikeTheClick() {
-    let machine = opened(cursor: at(20, 20))
+  @Test func pressingPAgainTakesThePaddingAway() {
+    var machine = opened()
+    machine.send(.togglePadding)
+    machine.send(.togglePadding)
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
+  }
+
+  @Test func paddingLastsOnlyUntilTheOverlayCloses() {
+    var machine = opened()
+    machine.send(.togglePadding)
+    machine.send(.cancel)
+    machine.send(.open(.area, displays: [main, side], cursor: at(150, 150)))
+    machine.send(.candidatesArrived([window, card, cornerCard], display: main.id))
+    #expect(OverlayScene(machine, display: main.id).crop == card.frame)
+  }
+
+  @Test func thePaddedCropIsClampedToTheDisplayLikeTheClick() {
+    var machine = opened(cursor: at(20, 20))
+    #expect(OverlayScene(machine, display: main.id).crop == cornerCard.frame)
+    machine.send(.togglePadding)
     #expect(OverlayScene(machine, display: main.id).crop == Rect(x: 0, y: 0, width: 120, height: 120))
   }
 
@@ -199,10 +217,11 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   }
 
   @Test func theHoverHintsKeepTheCap8Wording() {
-    let element = OverlayScene.Hint.choosing(windowMode: false).items
-    #expect(element.map(\.key) == ["⏎", "⌘ click", "drag", "↑↓", "T", "esc"])
-    #expect(element.map(\.action) == ["Take element", "Whole window", "Draw area", "Parent / child", "Tight crop", "Cancel"])
-    #expect(OverlayScene.Hint.choosing(windowMode: true).items.first == HintItem("⏎", "Take window"))
+    let element = OverlayScene.Hint.choosing(windowMode: false, paddingOn: false).items
+    #expect(element.map(\.key) == ["⏎", "⌘ click", "drag", "↑↓", "P", "esc"])
+    #expect(element.map(\.action) == ["Take element", "Whole window", "Draw area", "Parent / child", "Add padding", "Cancel"])
+    #expect(OverlayScene.Hint.choosing(windowMode: false, paddingOn: true).items[4] == HintItem("P", "No padding"))
+    #expect(OverlayScene.Hint.choosing(windowMode: true, paddingOn: false).items.first == HintItem("⏎", "Take window"))
   }
 }
 
@@ -213,19 +232,18 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     machine.send(.commandChanged(true))
     let peeking = OverlayScene(machine, display: main.id)
     #expect(peeking.outline == window.frame)
-    #expect(peeking.label == "Browser  832 × 632 pt")
+    #expect(peeking.label == "Browser  800 × 600 pt")
     machine.send(.mouseMoved(at(160, 160)))
     #expect(OverlayScene(machine, display: main.id).outline == window.frame)
     machine.send(.commandChanged(false))
     #expect(OverlayScene(machine, display: main.id).outline == card.frame)
   }
 
-  @Test func commandClickTakesTheWindowPadded() {
+  @Test func commandClickTakesTheWholeWindow() {
     var machine = opened()
     machine.send(.commandChanged(true))
     machine.send(.mouseDown(at(150, 150)))
-    let padded = Shot(displayID: main.id, scale: 2, selection: Rect(x: 34, y: 34, width: 832, height: 632))
-    #expect(machine.send(.mouseUp(Point(x: 150, y: 150), tight: false)) == .annotate(padded))
+    #expect(machine.send(.mouseUp(Point(x: 150, y: 150), option: false)) == .annotate(Shot(displayID: main.id, scale: 2, selection: window.frame)))
   }
 
   @Test func commandHeldFromTheHotkeyDoesNotPeekUntilReleasedOnce() {
@@ -245,7 +263,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     machine.send(.mouseDown(at(400, 300)))
     machine.send(.mouseDragged(Point(x: 600, y: 500), [.noSnap], moving: false))
     let drawn = Shot(displayID: main.id, scale: 2, selection: Rect(x: 400, y: 300, width: 200, height: 200))
-    #expect(machine.send(.mouseUp(Point(x: 600, y: 500), tight: false)) == .annotate(drawn))
+    #expect(machine.send(.mouseUp(Point(x: 600, y: 500), option: false)) == .annotate(drawn))
   }
 
   @Test func aClickOnNothingKeepsThePeekState() {
@@ -253,7 +271,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     machine.send(.commandChanged(true))
     machine.send(.mouseMoved(at(1000, 800)))
     machine.send(.mouseDown(at(1000, 800)))
-    machine.send(.mouseUp(Point(x: 1000, y: 800), tight: false))
+    machine.send(.mouseUp(Point(x: 1000, y: 800), option: false))
     guard case .choosing(let hover) = machine.phase else { Issue.record("not choosing"); return }
     #expect(hover.peek == .on)
   }
@@ -272,10 +290,10 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   }
 
   @Test func elementModeHintListsCommandClickForWholeWindow() {
-    let items = OverlayScene.Hint.choosing(windowMode: false).items
+    let items = OverlayScene.Hint.choosing(windowMode: false, paddingOn: false).items
     #expect(items[1] == HintItem("⌘ click", "Whole window"))
     #expect(!items.contains { $0.key == "Space" })
-    #expect(OverlayScene.Hint.choosing(windowMode: true).items.map(\.key) == ["⏎", "drag", "Space", "T", "esc"])
+    #expect(OverlayScene.Hint.choosing(windowMode: true, paddingOn: false).items.map(\.key) == ["⏎", "drag", "Space", "P", "esc"])
   }
 }
 

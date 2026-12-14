@@ -16,16 +16,21 @@ extension OverlayScene.Hint {
   /// drag bar leaves them out.
   public var items: [HintItem] {
     switch self {
-    case .choosing(windowMode: false):
+    case .choosing(windowMode: false, let paddingOn):
       [HintItem("⏎", "Take element"), HintItem("⌘ click", "Whole window"), HintItem("drag", "Draw area"),
-       HintItem("↑↓", "Parent / child"), HintItem("T", "Tight crop"), HintItem("esc", "Cancel")]
-    case .choosing(windowMode: true):
+       HintItem("↑↓", "Parent / child"), Self.padding(paddingOn), HintItem("esc", "Cancel")]
+    case .choosing(windowMode: true, let paddingOn):
       [HintItem("⏎", "Take window"), HintItem("drag", "Draw area"), HintItem("Space", "Element mode"),
-       HintItem("T", "Tight crop"), HintItem("esc", "Cancel")]
+       Self.padding(paddingOn), HintItem("esc", "Cancel")]
     case .dragging:
       [HintItem("⇧", "Square"), HintItem("⌥", "From center"), HintItem("Space", "Move"),
        HintItem("⌘", "No snapping"), HintItem("esc", "Cancel")]
     }
+  }
+
+  /// P names what pressing it does next: add padding to the tight crop, or take it away again. CAP-6.
+  static func padding(_ on: Bool) -> HintItem {
+    HintItem("P", on ? "No padding" : "Add padding")
   }
 }
 
@@ -34,7 +39,7 @@ extension OverlayScene.Hint {
 public struct OverlayScene: Hashable, Sendable {
   /// Which hint bar to show, if any. CAP-8.
   public enum Hint: Hashable, Sendable {
-    case choosing(windowMode: Bool)
+    case choosing(windowMode: Bool, paddingOn: Bool)
     case dragging
   }
 
@@ -42,8 +47,8 @@ public struct OverlayScene: Hashable, Sendable {
   public var hole: Rect?
   /// The hovered candidate's own frame, drawn dashed inside `crop`. CAP-4.
   public var outline: Rect?
-  /// What a click takes: the outline plus padding, clamped to the display and rounded to its pixel
-  /// grid, or the outline alone while ⌥ is held. CAP-6.
+  /// What a click takes: the outline alone, or plus padding once P turns it on, clamped to the display
+  /// and rounded to its pixel grid. Holding ⌥ previews the other choice. CAP-6.
   public var crop: Rect?
   /// Faint outlines of the other candidates near the hovered one. CAP-4.
   public var neighbors: [Rect] = []
@@ -72,10 +77,10 @@ public struct OverlayScene: Hashable, Sendable {
   public init(_ machine: OverlayMachine, display: UInt32) {
     switch machine.phase {
     case .choosing(let hover) where hover.display == display:
-      hint = .choosing(windowMode: hover.windowMode)
+      hint = .choosing(windowMode: hover.windowMode, paddingOn: machine.paddingOn)
       guard let candidate = hover.pick.current else { return }
       let taken = machine.display(display).map {
-        $0.grid.round(Crop.padded(candidate.frame, padding: hover.tight || machine.tightLatched ? 0 : machine.padding, display: $0.bounds))
+        $0.grid.round(Crop.padded(candidate.frame, padding: machine.cropPadding(option: hover.optionHeld), display: $0.bounds))
       } ?? candidate.frame
       hole = taken
       crop = taken

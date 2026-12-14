@@ -206,7 +206,7 @@ struct CapturePane: View {
         }
         Toggle("Edge snapping", isOn: $store.settings.edgeSnapping)
       } footer: {
-        Text("Clicking a window or element adds this much space on every side. Edge snapping pulls the edge you drag to nearby edges.")
+        Text("Clicks take a window or element tight. Press P while choosing to add this much space on every side. Edge snapping pulls the edge you drag to nearby edges.")
           .foregroundStyle(.secondary)
       }
     }
