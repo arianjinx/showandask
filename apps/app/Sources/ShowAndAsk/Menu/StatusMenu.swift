@@ -5,7 +5,7 @@ import ShowAndAskMac
 /// The menu bar item and its menu, rebuilt from `MenuModel` each time it opens. MENU-1, MENU-2.
 final class StatusMenu: NSObject, NSMenuDelegate {
   private static let symbol = "text.viewfinder"
-  /// One right-aligned stop, so the status word and the window key line up at the menu's right edge.
+  /// One right-aligned stop for the window row's two-step key.
   private static let rightTab: NSParagraphStyle = {
     let style = NSMutableParagraphStyle()
     style.tabStops = [NSTextTab(textAlignment: .right, location: 250)]
@@ -48,15 +48,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     Signature.shared.menuFooter(settings: menuItem(MenuModel.settingsRow)).forEach(menu.addItem)
   }
 
+  /// The app name, with the status word as a badge: macOS puts a badge at the menu's right edge
+  /// however wide the menu grows. Clicking it walks through the missing permission.
   private func header(_ status: MenuStatus) -> NSMenuItem {
-    let title = NSMutableAttributedString(
-      string: MenuModel.appName, attributes: [.font: NSFont.menuFont(ofSize: 0).bold])
-    let detailColor: NSColor = status == .ready ? .systemGreen : .systemOrange
-    title.append(NSAttributedString(
-      string: "\t" + status.word,
-      attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: detailColor, .paragraphStyle: Self.rightTab]))
     let entry = NSMenuItem()
-    entry.attributedTitle = title
+    entry.attributedTitle = NSAttributedString(
+      string: MenuModel.appName, attributes: [.font: NSFont.menuFont(ofSize: 0).bold])
+    entry.badge = NSMenuItemBadge(string: status.word)
+    if case .missing(let permission) = status { entry.subtitle = permission.unlocks }
     entry.setAccessibilityLabel("\(MenuModel.appName), \(status.word)")
     if let fix = status.fix { wire(entry, to: fix) }
     entry.isEnabled = status.fix != nil

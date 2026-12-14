@@ -11,17 +11,19 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     self.store = store
   }
 
-  /// `resumingAtPermissions` skips the keys question, for a relaunch that began in the permission steps.
-  func show(resumingAtPermissions: Bool = false) {
+  /// `relaunched` skips the keys question and confirms Screen Recording, for the restart macOS needs
+  /// after that grant.
+  func show(relaunched: Bool = false) {
     if window == nil {
-      let step = resumingAtPermissions ? OnboardingFlow.permissionStep(SystemStatus.shared.granted) : .keys
-      let view = OnboardingView(store: store, status: .shared, finish: { [weak self] in self?.window?.close() }, step: step)
+      let view = OnboardingView(
+        store: store, status: .shared, relaunched: relaunched, finish: { [weak self] in self?.window?.close() },
+        step: relaunched ? .ready : .keys)
       let host = NSHostingController(rootView: view)
       host.sizingOptions = [.preferredContentSize]
       let window = NSWindow(contentViewController: host)
       window.styleMask = [.titled, .closable, .fullSizeContentView]
       window.titlebarAppearsTransparent = true
-      window.title = "Welcome to ShowAndAsk"
+      window.title = relaunched ? "ShowAndAsk" : "Welcome to ShowAndAsk"
       window.isReleasedWhenClosed = false
       window.delegate = self
       window.center()

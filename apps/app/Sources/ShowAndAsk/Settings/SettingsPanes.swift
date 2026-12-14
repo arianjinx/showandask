@@ -12,7 +12,7 @@ enum SettingsPane: String, CaseIterable {
     switch self {
     case .general: "General"
     case .shortcuts: "Shortcuts"
-    case .capture: "Capture & snapping"
+    case .capture: "Snapping"
     case .output: "Output"
     }
   }
@@ -29,7 +29,7 @@ enum SettingsPane: String, CaseIterable {
   @ViewBuilder
   func view(store: SettingsStore, onRecording: @escaping (Bool) -> Void) -> some View {
     switch self {
-    case .general: GeneralPane(store: store)
+    case .general: GeneralPane(store: store, status: .shared)
     case .shortcuts: ShortcutsPane(store: store, status: .shared, onRecording: onRecording)
     case .capture: CapturePane(store: store)
     case .output: OutputPane(store: store)
@@ -71,9 +71,10 @@ enum LoginItem {
   }
 }
 
-/// SET-5.
+/// SET-5, the permissions each feature asks for, and Reset to Defaults.
 struct GeneralPane: View {
   @Bindable var store: SettingsStore
+  let status: SystemStatus
 
   var body: some View {
     PaneFrame {
@@ -85,7 +86,26 @@ struct GeneralPane: View {
           Text("Start at login works only in the installed app.").foregroundStyle(.secondary)
         }
       }
+      Section {
+        ForEach(Permission.allCases, id: \.self) { permission in
+          PermissionRow(permission: permission, granted: status.granted.contains(permission))
+        }
+      } header: {
+        Text("Permissions")
+      } footer: {
+        Text("Each is optional. ShowAndAsk sends nothing over the network, and a shot leaves this Mac only when you paste it.")
+          .foregroundStyle(.secondary)
+      }
+      Section {
+      } footer: {
+        HStack {
+          Spacer()
+          Button("Reset to Defaults…", action: confirmReset)
+        }
+      }
     }
+    .onAppear(perform: status.beginWatching)
+    .onDisappear(perform: status.endWatching)
   }
 
   private var launchAtLogin: Binding<Bool> {
@@ -95,6 +115,51 @@ struct GeneralPane: View {
         LoginItem.set(on)
         store.settings.launchAtLogin = on
       })
+  }
+
+  static func resetAlert() -> NSAlert {
+    let alert = NSAlert()
+    alert.messageText = "Reset ShowAndAsk to its defaults?"
+    alert.informativeText =
+      "Shortcuts, capture and output settings go back to their defaults. Start at Login, permissions and the menu bar spot stay as they are."
+    alert.addButton(withTitle: "Reset").hasDestructiveAction = true
+    alert.addButton(withTitle: "Cancel")
+    return alert
+  }
+
+  private func confirmReset() {
+    guard let window = NSApp.keyWindow else { return }
+    let wasUsingSystemKeys = store.settings.useSystemKeys
+    Self.resetAlert().beginSheetModal(for: window) { response in
+      guard response == .alertFirstButtonReturn else { return }
+      store.reset()
+      if wasUsingSystemKeys, !SystemScreenshotKeys.setEnabled(true) { SystemScreenshotKeys.openSettings() }
+      status.refresh()
+    }
+  }
+}
+
+/// One permission: what it unlocks, and either Allowed or the button that walks through the grant.
+struct PermissionRow: View {
+  let permission: Permission
+  let granted: Bool
+
+  var body: some View {
+    LabeledContent {
+      if granted {
+        Label("Allowed", systemImage: "checkmark.circle.fill")
+          .labelStyle(.titleAndIcon)
+          .foregroundStyle(.secondary)
+      } else {
+        Button("Allow…") { PermissionHelper.shared.guide(permission) }
+      }
+    } label: {
+      Label {
+        RowLabel(title: permission.name, subtitle: granted ? permission.unlocks : permission.unlocks + " " + permission.without)
+      } icon: {
+        Image(systemName: permission.symbol).foregroundStyle(.tint)
+      }
+    }
   }
 }
 
@@ -110,7 +175,7 @@ struct ShortcutsPane: View {
         Toggle(isOn: useSystemKeys) {
           RowLabel(
             title: "Use macOS screenshot keys",
-            subtitle: "\(KeySet.screenshotKeys) open ShowAndAsk. System shortcuts are turned off.")
+            subtitle: "\(KeySet.screenshotKeys) open ShowAndAsk instead of the macOS tool.")
         }
         if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
           notice(
@@ -221,7 +286,7 @@ struct OutputPane: View {
     PaneFrame {
       Section {
         Toggle(isOn: $store.settings.burnPrompt) {
-          RowLabel(title: "Burn the prompt into the image", subtitle: "A caption bar under the capture, so any chat sees it")
+          RowLabel(title: "Add the prompt to the image", subtitle: "A caption bar under the shot, so any chat can read it")
         }
         Toggle("Also copy the prompt as text", isOn: $store.settings.copyPromptText)
         Toggle(isOn: .constant(false)) {

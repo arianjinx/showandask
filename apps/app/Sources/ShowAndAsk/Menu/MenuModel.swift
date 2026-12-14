@@ -35,7 +35,8 @@ struct MenuRow: Hashable {
   var isEnabled: Bool
 }
 
-/// The header's status word. Screen Recording comes first: without it nothing captures.
+/// The header's status word, shown at the menu's right edge. Only Screen Recording counts: without it
+/// nothing captures. Accessibility is an extra the overlay and Settings offer, so the menu never nags.
 enum MenuStatus: Hashable {
   case ready
   case missing(Permission)
@@ -43,8 +44,7 @@ enum MenuStatus: Hashable {
   var word: String {
     switch self {
     case .ready: "Ready"
-    case .missing(.screenRecording): "Needs Screen Recording"
-    case .missing(.accessibility): "Needs Accessibility"
+    case .missing(let permission): "Allow \(permission.name)…"
     }
   }
 
@@ -69,8 +69,7 @@ struct MenuModel: Hashable {
   var rows: [MenuRow?]
 
   init(settings: AppSettings, active: ShortcutSet, granted: Set<Permission>, systemKeysOn: Bool) {
-    let missing = [Permission.screenRecording, .accessibility].first { !granted.contains($0) }
-    status = missing.map(MenuStatus.missing) ?? .ready
+    status = granted.contains(.screenRecording) ? .ready : .missing(.screenRecording)
     warnsAboutSystemKeys = KeySet.takeoverUnfinished(settings, systemKeysOn: systemKeysOn)
     rows = Self.rows(active)
   }

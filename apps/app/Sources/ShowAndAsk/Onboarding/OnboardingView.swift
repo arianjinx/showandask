@@ -2,17 +2,25 @@ import ShowAndAskCore
 import ShowAndAskMac
 import SwiftUI
 
-/// The first-launch window's content: the key takeover question, then the two permissions. ONB-1 to ONB-5.
+/// The first-launch window's content: the key takeover question, then which key to press. It asks for
+/// no permission: capture asks for Screen Recording and the overlay offers Accessibility when first
+/// needed. ONB-1, ONB-2, ONB-4, ONB-5.
 struct OnboardingView: View {
   @Bindable var store: SettingsStore
   let status: SystemStatus
+  /// The app restarted after Screen Recording was turned on, so the ready step confirms it.
+  let relaunched: Bool
   let finish: () -> Void
 
   @State private var step: OnboardingStep
 
-  init(store: SettingsStore, status: SystemStatus, finish: @escaping () -> Void, step: OnboardingStep = .keys) {
+  init(
+    store: SettingsStore, status: SystemStatus, relaunched: Bool = false, finish: @escaping () -> Void,
+    step: OnboardingStep = .keys
+  ) {
     self.store = store
     self.status = status
+    self.relaunched = relaunched
     self.finish = finish
     _step = State(initialValue: step)
   }
@@ -21,8 +29,8 @@ struct OnboardingView: View {
     VStack(alignment: .leading, spacing: 16) {
       header
       content
-      if showsKeysFooter {
-        Text("You can switch back anytime in Settings › Shortcuts.")
+      if step != .finished && !relaunched {
+        Text("You can switch keys anytime in Settings › Shortcuts.")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
@@ -38,13 +46,6 @@ struct OnboardingView: View {
   }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  private var showsKeysFooter: Bool {
-    switch step {
-    case .keys, .freeingKeys, .keysFreed: true
-    case .screenRecording, .accessibility, .finished: false
-    }
-  }
 
   /// The app icon on the key question, a symbol for the steps after it.
   @ViewBuilder private var header: some View {
@@ -64,9 +65,7 @@ struct OnboardingView: View {
   private var symbol: String {
     switch step {
     case .keys, .freeingKeys: "keyboard"
-    case .keysFreed: "checkmark.circle"
-    case .screenRecording: "rectangle.dashed.badge.record"
-    case .accessibility, .finished: "accessibility"
+    case .ready, .finished: "checkmark.circle"
     }
   }
 
@@ -74,9 +73,7 @@ struct OnboardingView: View {
     switch step {
     case .keys: keysQuestion
     case .freeingKeys: freeingKeys
-    case .keysFreed: keysFreed
-    case .screenRecording: screenRecording
-    case .accessibility, .finished: accessibility
+    case .ready, .finished: ready
     }
   }
 
@@ -98,17 +95,14 @@ struct OnboardingView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       if status.systemKeysOn {
-        Text("ShowAndAsk turns off the macOS screenshot shortcuts for you. To get them back, turn off Use macOS screenshot keys in Settings.")
-          .foregroundStyle(.blue)
+        Label("ShowAndAsk turns off the macOS screenshot shortcuts for you.", systemImage: "info.circle")
+          .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
-          .padding(12)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       }
       HStack {
         Spacer()
-        Button("Not now, use \(key(.captureArea, in: .fallback))") { choose(.useFallback) }
-        Button("Use my screenshot keys") { choose(.useScreenshotKeys) }
+        Button("Not Now, Use \(key(.captureArea, in: .fallback))") { choose(.useFallback) }
+        Button("Use My Screenshot Keys") { choose(.useScreenshotKeys) }
           .keyboardShortcut(.defaultAction)
       }
     }
@@ -123,67 +117,50 @@ struct OnboardingView: View {
 
   private var freeingKeys: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Untick the macOS screenshot keys").font(.title2.bold())
-      Text("In Keyboard Shortcuts, choose Screenshots, then untick the boxes for \(key(.captureFullScreen)), \(key(.captureArea)) and \(key(.openTray)), plus their ⌃ copies. ShowAndAsk moves on as soon as they are off.")
+      Text("Turn off the macOS screenshot keys").font(.title2.bold())
+      Text("In Keyboard Shortcuts, choose Screenshots, then turn off \(key(.captureFullScreen)), \(key(.captureArea)) and \(key(.openTray)), and their ⌃ versions. ShowAndAsk moves on as soon as they are off.")
         .fixedSize(horizontal: false, vertical: true)
       HStack {
         ProgressView().controlSize(.small)
-        Text("Waiting for you to untick them…").foregroundStyle(.secondary)
+        Text("Waiting for the keys to turn off…").foregroundStyle(.secondary)
         Spacer()
         Button("Open Keyboard Shortcuts") { SystemScreenshotKeys.openSettings() }
           .buttonStyle(.link)
       }
       HStack {
         Spacer()
-        Button("Use \(key(.captureArea, in: .fallback)) instead") { choose(.useFallback) }
+        Button("Use \(key(.captureArea, in: .fallback)) Instead") { choose(.useFallback) }
       }
     }
   }
 
-  private var keysFreed: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Your screenshot keys now open ShowAndAsk").font(.title2.bold())
-      Text("Press \(key(.captureArea)) to capture an area, or \(key(.captureFullScreen)) for the full screen.")
-      continueButton
-    }
+  private var active: ShortcutSet { KeySet.active(store.settings, systemKeysOn: status.systemKeysOn) }
+
+  private var readyTitle: String {
+    if relaunched { return "Screen Recording is on" }
+    return store.settings.useSystemKeys ? "Your screenshot keys now open ShowAndAsk" : "ShowAndAsk is ready"
   }
 
-  private var screenRecording: some View {
-    permissionStep(
-      .screenRecording, title: "Allow Screen Recording",
-      why: "ShowAndAsk needs it to take the screenshot. Nothing leaves your Mac.",
-      skip: "Later")
-  }
-
-  private var accessibility: some View {
-    permissionStep(
-      .accessibility, title: "Allow Accessibility (optional)",
-      why: "With it, ShowAndAsk snaps to the buttons, cards and panels inside a window. Without it, ShowAndAsk snaps to whole windows and to shapes on the screen.",
-      skip: "Skip")
-  }
-
-  private func permissionStep(_ permission: Permission, title: String, why: String, skip: String) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(title).font(.title2.bold())
-      Text(why).fixedSize(horizontal: false, vertical: true)
-      if status.granted.contains(permission) {
-        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-        continueButton
-      } else {
-        HStack {
-          Spacer()
-          Button(skip) { send(.next) }
-          Button("Open System Settings") { PermissionHelper.shared.guide(permission) }
-            .keyboardShortcut(.defaultAction)
+  private var ready: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text(readyTitle).font(.title2.bold())
+      Text("Press \(key(.captureArea, in: active)) to capture an area, or \(key(.captureFullScreen, in: active)) for the full screen.")
+        .fixedSize(horizontal: false, vertical: true)
+      if !relaunched {
+        Label {
+          Text("ShowAndAsk asks for a permission only when a feature needs it, and keeps working if you say no. A shot leaves this Mac only when you paste it.")
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+          Image(systemName: "lock.shield").foregroundStyle(.tint)
         }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       }
-    }
-  }
-
-  private var continueButton: some View {
-    HStack {
-      Spacer()
-      Button("Continue") { send(.next) }.keyboardShortcut(.defaultAction)
+      HStack {
+        Spacer()
+        Button("Done") { send(.next) }.keyboardShortcut(.defaultAction)
+      }
     }
   }
 
@@ -197,7 +174,7 @@ struct OnboardingView: View {
 
   private func send(_ event: OnboardingEvent) {
     status.refresh()
-    step = OnboardingFlow.next(from: step, on: event, systemKeysOn: status.systemKeysOn, granted: status.granted)
+    step = OnboardingFlow.next(from: step, on: event, systemKeysOn: status.systemKeysOn)
   }
 }
 

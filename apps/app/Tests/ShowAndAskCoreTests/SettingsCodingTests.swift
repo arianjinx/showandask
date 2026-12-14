@@ -15,6 +15,7 @@ import Testing
     settings.padding = 24
     settings.edgeSnapping = false
     settings.launchAtLogin = false
+    settings.offersElementSnapping = false
 
     let data = try JSONEncoder().encode(settings)
     #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)

@@ -18,6 +18,8 @@ public struct AppSettings: Hashable, Sendable, Codable {
   public var padding = 16.0
   public var edgeSnapping = true
   public var launchAtLogin = true
+  /// The overlay offers Accessibility until the user has been asked once; after that only Settings asks.
+  public var offersElementSnapping = true
 
   public init() {}
 
@@ -25,7 +27,7 @@ public struct AppSettings: Hashable, Sendable, Codable {
 
   enum CodingKeys: String, CodingKey {
     case onboarded, useSystemKeys, shortcuts, burnPrompt, copyPromptText, savePNG, exportScale
-    case padding, edgeSnapping, launchAtLogin
+    case padding, edgeSnapping, launchAtLogin, offersElementSnapping
   }
 
   /// Decodes each key on its own: a missing or unreadable key keeps its default, so one bad
@@ -46,6 +48,7 @@ public struct AppSettings: Hashable, Sendable, Codable {
     read(.padding, into: &padding)
     read(.edgeSnapping, into: &edgeSnapping)
     read(.launchAtLogin, into: &launchAtLogin)
+    read(.offersElementSnapping, into: &offersElementSnapping)
     padding = min(max(padding, Self.paddingRange.lowerBound), Self.paddingRange.upperBound)
   }
 }

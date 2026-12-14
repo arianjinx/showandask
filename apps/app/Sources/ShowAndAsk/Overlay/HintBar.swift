@@ -1,14 +1,13 @@
 import AppKit
 import ShowAndAskCore
 
-/// The bar near the bottom of the overlay that lists the keys of the current phase, with a
-/// one-line notice when element snapping is off for lack of Accessibility. CAP-8.
+/// The bar near the bottom of the overlay that lists the keys of the current phase, with a one-line
+/// offer of element snapping while Accessibility is off and not yet asked for. CAP-8.
 final class HintBar: NSVisualEffectView {
-  private static let accessibilityNotice = "Element snapping needs Accessibility. Windows and shapes still snap."
   private static let padding = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
 
   private let keys = NSTextField(labelWithString: "")
-  private let notice = NSTextField(labelWithString: accessibilityNotice)
+  private let notice = NSTextField(labelWithAttributedString: HintBar.offer())
   private let stack: NSStackView
   private var hint: OverlayScene.Hint?
 
@@ -21,8 +20,6 @@ final class HintBar: NSVisualEffectView {
     wantsLayer = true
     layer?.cornerRadius = 10
     layer?.cornerCurve = .continuous
-    notice.font = .systemFont(ofSize: 11)
-    notice.textColor = .secondaryLabelColor
     stack.orientation = .vertical
     stack.alignment = .centerX
     stack.spacing = 4
@@ -55,6 +52,16 @@ final class HintBar: NSVisualEffectView {
     guard let hint else { return true }
     keys.attributedStringValue = Self.line(hint.items)
     return true
+  }
+
+  /// "A  Also snap to buttons and panels · asks for Accessibility", quieter than the keys above it.
+  private static func offer() -> NSAttributedString {
+    let font = NSFont.systemFont(ofSize: 11)
+    let line = NSMutableAttributedString(attributedString: Keycap.attributed("A", font: font))
+    line.append(NSAttributedString(
+      string: " Also snap to buttons and panels · asks for Accessibility",
+      attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]))
+    return line
   }
 
   private static func line(_ items: [HintItem]) -> NSAttributedString {

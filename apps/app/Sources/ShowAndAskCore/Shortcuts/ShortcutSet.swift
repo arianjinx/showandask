@@ -18,6 +18,7 @@ public struct KeyModifiers: OptionSet, Hashable, Sendable, Codable {
 
 /// macOS virtual key codes (ANSI layout) for the keys ShowAndAsk reads or names.
 public enum KeyCode {
+  public static let a: UInt32 = 0x00
   public static let digit2: UInt32 = 0x13
   public static let digit3: UInt32 = 0x14
   public static let digit4: UInt32 = 0x15

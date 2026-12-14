@@ -3,7 +3,7 @@ import AppKit
 /// Starts a new copy of this app, then quits this one. macOS needs it before a fresh Screen
 /// Recording grant reaches capture.
 public enum AppRelaunch {
-  /// Passed to the new copy so onboarding resumes at the permission steps.
+  /// Passed to the new copy so it confirms that Screen Recording is on.
   public static let resumeArgument = "--resume-permissions"
 
   public static func relaunch() {

@@ -1,16 +1,14 @@
 import ShowAndAskCore
-import ShowAndAskMac
 
-/// The steps of first launch. ONB-1 to ONB-5.
+/// The steps of first launch. ONB-1, ONB-2, ONB-4, ONB-5. No step asks for a permission: each one is
+/// asked for the first time a feature needs it.
 enum OnboardingStep: Hashable {
   /// Use your screenshot keys for ShowAndAsk? ONB-1.
   case keys
   /// System Settings is open; waiting for the Screenshots boxes to be unticked. ONB-2.
   case freeingKeys
-  /// The keys are free and registered. ONB-2.
-  case keysFreed
-  case screenRecording
-  case accessibility
+  /// The keys are chosen: which one to press, and how permissions work.
+  case ready
   case finished
 }
 
@@ -24,25 +22,14 @@ enum OnboardingEvent: Hashable {
 
 /// The first-launch state machine: a step and what moves it on. Pure, so it is tested without a window.
 enum OnboardingFlow {
-  static func next(
-    from step: OnboardingStep, on event: OnboardingEvent, systemKeysOn: Bool, granted: Set<Permission>
-  ) -> OnboardingStep {
+  static func next(from step: OnboardingStep, on event: OnboardingEvent, systemKeysOn: Bool) -> OnboardingStep {
     switch (step, event) {
-    case (.keys, .useScreenshotKeys): systemKeysOn ? .freeingKeys : .keysFreed
-    case (.keys, .useFallback), (.freeingKeys, .useFallback): permissionStep(granted)
-    case (.freeingKeys, .systemKeysChanged): systemKeysOn ? .freeingKeys : .keysFreed
-    case (.keysFreed, .next): permissionStep(granted)
-    case (.screenRecording, .next): granted.contains(.accessibility) ? .finished : .accessibility
-    case (.accessibility, .next): .finished
+    case (.keys, .useScreenshotKeys): systemKeysOn ? .freeingKeys : .ready
+    case (.keys, .useFallback), (.freeingKeys, .useFallback): .ready
+    case (.freeingKeys, .systemKeysChanged): systemKeysOn ? .freeingKeys : .ready
+    case (.ready, .next): .finished
     default: step
     }
-  }
-
-  /// The first permission still missing, Screen Recording before Accessibility. ONB-3.
-  static func permissionStep(_ granted: Set<Permission>) -> OnboardingStep {
-    if !granted.contains(.screenRecording) { return .screenRecording }
-    if !granted.contains(.accessibility) { return .accessibility }
-    return .finished
   }
 
   /// The settings a key choice writes: takeover or the fallback set. ONB-2, ONB-4.

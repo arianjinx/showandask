@@ -5,7 +5,10 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] First launch shows the onboarding window with the four mappings and both buttons. ONB-1
 - [ ] Not now registers ⌘⇧2, and ⌘⇧2 opens the overlay. ONB-4
 - [ ] Unticking the system screenshot shortcuts is detected within 2 s and ⌘⇧4 opens ShowAndAsk without a relaunch. ONB-2
-- [ ] Denying Screen Recording keeps the app running, the menu header names the fix, and capture shows an explanation. ONB-3
+- [ ] First launch asks for no permission: after the keys, the window says which key to press and that permissions come later. ONB-3
+- [ ] With Screen Recording off, the first capture shows the Allow Screen Recording card with Not Now; Not Now keeps the app running, and the menu header badge reads Allow Screen Recording… at the right edge. ONB-3
+- [ ] With an image on the clipboard and Screen Recording off, the card offers Mark Up Copied Image, which opens the image for markup, and ⏎ copies it with the prompt. ONB-3
+- [ ] After granting Screen Recording and pressing Restart ShowAndAsk, a small window confirms Screen Recording is on. ONB-3
 - [ ] ⌘⇧4 shows the dimmed frozen overlay on every display, with no visible delay. CAP-1
 - [ ] Hover outlines windows; with Accessibility, buttons inside cards; ↑ goes to the parent. CAP-4, CAP-5
 - [ ] Space toggles window mode. CAP-7
@@ -20,7 +23,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] The app has no Dock icon. MENU-2
 - [ ] A drag, on release, opens annotate at once; arrows nudge the bottom-right edges 1 pt, ⇧ 10 pt; dragging a handle makes its edges the ones arrows move. SEL-4, ANN-6
 - [ ] Drag out: the overlay turns see-through, the file drops into Finder, Slack and a browser, and the overlay closes after the drop. A drag let go over nothing brings annotate back with the shot. PRM-1
-- [ ] Without Accessibility, the hint bar shows the one-line notice and windows and shapes still snap. CAP-3
+- [ ] Without Accessibility, the hint bar offers A Also snap to buttons and panels; A opens the permission helper, and the offer never shows again after that. Windows and shapes still snap. Settings › General › Permissions shows Allow… for it. CAP-3
 - [ ] The overlay keeps the key focus from the first key press: Esc, ⏎, Space, Tab and arrows all work, with the front app left active. CAP-1
 - [ ] Hover keeps up at 120 Hz while Accessibility lookups run; no lag behind the cursor. CAP-4
 - [ ] Only the active tool shows a bezel in the annotate toolbar; light and dark both read. ANN-2
@@ -36,10 +39,10 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Design match, annotate: the toolbar shows key letters and four swatches; in the prompt panel, Tab, Cancel (esc) and Copy (⏎) keycaps read in a real key window, and Copy works with the mouse. ANN-2, PRM-1
 - [ ] Design match, thumbnail card: Copied, the Edit button and E, the countdown, and the drag chip dragging a file into Finder. OUT-3
 - [ ] Design match, onboarding: the app icon shows from the installed bundle, the default button is accent colored in a key window, and the callout shows only while the system keys are on. ONB-1, ONB-2
-- [ ] Design match, menu: Ready is green and sits at the right edge, and "⇧⌘4  Space" shares the line of Capture window or element on a real menu bar, with every row the same height. MENU-2
+- [ ] Design match, menu: the Ready badge sits at the right edge however wide the menu is, and "⇧⌘4  Space" shares the line of Capture window or element on a real menu bar, with every row the same height. MENU-2
 - [ ] Design match, settings: Record and Cancel work, the recording capsule reads Press new shortcut…, and the read-only window row follows the area key after a re-record. SET-2
 - [ ] Keys take over in one click (ONB-2, SET-2): with the macOS screenshot shortcuts on, choose Use my screenshot keys. Keyboard Shortcuts › Screenshots shows all five boxes unticked, and ⇧⌘4 opens ShowAndAsk with no restart. Turning the switch off in Settings ticks them again and ⇧⌘4 opens the macOS tool.
-- [ ] Permission helper, Screen Recording: reset with `tccutil reset ScreenCapture me.arianpradana.showandask`, then Open System Settings in onboarding. The system prompt shows once, Settings opens at Screen & System Audio Recording, and a small panel pins to the bottom of the Settings window with the ShowAndAsk icon and "Turn on ShowAndAsk above, or drag it into the list". Drag the icon onto the list: ShowAndAsk appears there. ONB-3
+- [ ] Permission helper, Screen Recording: reset with `tccutil reset ScreenCapture me.arianpradana.showandask`, then press ⇧⌘4 and Open System Settings on the card. The system prompt shows once, Settings opens at Screen & System Audio Recording, and a small panel pins to the bottom of the Settings window with the ShowAndAsk icon and "Turn on ShowAndAsk above, or drag it into the list". Drag the icon onto the list: ShowAndAsk appears there. ONB-3
 - [ ] Permission helper follows: moving or resizing Settings moves the panel (about 0.15 s); switching to another app hides it; closing Settings or the x button removes it; it stays on screen when Settings fills the display. ONB-3
 - [ ] Permission helper, Accessibility: same flow at Privacy & Security › Accessibility (on 27.3 check whether the list moved to System & App Protection Override; the pane table is `Permission.pane`). Turning the switch on closes the panel within about 1 s and onboarding moves on with no relaunch. ONB-3
 - [ ] Screen Recording grant: after the switch is on, either the panel closes and capture works, or it shows Relaunch ShowAndAsk; the button opens a new ShowAndAsk at the next onboarding step and the old one quits. "Already on? Relaunch" does the same. ONB-3

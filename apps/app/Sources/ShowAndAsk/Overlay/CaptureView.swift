@@ -8,6 +8,8 @@ final class CaptureView: NSView {
 
   let displayID: CGDirectDisplayID
   var send: (OverlayEvent) -> Void = { _ in }
+  /// Called when A is pressed while the bar offers element snapping.
+  var onAllowElements: () -> Void = {}
 
   private let canvas = OverlayCanvas(frame: .zero)
   private let hintBar = HintBar()
@@ -128,6 +130,7 @@ final class CaptureView: NSView {
     case KeyCode.p: send(.togglePadding)
     case KeyCode.up: send(.parent)
     case KeyCode.down: send(.child)
+    case KeyCode.a where hintBar.showsAccessibilityNotice: onAllowElements()
     default: break
     }
   }

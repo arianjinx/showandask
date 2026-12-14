@@ -57,15 +57,16 @@ import Testing
     #expect(rows.first { $0.title == "Capture window or element" }?.command == .capture(.window))
   }
 
-  @Test func headerNamesTheMissingPermissionAndItsFix() {
+  @Test func headerAsksOnlyForScreenRecording() {
     #expect(Self.model().status == .ready)
     #expect(Self.model().status.word == "Ready")
     let noAccessibility = Self.model(granted: [.screenRecording]).status
-    #expect(noAccessibility == .missing(.accessibility))
-    #expect(noAccessibility.fix == .fix(.accessibility))
+    #expect(noAccessibility == .ready)
+    #expect(noAccessibility.fix == nil)
     let nothing = Self.model(granted: []).status
     #expect(nothing == .missing(.screenRecording))
-    #expect(nothing.word == "Needs Screen Recording")
+    #expect(nothing.word == "Allow Screen Recording…")
+    #expect(nothing.fix == .fix(.screenRecording))
   }
 
   @Test func warnsWhenTakeoverWaitsOnTheSystemKeys() {

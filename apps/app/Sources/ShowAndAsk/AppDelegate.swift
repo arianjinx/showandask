@@ -44,9 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     followShortcuts()
     ShotOutput.shared.keepTemporaryFilesFresh()
     Signature.shared.enableLoginOnFirstRun()
-    if !store.settings.onboarded {
-      onboarding.show(resumingAtPermissions: CommandLine.arguments.contains(AppRelaunch.resumeArgument))
-    }
+    let relaunched = CommandLine.arguments.contains(AppRelaunch.resumeArgument)
+    if relaunched || !store.settings.onboarded { onboarding.show(relaunched: relaunched) }
   }
 
   func applicationWillTerminate(_ notification: Notification) {

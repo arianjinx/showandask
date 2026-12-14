@@ -104,6 +104,19 @@ final class OverlayCoordinator {
     apply(.reopen(shot, display: Self.overlayDisplay(display)))
   }
 
+  /// Opens the image on the clipboard for markup on the display under the cursor. Needs no
+  /// permission, so it is what capture offers while Screen Recording is off.
+  func markUpCopiedImage() {
+    if stage == .notice { closeAll() }
+    guard !isOpen, let image = CopiedImage.read() else { return }
+    let displays = ScreenCapture.displays()
+    let at = cursor(on: displays)
+    guard let info = displays.first(where: { $0.id == at.display }),
+      let (display, selection) = CopiedImage.frozen(image, on: info)
+    else { return }
+    reopen(Shot(displayID: info.id, scale: info.scale, selection: selection), frozen: display)
+  }
+
   func cancel() {
     if machine.isOpen { apply(.cancel) } else { closeAll() }
   }
@@ -134,7 +147,7 @@ final class OverlayCoordinator {
   }
 
   private func showPanels(_ displays: [FrozenDisplay], key: CGDirectDisplayID) {
-    let elementsAvailable = Permission.accessibility.isGranted
+    let elementsAvailable = Permission.accessibility.isGranted || !SettingsStore.shared.settings.offersElementSnapping
     let keyLast = displays.filter { $0.info.id != key } + displays.filter { $0.info.id == key }
     for display in keyLast {
       guard let panel = panels[display.info.id], let view = captureViews[display.info.id] else { continue }
@@ -267,12 +280,22 @@ final class OverlayCoordinator {
     guard let id = screen.flatMap(Self.displayID), let panel = panels[id] ?? panels.values.first else { return closeAll() }
     stage = .notice
     let notice = PermissionNotice(
+      canMarkUpCopiedImage: CopiedImage.isAvailable(),
       onOpenSettings: { [weak self] in
         self?.closeAll()
         PermissionHelper.shared.guide(.screenRecording)
       },
+      onMarkUp: { [weak self] in self?.markUpCopiedImage() },
       onCancel: { [weak self] in self?.closeAll() })
     panel.present(frozen: nil, content: notice, key: true)
+  }
+
+  /// The overlay's one Accessibility offer, taken: close the capture and walk through the grant. The
+  /// offer never shows again, so declining in System Settings ends the asking.
+  private func allowElements() {
+    closeAll()
+    SettingsStore.shared.settings.offersElementSnapping = false
+    PermissionHelper.shared.guide(.accessibility)
   }
 
   private func buildPanels() {
@@ -283,6 +306,7 @@ final class OverlayCoordinator {
       guard let id = Self.displayID(of: screen) else { continue }
       let view = CaptureView(displayID: id)
       view.send = { [weak self] event in self?.apply(event) }
+      view.onAllowElements = { [weak self] in self?.allowElements() }
       panels[id] = OverlayPanel(screen: screen, displayID: id)
       captureViews[id] = view
     }
