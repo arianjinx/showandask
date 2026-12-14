@@ -54,9 +54,14 @@ final class ThumbnailCard: NSVisualEffectView {
     return arrangement.card
   }
 
-  func show(promptCopied: Bool) {
-    let text = NSMutableAttributedString(attributedString: Keycap.symbol("checkmark.circle.fill", font: copied.font ?? .systemFont(ofSize: 12), palette: [.white, .systemGreen]))
-    text.append(NSAttributedString(string: "  " + CopiedNotice.text(promptCopied: promptCopied), attributes: [.font: copied.font as Any, .foregroundColor: NSColor.labelColor]))
+  func show(promptCopied: Bool, delivery: ShotDelivery, saveFailed: Bool) {
+    let font = copied.font ?? .systemFont(ofSize: 12)
+    let mark = saveFailed
+      ? Keycap.symbol("exclamationmark.triangle.fill", font: font, palette: [.black, .systemYellow])
+      : Keycap.symbol("checkmark.circle.fill", font: font, palette: [.white, .systemGreen])
+    let text = NSMutableAttributedString(attributedString: mark)
+    let words = CopiedNotice.text(promptCopied: promptCopied, delivery: delivery, saveFailed: saveFailed)
+    text.append(NSAttributedString(string: "  " + words, attributes: [.font: font, .foregroundColor: NSColor.labelColor]))
     copied.attributedStringValue = text
   }
 

@@ -12,7 +12,7 @@ import Testing
 
   func copy(prompt: String, settings: AppSettings = AppSettings()) throws -> ExportedShot {
     let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80), prompt: prompt)
-    return try #require(ShotOutput(directory: directory).copy(shot, from: frozen, settings: settings, pasteboard: pasteboard))
+    return try #require(ShotOutput(directory: directory).send(shot, from: frozen, settings: settings, pasteboard: pasteboard))
   }
 
   static func image(_ item: NSPasteboardItem) -> PixelImage? {
@@ -81,11 +81,44 @@ import Testing
     pasteboard.releaseGlobally()
   }
 
+  @Test func savingOnlyWritesThePNGToTheFolderAndLeavesTheClipboardAlone() async throws {
+    pasteboard.clearContents()
+    pasteboard.setString("kept", forType: .string)
+    let saved = directory.appending(path: "Pictures")
+    let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80), prompt: "Hi")
+    let exported = try #require(
+      ShotOutput(directory: directory, savedDirectory: saved).send(
+        shot, from: frozen, settings: AppSettings(), delivery: .save, pasteboard: pasteboard))
+    let file = try #require(await exported.savedFile())
+    #expect(file.deletingLastPathComponent().standardizedFileURL == saved.standardizedFileURL)
+    #expect(file.lastPathComponent.hasPrefix("ShowAndAsk ") && file.pathExtension == "png")
+    #expect(try Data(contentsOf: file) == (await exported.png()))
+    #expect(!exported.promptCopied)
+    #expect(pasteboard.string(forType: .string) == "kept")
+    pasteboard.releaseGlobally()
+  }
+
+  @Test func aCopyAloneSavesNoFile() async throws {
+    let exported = try copy(prompt: "Hi")
+    #expect(await exported.savedFile() == nil)
+    pasteboard.releaseGlobally()
+  }
+
+  @Test func aSecondSaveInTheSameSecondIsNumberedAndNothingIsOverwritten() throws {
+    let saved = directory.appending(path: "Pictures")
+    let date = Date(timeIntervalSince1970: 1_800_000_000)
+    let first = try #require(ShotOutput.save(Data([1]), in: saved, at: date))
+    let second = try #require(ShotOutput.save(Data([2]), in: saved, at: date))
+    #expect(second.lastPathComponent == ShotFileName.make(for: date, number: 2))
+    #expect(try Data(contentsOf: first) == Data([1]))
+    #expect(try Data(contentsOf: second) == Data([2]))
+  }
+
   @Test func aShotWithNoPixelsLeavesTheClipboardAlone() {
     pasteboard.clearContents()
     pasteboard.setString("kept", forType: .string)
     let flat = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 60, height: 0))
-    #expect(ShotOutput(directory: directory).copy(flat, from: frozen, settings: AppSettings(), pasteboard: pasteboard) == nil)
+    #expect(ShotOutput(directory: directory).send(flat, from: frozen, settings: AppSettings(), pasteboard: pasteboard) == nil)
     #expect(pasteboard.string(forType: .string) == "kept")
     pasteboard.releaseGlobally()
   }
@@ -93,7 +126,7 @@ import Testing
   @Test func flushLeavesEveryTypeReadable() throws {
     let output = ShotOutput(directory: directory)
     let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 10, y: 10, width: 100, height: 80), prompt: "Hi")
-    output.copy(shot, from: frozen, settings: AppSettings(), pasteboard: pasteboard)
+    output.send(shot, from: frozen, settings: AppSettings(), pasteboard: pasteboard)
     output.flush()
     let item = try #require(pasteboard.pasteboardItems?.first)
     #expect(item.types == [.png, .string, .fileURL])
@@ -129,7 +162,7 @@ import Testing
     let shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 0, y: 0, width: 1512, height: 982), prompt: "1. Make this bigger")
     let clock = ContinuousClock()
     let durations = (0..<40).map { _ in
-      clock.measure { output.copy(shot, from: frozen, settings: AppSettings(), pasteboard: pasteboard) }
+      clock.measure { output.send(shot, from: frozen, settings: AppSettings(), pasteboard: pasteboard) }
     }.sorted()
     let p95 = durations[Int(Double(durations.count) * 0.95) - 1]
     print("copy() return time over \(durations.count) runs: p50 \(durations[durations.count / 2]), p95 \(p95)")

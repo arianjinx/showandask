@@ -18,5 +18,6 @@ import Testing
     #expect(ShotFileName.make(for: date, timeZone: utc) == "ShowAndAsk 2026-12-02 at 08.05.09.png")
     parts.hour = 18
     #expect(ShotFileName.make(for: calendar.date(from: parts)!, timeZone: utc) == "ShowAndAsk 2026-12-02 at 18.05.09.png")
+    #expect(ShotFileName.make(for: date, timeZone: utc, number: 2) == "ShowAndAsk 2026-12-02 at 08.05.09 2.png")
   }
 }

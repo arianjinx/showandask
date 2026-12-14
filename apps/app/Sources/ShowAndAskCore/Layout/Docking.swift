@@ -87,13 +87,15 @@ public enum CaptionMetrics {
   }
 }
 
-/// The file name of a saved or dragged shot: `ShowAndAsk 2026-12-12 at 18.30.05.png`. OUT-3.
+/// The file name of a saved or dragged shot: `ShowAndAsk 2026-12-12 at 18.30.05.png`. A second shot
+/// saved in the same second is number 2: `ShowAndAsk 2026-12-12 at 18.30.05 2.png`. OUT-3, OUT-4.
 public enum ShotFileName {
-  public static func make(for date: Date, timeZone: TimeZone = .current) -> String {
+  public static func make(for date: Date, timeZone: TimeZone = .current, number: Int = 1) -> String {
     let format = DateFormatter()
     format.locale = Locale(identifier: "en_US_POSIX")
     format.timeZone = timeZone
     format.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-    return "ShowAndAsk \(format.string(from: date)).png"
+    let suffix = number > 1 ? " \(number)" : ""
+    return "ShowAndAsk \(format.string(from: date))\(suffix).png"
   }
 }

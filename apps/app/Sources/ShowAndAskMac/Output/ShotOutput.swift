@@ -3,30 +3,40 @@ import Foundation
 import ShowAndAskCore
 import Synchronization
 
-/// A shot that has been sent out: the temp PNG it is written to and its file name.
+/// A shot that has been sent out: the temp PNG it is written to, its file name, and the saved copy.
 public struct ExportedShot: Sendable {
   public let shot: Shot
   public let fileURL: URL
+  public let delivery: ShotDelivery
   /// Whether the prompt went to the clipboard as text beside the image.
   public let promptCopied: Bool
   private let export: PendingExport
+  private let saving: Task<URL?, Never>?
 
-  init(shot: Shot, export: PendingExport) {
+  init(shot: Shot, export: PendingExport, delivery: ShotDelivery, saving: Task<URL?, Never>?) {
     self.shot = shot
     self.fileURL = export.fileURL
-    self.promptCopied = export.text != nil
+    self.delivery = delivery
+    self.promptCopied = delivery.copies && export.text != nil
     self.export = export
+    self.saving = saving
   }
 
   /// The PNG once the background render has written it to `fileURL`, or nil when the render failed.
   public func png() async -> Data? {
     await export.readyPNG()
   }
+
+  /// The file saved in Pictures › ShowAndAsk, or nil when the shot was not saved or saving failed. OUT-4.
+  public func savedFile() async -> URL? {
+    await saving?.value
+  }
 }
 
 /// Writes a shot to the clipboard as section 10 says: one item with a lazy public.png, the prompt as
 /// public.utf8-plain-text, and a temp PNG as public.file-url. Returns at once; the PNG renders on a
-/// background queue, and a reader that asks first waits for it. OUT-1, T5.4.
+/// background queue, and a reader that asks first waits for it. OUT-1, T5.4. When the delivery saves,
+/// the same PNG is also written to Pictures › ShowAndAsk, which is never swept. OUT-4.
 @MainActor
 public final class ShotOutput {
   public static let shared = ShotOutput()
@@ -40,21 +50,31 @@ public final class ShotOutput {
       .appending(path: "me.arianpradana.showandask/shots", directoryHint: .isDirectory)
   }
 
+  /// `~/Pictures/ShowAndAsk`, where saved shots go. OUT-4.
+  public nonisolated static var defaultSavedDirectory: URL {
+    FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
+      .appending(path: "ShowAndAsk", directoryHint: .isDirectory)
+  }
+
   private let directory: URL
+  private let savedDirectory: URL
   private var pending: (export: PendingExport, pasteboard: NSPasteboard, changeCount: Int)?
   private var sweeper: Timer?
 
-  public init(directory: URL = ShotOutput.defaultDirectory) {
+  public init(directory: URL = ShotOutput.defaultDirectory, savedDirectory: URL = ShotOutput.defaultSavedDirectory) {
     self.directory = directory
+    self.savedDirectory = savedDirectory
   }
 
-  /// Puts `shot` on `pasteboard` and returns before the image is rendered. The PNG and the temp file
-  /// are made on a background queue; a reader that asks first waits for that same work.
-  /// Returns nil and leaves `pasteboard` as it was when the shot is too small to render.
+  /// Puts `shot` on `pasteboard`, saves it, or both, as `delivery` says, and returns before the image
+  /// is rendered. The PNG and the temp file are made on a background queue; a reader that asks first
+  /// waits for that same work. Returns nil and leaves `pasteboard` as it was when the shot is too small
+  /// to render. A save-only delivery never touches `pasteboard`.
   @discardableResult
-  public func copy(_ shot: Shot, from frozen: FrozenDisplay, settings: AppSettings, pasteboard: NSPasteboard = .general)
-    -> ExportedShot?
-  {
+  public func send(
+    _ shot: Shot, from frozen: FrozenDisplay, settings: AppSettings, delivery: ShotDelivery = .copy,
+    pasteboard: NSPasteboard = .general
+  ) -> ExportedShot? {
     let signpost = Signposts.begin(.returnToClipboard)
     defer { Signposts.end(.returnToClipboard, signpost) }
     guard ShotRenderer.pixelSize(of: shot, options: RenderOptions(settings)) != nil else { return nil }
@@ -62,10 +82,39 @@ public final class ShotOutput {
     let export = PendingExport(
       shot: shot, frozen: frozen, options: RenderOptions(settings), text: ClipboardText.text(for: shot.prompt, settings: settings),
       fileURL: fileURL)
-    pasteboard.prepareForNewContents(with: .currentHostOnly)
-    pasteboard.writeObjects([export.pasteboardItem()])
-    pending = (export, pasteboard, pasteboard.changeCount)
-    return ExportedShot(shot: shot, export: export)
+    if delivery.copies {
+      pasteboard.prepareForNewContents(with: .currentHostOnly)
+      pasteboard.writeObjects([export.pasteboardItem()])
+      pending = (export, pasteboard, pasteboard.changeCount)
+    }
+    let saving = delivery.saves ? Self.save(export, in: savedDirectory, at: Date()) : nil
+    return ExportedShot(shot: shot, export: export, delivery: delivery, saving: saving)
+  }
+
+  private static func save(_ export: PendingExport, in directory: URL, at date: Date) -> Task<URL?, Never> {
+    Task.detached(priority: .userInitiated) {
+      guard let png = await export.readyPNG() else { return nil }
+      return save(png, in: directory, at: date)
+    }
+  }
+
+  /// Writes `png` into `directory` as `ShowAndAsk <date>.png`, numbered when that name is taken, and
+  /// never over an existing file. Returns nil when the folder cannot be written. OUT-4.
+  public nonisolated static func save(_ png: Data, in directory: URL, at date: Date) -> URL? {
+    let files = FileManager.default
+    guard (try? files.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return nil }
+    for number in 1...999 {
+      let url = directory.appending(path: ShotFileName.make(for: date, number: number), directoryHint: .notDirectory)
+      do {
+        try png.write(to: url, options: .withoutOverwriting)
+        return url
+      } catch let error as CocoaError where error.code == .fileWriteFileExists {
+        continue
+      } catch {
+        return nil
+      }
+    }
+    return nil
   }
 
   /// Renders `shot` and writes it to a temp PNG now, leaving the clipboard alone. For Drag out. PRM-1.

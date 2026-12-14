@@ -3,8 +3,26 @@ import Testing
 
 @Suite struct CopiedNoticeWords {
   @Test func saysWhatWasCopied() {
-    #expect(CopiedNotice.text(promptCopied: true) == "Copied image and prompt")
-    #expect(CopiedNotice.text(promptCopied: false) == "Copied image")
+    #expect(CopiedNotice.text(promptCopied: true, delivery: .copy, saveFailed: false) == "Copied image and prompt")
+    #expect(CopiedNotice.text(promptCopied: false, delivery: .copy, saveFailed: false) == "Copied image")
+  }
+
+  @Test func saysWhereTheFileWentOrThatItWasNotSaved() {
+    #expect(CopiedNotice.text(promptCopied: true, delivery: .copyAndSave, saveFailed: false) == "Copied and saved to Pictures")
+    #expect(CopiedNotice.text(promptCopied: true, delivery: .copyAndSave, saveFailed: true) == "Copied, but the file wasn't saved")
+    #expect(CopiedNotice.text(promptCopied: false, delivery: .save, saveFailed: false) == "Saved to Pictures › ShowAndAsk")
+    #expect(CopiedNotice.text(promptCopied: false, delivery: .save, saveFailed: true) == "The file wasn't saved")
+  }
+
+  @Test func controlHeldSavesInsteadOfCopyingAndTheSettingSavesBesideACopy() {
+    var settings = AppSettings()
+    #expect(ShotDelivery(savesOnly: false, settings: settings) == .copy)
+    #expect(ShotDelivery(savesOnly: true, settings: settings) == .save)
+    settings.savePNG = true
+    #expect(ShotDelivery(savesOnly: false, settings: settings) == .copyAndSave)
+    #expect(ShotDelivery(savesOnly: true, settings: settings) == .save)
+    #expect(ShotDelivery.copyAndSave.copies && ShotDelivery.copyAndSave.saves)
+    #expect(!ShotDelivery.save.copies && !ShotDelivery.copy.saves)
   }
 
   @Test func countsDownInWholeSecondsAndSaysPausedWhileHovered() {

@@ -34,7 +34,7 @@ final class ThumbnailPanel {
     current = (exported, frozen)
     let selection = exported.shot.selection
     let size = card.arrange(forImage: CGSize(width: selection.width, height: selection.height))
-    card.show(promptCopied: exported.promptCopied)
+    card.show(promptCopied: exported.promptCopied, delivery: exported.delivery, saveFailed: false)
     home = ThumbnailPlacement.frame(size: size, in: Self.screen(for: frozen.info.id).visibleFrame)
     view.fileURL = nil
     view.image = Self.placeholder(exported.shot, frozen)
@@ -164,11 +164,16 @@ final class ThumbnailPanel {
     }
   }
 
-  /// Shows the rendered PNG once it is written, and only then lets the file be dragged.
+  /// Shows the rendered PNG once it is written, and only then lets the file be dragged. Says so when
+  /// a shot that should have been saved was not. OUT-4.
   private func load(_ exported: ExportedShot) {
     load?.cancel()
     load = Task { [weak self] in
-      guard let data = await exported.png(), !Task.isCancelled, let self, let image = NSImage(data: data) else { return }
+      let data = await exported.png()
+      let saveFailed = exported.delivery.saves ? await exported.savedFile() == nil : false
+      guard !Task.isCancelled, let self else { return }
+      if saveFailed { self.card.show(promptCopied: exported.promptCopied, delivery: exported.delivery, saveFailed: true) }
+      guard let data, let image = NSImage(data: data) else { return }
       self.view.image = image
       self.view.fileURL = exported.fileURL
     }

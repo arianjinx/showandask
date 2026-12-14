@@ -289,10 +289,9 @@ struct OutputPane: View {
           RowLabel(title: "Add the prompt to the image", subtitle: "A caption bar under the shot, so any chat can read it")
         }
         Toggle("Also copy the prompt as text", isOn: $store.settings.copyPromptText)
-        Toggle(isOn: .constant(false)) {
-          RowLabel(title: "Save a PNG file too (coming soon)", subtitle: "Hold ⌃ while capturing to save just once")
+        Toggle(isOn: $store.settings.savePNG) {
+          RowLabel(title: "Save a PNG file too", subtitle: "Into Pictures › ShowAndAsk, beside every copy")
         }
-        .disabled(true)
         Picker("Export scale", selection: $store.settings.exportScale) {
           ForEach(ExportScale.allCases, id: \.self) { Text("\($0.rawValue)x").tag($0) }
         }
