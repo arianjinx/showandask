@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "swift run Snapnote",
+    "start": "swift run ShowAndAsk",
     "test": "swift test",
     "build": "swift build -c release --arch arm64"
   }

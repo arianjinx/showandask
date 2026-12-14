@@ -4,7 +4,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 
 - [ ] First launch shows the onboarding window with the four mappings and both buttons. ONB-1
 - [ ] Not now registers ⌘⇧2, and ⌘⇧2 opens the overlay. ONB-4
-- [ ] Unticking the system screenshot shortcuts is detected within 2 s and ⌘⇧4 opens Snapnote without a relaunch. ONB-2
+- [ ] Unticking the system screenshot shortcuts is detected within 2 s and ⌘⇧4 opens ShowAndAsk without a relaunch. ONB-2
 - [ ] Denying Screen Recording keeps the app running, the menu header names the fix, and capture shows an explanation. ONB-3
 - [ ] ⌘⇧4 shows the dimmed frozen overlay on every display, with no visible delay. CAP-1
 - [ ] Hover outlines windows; with Accessibility, buttons inside cards; ↑ goes to the parent. CAP-4, CAP-5
@@ -25,7 +25,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Hover keeps up at 120 Hz while Accessibility lookups run; no lag behind the cursor. CAP-4
 - [ ] Only the active tool shows a bezel in the annotate toolbar; light and dark both read. ANN-2
 - [ ] The menu header turns orange while a capture is open and shows the warning row when a permission or the keys are off. MENU-1
-- [ ] Opening Snapnote from Finder or Spotlight while it runs shows Settings. MENU-2
+- [ ] Opening ShowAndAsk from Finder or Spotlight while it runs shows Settings. MENU-2
 - [ ] Start at login is on after the first launch of the installed app, and the app starts after a log out and in. SET-5
 - [ ] The thumbnail slides out smoothly, and a swipe left dismisses it. OUT-3
 - [ ] With the pointer on the thumbnail, ⌘⇧4 hides it, and E types an E in the prompt. OUT-3
@@ -38,11 +38,11 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Design match, onboarding: the app icon shows from the installed bundle, the default button is accent colored in a key window, and the callout shows only while the system keys are on. ONB-1, ONB-2
 - [ ] Design match, menu: Ready is green and sits at the right edge, and "⇧⌘4  Space" shares the line of Capture window or element on a real menu bar, with every row the same height. MENU-2
 - [ ] Design match, settings: Record and Cancel work, the recording capsule reads Press new shortcut…, and the read-only window row follows the area key after a re-record. SET-2
-- [ ] Keys take over in one click (ONB-2, SET-2): with the macOS screenshot shortcuts on, choose Use my screenshot keys. Keyboard Shortcuts › Screenshots shows all five boxes unticked, and ⇧⌘4 opens Snapnote with no restart. Turning the switch off in Settings ticks them again and ⇧⌘4 opens the macOS tool.
-- [ ] Permission helper, Screen Recording: reset with `tccutil reset ScreenCapture me.arianpradana.snapnote`, then Open System Settings in onboarding. The system prompt shows once, Settings opens at Screen & System Audio Recording, and a small panel pins to the bottom of the Settings window with the Snapnote icon and "Turn on Snapnote above, or drag it into the list". Drag the icon onto the list: Snapnote appears there. ONB-3
+- [ ] Keys take over in one click (ONB-2, SET-2): with the macOS screenshot shortcuts on, choose Use my screenshot keys. Keyboard Shortcuts › Screenshots shows all five boxes unticked, and ⇧⌘4 opens ShowAndAsk with no restart. Turning the switch off in Settings ticks them again and ⇧⌘4 opens the macOS tool.
+- [ ] Permission helper, Screen Recording: reset with `tccutil reset ScreenCapture me.arianpradana.showandask`, then Open System Settings in onboarding. The system prompt shows once, Settings opens at Screen & System Audio Recording, and a small panel pins to the bottom of the Settings window with the ShowAndAsk icon and "Turn on ShowAndAsk above, or drag it into the list". Drag the icon onto the list: ShowAndAsk appears there. ONB-3
 - [ ] Permission helper follows: moving or resizing Settings moves the panel (about 0.15 s); switching to another app hides it; closing Settings or the x button removes it; it stays on screen when Settings fills the display. ONB-3
 - [ ] Permission helper, Accessibility: same flow at Privacy & Security › Accessibility (on 27.3 check whether the list moved to System & App Protection Override; the pane table is `Permission.pane`). Turning the switch on closes the panel within about 1 s and onboarding moves on with no relaunch. ONB-3
-- [ ] Screen Recording grant: after the switch is on, either the panel closes and capture works, or it shows Relaunch Snapnote; the button opens a new Snapnote at the next onboarding step and the old one quits. "Already on? Relaunch" does the same. ONB-3
+- [ ] Screen Recording grant: after the switch is on, either the panel closes and capture works, or it shows Relaunch ShowAndAsk; the button opens a new ShowAndAsk at the next onboarding step and the old one quits. "Already on? Relaunch" does the same. ONB-3
 - [ ] The Open System Settings links in the menu warning row and the overlay notice also show the panel, and both Privacy links open the right pane on this macOS. ONB-3, MENU-1
 - [ ] The panel never takes focus: Settings stays the active window while the panel shows, and the first click on the icon starts the drag. ONB-3
 - [ ] `scripts/bundle.sh` on a Mac with no signing identity prints the loud ad-hoc warning.
@@ -51,7 +51,7 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] Over an app with no Accessibility elements, shapes on its page still outline; over a browser page they never cover its elements. CAP-3
 - [ ] Dragging near where a hidden window's edge would be does not snap; a visible window or element edge does. SEL-1
 - [ ] After release, the selection's corners show diagonal resize cursors and its sides straight ones, along the whole side; inside it shows a crosshair; over the prompt an I-beam; dragging a corner or side resizes it with the cursor unchanged. SEL-4, ANN-6
-- [ ] A screen dimmer does not darken Snapnote (CAP-1): with Dimmer on, ⇧⌘4 shows the frozen screen at full brightness above the tint, and the copied image has the screen's real colors.
+- [ ] A screen dimmer does not darken ShowAndAsk (CAP-1): with Dimmer on, ⇧⌘4 shows the frozen screen at full brightness above the tint, and the copied image has the screen's real colors.
 - [ ] Move the selection: drag the size label (open hand on hover, closed hand while dragging), or hold Space and drag inside it; the toolbar and prompt panel follow, Shift locks one axis, and the selection stops whole at the display edge. ANN-6, SEL-2
 - [ ] Space-drag over an arrow moves the selection, not the arrow; Space in the prompt types a space. ANN-6
 - [ ] ⌘Z undoes one move in one step, and marks stay on their pixels after a move; marks moved out of the frame are gone from the export and return when moved back. ANN-6

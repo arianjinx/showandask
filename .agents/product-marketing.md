@@ -7,7 +7,7 @@ Source of truth for facts: `docs/PRD.md`. Every claim below comes from it. Copy 
 
 ## Brief
 
-1. **Positioning.** Snapnote is a macOS menu bar app for people who explain screen problems to an AI chat or coding agent many times a day. It takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt.
+1. **Positioning.** ShowAndAsk is a macOS menu bar app for people who explain screen problems to an AI chat or coding agent many times a day. It takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt.
 2. **The one promise.** One paste carries the picture, your marks and your words, tied together by marker numbers.
 3. **The big idea.** The keys you already press. ⌘⇧4 stays ⌘⇧4, and what comes out is a prompt, not just a picture.
 4. **Reader.** A keyboard-first builder on a Mac who notices a crop that is two pixels off and has no patience for a four-tool routine.
@@ -45,18 +45,18 @@ Source of truth for facts: `docs/PRD.md`. Every claim below comes from it. Copy 
 
 **Push:** Four tools for one question.
 **Pull:** One key, one paste, any chat.
-**Habit:** ⌘⇧4 muscle memory. Snapnote keeps it.
+**Habit:** ⌘⇧4 muscle memory. ShowAndAsk keeps it.
 **Anxiety:** Losing the macOS screenshot tool, and granting Screen Recording. Answer: ⌘⇧2 instead, switch back anytime in Settings, and nothing leaves the Mac.
 
 ## Customer Language
 
 **Words to use:** screenshot keys, capture, mark up, prompt, paste, window, element, area.
-**Words to avoid:** praise adjectives (powerful, seamless, magic), "AI-powered" (Snapnote calls no AI model).
+**Words to avoid:** praise adjectives (powerful, seamless, magic), "AI-powered" (ShowAndAsk calls no AI model).
 **Glossary:**
 
 | Term | Meaning |
 |------|---------|
-| Takeover | Snapnote answers ⌘⇧3, ⌘⇧4 and ⌘⇧5 in place of the macOS tool |
+| Takeover | ShowAndAsk answers ⌘⇧3, ⌘⇧4 and ⌘⇧5 in place of the macOS tool |
 | Fallback keys | ⌘⇧2 and its set, used while macOS keeps its keys |
 | Element | A button, card or panel inside a window, found through Accessibility |
 | Tray | Shots parked to copy as one image (P1, not built yet) |

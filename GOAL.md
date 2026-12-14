@@ -1,6 +1,6 @@
 # Goal: a screenshot-to-prompt app that keeps every rule of its PRD and never slows the person down
 
-Snapnote climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a number measured by `scripts/score` against `docs/PRD.md`. A rung counts only when `scripts/verify.sh` passes on the same commit.
+ShowAndAsk climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a number measured by `scripts/score` against `docs/PRD.md`. A rung counts only when `scripts/verify.sh` passes on the same commit.
 
 | Rung | Name | Law | Score | Baseline | Frontier |
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@ Snapnote climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a nu
 | R2 | Speed | Never slow | Hotkey to overlay p95 under 100 ms and ⏎ to clipboard p95 under 150 ms, from the signposts | not measured | both under budget |
 | R3 | Hands on | A person | The owner runs `docs/qa-checklist.md` on his Mac and every row passes | not run | every row |
 
-Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. The gate holds the leak law. Snapnote sends nothing off the Mac. Framework, language, architecture and infrastructure are free choices made for those laws.
+Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. The gate holds the leak law. ShowAndAsk sends nothing off the Mac. Framework, language, architecture and infrastructure are free choices made for those laws.
 
 Climb in order: a rung above an unmet one does not count. R3 moves only on the owner's word, so agents stop at R2.
 

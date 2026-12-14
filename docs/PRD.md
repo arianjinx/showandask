@@ -1,22 +1,22 @@
-# Snapnote PRD v1: build spec for coding agents
+# ShowAndAsk PRD v1: build spec for coding agents
 
 Dec 12, 2026 · @Arian Pradana
 
-Snapnote is a macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt: capture with window and element snapping, annotate in place, type the ask, press ⏎, paste once. The MVP ships the whole loop in one overlay, built in Swift 6 (AppKit overlay, SwiftUI elsewhere) and distributed directly, notarized, outside the Mac App Store. Step one is a one-day paste-format spike, because it decides the default clipboard format.
+ShowAndAsk is a macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt: capture with window and element snapping, annotate in place, type the ask, press ⏎, paste once. The MVP ships the whole loop in one overlay, built in Swift 6 (AppKit overlay, SwiftUI elsewhere) and distributed directly, notarized, outside the Mac App Store. Step one is a one-day paste-format spike, because it decides the default clipboard format.
 
 ## 1. How to read this doc
 
 - Sections 2 to 11 say what to build. Sections 12 to 15 say how to build it. Section 15 is a block to paste into the repo as AGENTS.md or CLAUDE.md.
 - Every requirement has an ID (for example CAP-3). Tickets in section 14 cite these IDs, and so should commits and PRs.
 - Anything marked **Assumption** was decided here to keep the spec complete. Change it freely; it is not a confirmed decision.
-- Source designs: [Snapnote Figma file](https://www.figma.com/design/9JXfclyIT2dIWfNi1IzfLj), screens S1 to S8. Source research: [Snapnote feasibility doc](https://claude.ai/artifact/2w3XYZCg5Qpt6EzdUYo4HX).
+- Source designs: [ShowAndAsk Figma file](https://www.figma.com/design/9JXfclyIT2dIWfNi1IzfLj), screens S1 to S8. Source research: [ShowAndAsk feasibility doc](https://claude.ai/artifact/2w3XYZCg5Qpt6EzdUYo4HX).
 - Priorities: P0 ships in the MVP, P1 is the next release, P2 is designed for but not built.
 
 ## 2. Problem
 
 People who work with AI chats and coding agents explain screen problems all day: a misaligned button, a broken state, a layout to copy. Today that takes four tools: the macOS screenshot, an annotation app or the chat's own markup, a separate typed message, and a drag or paste. The image and the words arrive separately, so the agent often misreads which part of the picture the words refer to.
 
-Annotation features inside AI tools live in the app layer of each tool and differ everywhere. Snapnote works one layer down, at the system level, so the same fast flow feeds any chat, IDE agent panel or ticket.
+Annotation features inside AI tools live in the app layer of each tool and differ everywhere. ShowAndAsk works one layer down, at the system level, so the same fast flow feeds any chat, IDE agent panel or ticket.
 
 ## 3. Users
 
@@ -25,7 +25,7 @@ Annotation features inside AI tools live in the app layer of each tool and diffe
 
 ### User stories
 
-1. As a builder, I want ⌘⇧4 to open Snapnote so that I keep my muscle memory and stop using the system tool.
+1. As a builder, I want ⌘⇧4 to open ShowAndAsk so that I keep my muscle memory and stop using the system tool.
 2. As a builder, I want hover to outline the exact window, card or button under my cursor so that one click gives a clean, evenly padded crop.
 3. As a perfectionist, I want drag edges to snap to element edges, with a loupe and 1 px nudges, so that crops are pixel-exact.
 4. As a builder, I want to drop numbered markers that create matching numbered prompt lines so that the agent knows which words go with which spot.
@@ -46,7 +46,7 @@ Annotation features inside AI tools live in the app layer of each tool and diffe
 
 - **Screen recording, GIF or scrolling capture.** Different pipeline, not needed for the core loop.
 - **A screenshot library or history manager.** The menu shows a few recent shots only; no browsing, tagging or search.
-- **Calling AI models or sending to chats directly.** Snapnote stops at the clipboard and drag. No API keys, no network calls in the core loop.
+- **Calling AI models or sending to chats directly.** ShowAndAsk stops at the clipboard and drag. No API keys, no network calls in the core loop.
 - **Cloud sharing links or accounts.** Nothing leaves the Mac.
 - **Mac App Store and Windows or Linux.** Accessibility is incompatible with the App Sandbox, and cross-platform is not on the v1 roadmap.
 - **OCR text and on-device prompt drafting.** Planned as P2, gated to macOS 27.
@@ -67,7 +67,7 @@ Annotation features inside AI tools live in the app layer of each tool and diffe
 
 - **Leading, paste coverage:** with the default clipboard format, both image and prompt arrive intact in at least 6 of the 8 targets in the paste matrix (section 10).
 - **Leading, snap accuracy (Assumption):** in a fixed test set of 40 targets across Chrome, Safari, Slack, VS Code, Figma and a native app, at least 90% are captured correctly with one click.
-- **Lagging, adoption:** Arian uses Snapnote for at least 90% of screenshots two weeks after turning on key takeover (local counter, no telemetry).
+- **Lagging, adoption:** Arian uses ShowAndAsk for at least 90% of screenshots two weeks after turning on key takeover (local counter, no telemetry).
 - **Lagging, speed in real use:** median capture-to-paste time of 3 s or less for a single shot with a prompt (local timing log).
 - **Lagging, stability:** zero crashes and zero lost shots over two weeks of daily use.
 
@@ -89,7 +89,7 @@ Batch branch (P1): ⌥⏎ parks the shot in the tray instead of copying; ⌘⇧4
 ### 8.1 Menu bar (Figma S2) — P0
 
 - **MENU-1:** a template icon in the menu bar. It turns the accent color while capture is active and shows a count badge when shots wait in the tray (P1).
-- **MENU-2:** the dropdown lists, each with its shortcut shown: Capture area, Capture window or element, Capture full screen, Repeat last area (P1), Tray (P1), Copy tray as one image (P1), Recent shots (P1), Settings… (⌘,), Quit Snapnote (⌘Q). A header shows the app name and a status word (Ready, or the missing permission).
+- **MENU-2:** the dropdown lists, each with its shortcut shown: Capture area, Capture window or element, Capture full screen, Repeat last area (P1), Tray (P1), Copy tray as one image (P1), Recent shots (P1), Settings… (⌘,), Quit ShowAndAsk (⌘Q). A header shows the app name and a status word (Ready, or the missing permission).
 - **MENU-3 (P1):** the Recent row shows the last 3 shots as thumbnails; click copies again, drag drops the file.
 
 Acceptance criteria:
@@ -120,7 +120,7 @@ Acceptance criteria:
 - [ ] Clicking a highlighted card produces a crop equal to its frame.
 - [ ] After P, or with ⌥ held, clicking it produces a crop exactly 16 pt larger than its frame on each side, unless clamped by the display edge.
 - [ ] The highlight never lags behind the cursor while an Accessibility lookup is in flight.
-- [ ] Content that macOS hides from capture (protected video, secure fields) shows as macOS returns it; Snapnote does not crash or hang.
+- [ ] Content that macOS hides from capture (protected video, secure fields) shows as macOS returns it; ShowAndAsk does not crash or hang.
 
 ### 8.3 Capture: drag selection (Figma S4) — P0
 
@@ -173,7 +173,7 @@ Acceptance criteria:
 - **OUT-1:** on ⏎, flatten the crop and annotations into one image at the export scale (default 2x), add the caption bar if enabled and the prompt is not empty, and write the clipboard as section 10 specifies. Close the overlay immediately; finish encoding lazily.
 - **OUT-2: caption bar.** A dark bar under the image, full image width, with a small PROMPT label and each prompt line. Lines that start with a marker number show a filled circle in that marker's color with the number, matching the marker on the image. Text wraps; the bar grows to fit.
 - **OUT-3:** a floating thumbnail appears bottom-left of the active display for 6 s. Hover pauses the timer, a swipe or drag left dismisses it, dragging it into any app drops the PNG file, clicking it (or E while hovering it) reopens the shot for editing.
-- **OUT-4 (P1):** holding ⌃ when the capture starts saves a PNG to \~/Pictures/Snapnote instead of copying. A setting saves a file on every copy (off by default).
+- **OUT-4 (P1):** holding ⌃ when the capture starts saves a PNG to \~/Pictures/ShowAndAsk instead of copying. A setting saves a file on every copy (off by default).
 - **OUT-5:** Esc in any phase closes the overlay and writes nothing.
 
 Acceptance criteria:
@@ -181,7 +181,7 @@ Acceptance criteria:
 - [ ] After ⏎, the overlay is gone within 16 ms, and ⌘V in TextEdit pastes the image, in a plain-text field pastes the prompt.
 - [ ] With caption on, the pasted image shows the prompt lines with marker numbers in matching colors.
 - [ ] With caption off, the image has no bar, and the prompt still goes on the clipboard as text if Also copy the prompt as text is on.
-- [ ] Dragging the thumbnail into Finder creates a PNG file named Snapnote YYYY-MM-DD at HH.MM.SS.png (Assumption).
+- [ ] Dragging the thumbnail into Finder creates a PNG file named ShowAndAsk YYYY-MM-DD at HH.MM.SS.png (Assumption).
 - [ ] Reopening from the thumbnail restores annotations and prompt as editable objects, not a flattened image.
 
 ### 8.7 Tray (Figma S7) — P1
@@ -198,23 +198,23 @@ Acceptance criteria:
 
 ### 8.8 First launch, permissions and key takeover (Figma S1) — P0
 
-- **ONB-1:** first launch shows one window: Use your screenshot keys for Snapnote? It lists the four mappings (⌘⇧4 area, ⌘⇧4 then Space window or element, ⌘⇧3 full screen, ⌘⇧5 tray) and two buttons: Use my screenshot keys (primary) and Not now, use ⌘⇧2.
-- **ONB-2:** choosing takeover opens System Settings at Keyboard › Keyboard Shortcuts › Screenshots with a short pointer to the boxes to untick. Snapnote polls the system shortcut state and confirms as soon as the keys are free (target: whole step about 10 s).
+- **ONB-1:** first launch shows one window: Use your screenshot keys for ShowAndAsk? It lists the four mappings (⌘⇧4 area, ⌘⇧4 then Space window or element, ⌘⇧3 full screen, ⌘⇧5 tray) and two buttons: Use my screenshot keys (primary) and Not now, use ⌘⇧2.
+- **ONB-2:** choosing takeover opens System Settings at Keyboard › Keyboard Shortcuts › Screenshots with a short pointer to the boxes to untick. ShowAndAsk polls the system shortcut state and confirms as soon as the keys are free (target: whole step about 10 s).
 - **ONB-3:** after the keys step, request Screen Recording, then Accessibility, each with one sentence on why. Accessibility is optional: without it, element snapping falls back to windows and Vision.
 - **ONB-4:** Not now registers the fallback set (section 9) and leaves the system tool untouched.
 - **ONB-5:** a line says the user can switch back anytime in Settings › Shortcuts.
 
 Acceptance criteria:
 
-- [ ] With the system screenshot shortcuts still on, Snapnote does not claim ⌘⇧3/4/5 and shows the takeover step as unfinished in Settings.
-- [ ] After the user unticks the boxes, Snapnote detects it within 2 s and registers the keys without a relaunch.
+- [ ] With the system screenshot shortcuts still on, ShowAndAsk does not claim ⌘⇧3/4/5 and shows the takeover step as unfinished in Settings.
+- [ ] After the user unticks the boxes, ShowAndAsk detects it within 2 s and registers the keys without a relaunch.
 - [ ] Denying Screen Recording leaves the app running, with the menu header pointing to the fix; capture shows an explanation instead of a black overlay.
 - [ ] Turning takeover off in Settings unregisters ⌘⇧3/4/5, registers the fallback set and tells the user they can re-enable the system shortcuts, with a button that opens the pane.
 
 ### 8.9 Settings (Figma S8) — P0
 
 - **SET-1:** a SwiftUI settings window with sections General, Shortcuts, Capture & snapping, Output.
-- **SET-2: Shortcuts.** A Use macOS screenshot keys switch that flips the whole set between takeover and fallback. Each action has a recorder: click, press a new combo, saved. Conflicts with another Snapnote action are rejected with a message.
+- **SET-2: Shortcuts.** A Use macOS screenshot keys switch that flips the whole set between takeover and fallback. Each action has a recorder: click, press a new combo, saved. Conflicts with another ShowAndAsk action are rejected with a message.
 - **SET-3: Output.** Burn the prompt into the image (on), Also copy the prompt as text (on), Save a PNG file too (off, P1), Export scale 1x or 2x (2x).
 - **SET-4: Capture & snapping.** Snap padding around elements (16 pt, stepper 0 to 64), Edge snapping on or off (on).
 - **SET-5: General.** Launch at login (on, Assumption), Check for updates automatically (on).
@@ -303,7 +303,7 @@ For each target, record whether the image arrived, whether the text arrived, and
 - **Light and dark mode:** overlay chrome follows the system; the caption bar is always dark for contrast.
 - **Clipboard managers:** if another app reads the clipboard immediately, the lazy PNG is encoded then; budgets still apply to closing the overlay, not to the reader.
 - **App quit during annotate:** the shot is discarded, as with Esc.
-- **System screenshot keys still enabled with takeover on:** Snapnote warns in the menu header and Settings instead of fighting the system.
+- **System screenshot keys still enabled with takeover on:** ShowAndAsk warns in the menu header and Settings instead of fighting the system.
 
 ## 12. Technical architecture
 
@@ -359,29 +359,29 @@ On-device Foundation Models (macOS 27) to draft the prompt or name markers from 
 
 ### Where agents can and can't build
 
-Cloud coding agents usually run on Linux, where AppKit, ScreenCaptureKit and Accessibility don't exist. So the code is split: pure logic lives in SnapnoteCore, a Swift package with no Apple UI imports that builds and tests on Linux. Everything else builds and tests on macOS CI. Overlay feel, permissions and the paste matrix need manual checks on a real Mac.
+Cloud coding agents usually run on Linux, where AppKit, ScreenCaptureKit and Accessibility don't exist. So the code is split: pure logic lives in ShowAndAskCore, a Swift package with no Apple UI imports that builds and tests on Linux. Everything else builds and tests on macOS CI. Overlay feel, permissions and the paste matrix need manual checks on a real Mac.
 
 ### Repo layout
 
 ```
-snapnote/
+showandask/
   AGENTS.md                 agent brief (section 15)
   project.yml               XcodeGen spec; never hand-edit the .xcodeproj
   App/                      macOS app target (SwiftUI shell, AppKit overlay)
-    SnapnoteApp.swift       MenuBarExtra, app lifecycle
+    ShowAndAskApp.swift       MenuBarExtra, app lifecycle
     Overlay/                OverlayPanel, CaptureController, AnnotateController
     Onboarding/             first launch, permission and takeover flow
     Settings/               SwiftUI settings views
     Thumbnail/ Tray/        floating panels
   Packages/
-    SnapnoteCore/           pure Swift, builds on Linux
+    ShowAndAskCore/           pure Swift, builds on Linux
       Geometry/             Rect, Edge, pixel-grid rounding
       Snap/                 SnapEngine, CandidateIndex, hierarchy navigation
       Annotation/           Annotation model, UndoStack, MarkerNumbering
       Prompt/               PromptComposer (markers to lines, tray joining)
       Shortcuts/            ShortcutSet, conflict rules
       Settings/             SettingsModel (Codable)
-    SnapnoteMac/            macOS-only modules
+    ShowAndAskMac/            macOS-only modules
       Capture/              ScreenCaptureKit frozen capture, window list
       Accessibility/        AX tree prefetch, Electron flag, timeouts
       Vision/               rectangle detection to candidates
@@ -392,7 +392,7 @@ snapnote/
   Tools/PasteLab/           spike app for Phase 0
   Tests/Fixtures/           frozen screenshots and candidate JSON for tests
   docs/                     paste-matrix.md, qa-checklist.md, decisions.md
-  .github/workflows/ci.yml  Linux job for SnapnoteCore, macOS job for all
+  .github/workflows/ci.yml  Linux job for ShowAndAskCore, macOS job for all
 ```
 
 ### Milestones and tickets
@@ -407,7 +407,7 @@ Each ticket is small enough for one agent session and ends in a verifiable check
 
 **M1: skeleton**
 
-- **T1.1** Repo, XcodeGen project, SnapnoteCore package, CI with a Linux job (swift test on SnapnoteCore) and a macOS job (build and test all). Done when both jobs pass on an empty test.
+- **T1.1** Repo, XcodeGen project, ShowAndAskCore package, CI with a Linux job (swift test on ShowAndAskCore) and a macOS job (build and test all). Done when both jobs pass on an empty test.
 - **T1.2** Menu bar app with the menu from MENU-2 (disabled items allowed), no Dock icon. Done when it launches to the menu bar.
 - **T1.3** Hotkey wrapper and fallback shortcut set. Done when ⌘⇧2 logs a capture request and a unit test covers ShortcutSet conflicts.
 - **T1.4** Permission checks for Screen Recording and Accessibility with the menu header states. Done when revoking either updates the header on the next menu open.
@@ -458,7 +458,7 @@ Each ticket is small enough for one agent session and ends in a verifiable check
 
 ### Test strategy
 
-- **Unit (Linux and macOS):** Swift Testing in SnapnoteCore for geometry, snapping, numbering, prompt composition, shortcut conflicts and settings coding. Target over 85% line coverage in Core (Assumption).
+- **Unit (Linux and macOS):** Swift Testing in ShowAndAskCore for geometry, snapping, numbering, prompt composition, shortcut conflicts and settings coding. Target over 85% line coverage in Core (Assumption).
 - **Fixtures:** recorded candidate trees (JSON) and frozen screenshots from real apps, so snapping is tested without live Accessibility.
 - **Render snapshots (macOS):** compare caption bar, redaction and stitching renders to reference PNGs with a small tolerance.
 - **Performance (macOS):** XCTest performance tests and signpost checks for each budget in section 6; CI fails if a budget regresses by more than 20%.
@@ -475,11 +475,11 @@ Each ticket is small enough for one agent session and ends in a verifiable check
 ## 15. Agent brief (paste as AGENTS.md or CLAUDE.md)
 
 ```markdown
-# Snapnote — agent brief
+# ShowAndAsk — agent brief
 
-Snapnote is a macOS menu bar app: hotkey (⌘⇧4 after takeover) → frozen capture →
+ShowAndAsk is a macOS menu bar app: hotkey (⌘⇧4 after takeover) → frozen capture →
 window/element snapping → annotate in place → prompt → ⏎ copies image + prompt.
-The PRD (Snapnote PRD v1) is the source of truth. Cite requirement IDs (CAP-3, OUT-2…)
+The PRD (ShowAndAsk PRD v1) is the source of truth. Cite requirement IDs (CAP-3, OUT-2…)
 in commits and PRs.
 
 ## Stack
@@ -490,15 +490,15 @@ in commits and PRs.
 - Direct distribution: Developer ID, hardened runtime, notarized, Sparkle 2. No App Sandbox.
 
 ## Layout
-- Packages/SnapnoteCore: pure Swift, no AppKit/SwiftUI/ScreenCaptureKit imports.
-  Must build and test on Linux: `swift test --package-path Packages/SnapnoteCore`.
-- Packages/SnapnoteMac: macOS-only modules (Capture, Accessibility, Vision, Render,
+- Packages/ShowAndAskCore: pure Swift, no AppKit/SwiftUI/ScreenCaptureKit imports.
+  Must build and test on Linux: `swift test --package-path Packages/ShowAndAskCore`.
+- Packages/ShowAndAskMac: macOS-only modules (Capture, Accessibility, Vision, Render,
   Output, Hotkeys, Telemetry).
 - App/: the app target. project.yml is the XcodeGen spec; regenerate, never hand-edit
   the .xcodeproj.
 
 ## Rules
-- Put any logic that can be pure into SnapnoteCore and test it there.
+- Put any logic that can be pure into ShowAndAskCore and test it there.
 - Speed budgets are requirements: hotkey→overlay p95 < 100 ms, ⏎→clipboard p95 < 150 ms,
   hover at 120 Hz. Wrap each in os_signpost. Never create windows or capture on hover.
 - Never block the main thread on Accessibility; use cached frames and timeouts.
@@ -516,17 +516,17 @@ Zero warnings, tests pass in CI, requirement IDs cited, docs updated.
 
 ## 16. Open questions
 
-- **Product or personal tool (Arian, non-blocking):** is Snapnote for your own use first, or a product to sell? This sets pricing, licensing and whether the adoption metrics should be about other users.
+- **Product or personal tool (Arian, non-blocking):** is ShowAndAsk for your own use first, or a product to sell? This sets pricing, licensing and whether the adoption metrics should be about other users.
 - **Apple Developer account (Arian, blocking for M7):** notarization and Developer ID signing need a paid Apple Developer membership. Do you have one, and which team should sign?
-- **Bundle ID and final name (Arian, blocking for T1.1):** is Snapnote the final name, and what reverse-DNS bundle ID should the app use?
+- **Bundle ID and final name (decided):** the app is ShowAndAsk, with the bundle ID `me.arianpradana.showandask`. It was called Snapnote until the name turned out to be taken by other apps and a pending US trademark.
 - **Minimum macOS (Arian, non-blocking):** macOS 26 is the assumed floor. Raise it to 27 only if you want the on-device model features in v1.
 - **Fallback shortcut set (Arian, non-blocking):** the design names ⌘⇧2; the full set in section 9 is an assumption.
 - **Default clipboard format (engineering, blocking for T5.4):** answered by the M0 spike.
 
 ## 17. Sources
 
-- [Snapnote Figma file](https://www.figma.com/design/9JXfclyIT2dIWfNi1IzfLj): screens S1 to S8, flow and UX notes.
-- [Snapnote feasibility doc](https://claude.ai/artifact/2w3XYZCg5Qpt6EzdUYo4HX): stack choice, API notes and risks, with its own linked sources.
+- [ShowAndAsk Figma file](https://www.figma.com/design/9JXfclyIT2dIWfNi1IzfLj): screens S1 to S8, flow and UX notes.
+- [ShowAndAsk feasibility doc](https://claude.ai/artifact/2w3XYZCg5Qpt6EzdUYo4HX): stack choice, API notes and risks, with its own linked sources.
 - [ScreenCaptureKit SCScreenshotManager (Apple)](https://developer.apple.com/documentation/screencapturekit/scscreenshotmanager)
 - [CGWindowListCreateImage gray on macOS 27 (Apple forums)](https://developer.apple.com/forums/thread/849969)
 - [Accessibility vs App Sandbox (Apple forums)](https://developer.apple.com/forums/thread/780626)

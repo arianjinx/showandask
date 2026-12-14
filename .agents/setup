@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Safe to run twice: it turns on the hooks and installs the pinned Bun and gitleaks on any machine.
-# Snapnote is an AppKit app: swift test, the build and scripts/score need a Mac with Swift 6.2 and jq.
+# ShowAndAsk is an AppKit app: swift test, the build and scripts/score need a Mac with Swift 6.2 and jq.
 git config core.hooksPath .githooks
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

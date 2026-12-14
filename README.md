@@ -1,8 +1,8 @@
-# Snapnote
+# ShowAndAsk
 
-Snapnote turns a Mac screenshot into a ready-to-paste AI prompt. Press ⌘⇧4, click the window or element you mean, mark it up, type what you want, and press ⏎. One paste puts the picture, the marks and your words into any chat, IDE agent or ticket.
+ShowAndAsk turns a Mac screenshot into a ready-to-paste AI prompt. Press ⌘⇧4, click the window or element you mean, mark it up, type what you want, and press ⏎. One paste puts the picture, the marks and your words into any chat, IDE agent or ticket.
 
-Snapnote runs in the menu bar. Nothing leaves your Mac.
+ShowAndAsk runs in the menu bar. Nothing leaves your Mac.
 
 ## Install
 

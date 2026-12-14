@@ -36,13 +36,13 @@ if grep -q '\.package(' apps/app/Package.swift; then
 fi
 
 # Core stays pure Swift so it builds on Linux: no Apple UI or capture framework.
-if grep -rnE '^import (AppKit|SwiftUI|ScreenCaptureKit|ApplicationServices|Vision|CoreGraphics|Carbon|QuartzCore|CoreText)' apps/app/Sources/SnapnoteCore; then
-  fail "SnapnoteCore imports a macOS-only framework; move that code to SnapnoteMac"
+if grep -rnE '^import (AppKit|SwiftUI|ScreenCaptureKit|ApplicationServices|Vision|CoreGraphics|Carbon|QuartzCore|CoreText)' apps/app/Sources/ShowAndAskCore; then
+  fail "ShowAndAskCore imports a macOS-only framework; move that code to ShowAndAskMac"
 fi
 
 # Privacy: no network in the app. Nothing leaves the Mac.
 if grep -rnE 'URLSession|NWConnection|NSURLConnection|CFSocket' apps/app/Sources; then
-  fail "the app makes a network call; Snapnote sends nothing off the Mac"
+  fail "the app makes a network call; ShowAndAsk sends nothing off the Mac"
 fi
 
 # CGWindowListCreateImage returns gray on macOS 27.

@@ -2,16 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-app=dist/Snapnote.app
+app=dist/ShowAndAsk.app
 version=$(jq -r '.version' package.json)
 
-swift build --package-path apps/app -c release --arch arm64 --product Snapnote
+swift build --package-path apps/app -c release --arch arm64 --product ShowAndAsk
 bin_dir=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin_dir/Snapnote" "$app/Contents/MacOS/Snapnote"
-strip -x "$app/Contents/MacOS/Snapnote"
+cp "$bin_dir/ShowAndAsk" "$app/Contents/MacOS/ShowAndAsk"
+strip -x "$app/Contents/MacOS/ShowAndAsk"
 for asset in AppIcon.icns Assets.car; do
   [ ! -f "apps/app/assets/$asset" ] || cp "apps/app/assets/$asset" "$app/Contents/Resources/$asset"
 done
@@ -21,12 +21,12 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Snapnote</string>
-  <key>CFBundleDisplayName</key><string>Snapnote</string>
-  <key>CFBundleIdentifier</key><string>me.arianpradana.snapnote</string>
+  <key>CFBundleName</key><string>ShowAndAsk</string>
+  <key>CFBundleDisplayName</key><string>ShowAndAsk</string>
+  <key>CFBundleIdentifier</key><string>me.arianpradana.showandask</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
-  <key>CFBundleExecutable</key><string>Snapnote</string>
+  <key>CFBundleExecutable</key><string>ShowAndAsk</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
@@ -54,12 +54,12 @@ fi
 echo "built $app (signed with $signed_with)"
 
 if [ "${1:-}" = "--install" ]; then
-  pkill -f '/Applications/Snapnote.app/Contents/MacOS/Snapnote' || true
+  pkill -f '/Applications/ShowAndAsk.app/Contents/MacOS/ShowAndAsk' || true
   for _ in $(seq 50); do
-    pgrep -f '/Applications/Snapnote.app/Contents/MacOS/Snapnote' >/dev/null || break
+    pgrep -f '/Applications/ShowAndAsk.app/Contents/MacOS/ShowAndAsk' >/dev/null || break
     sleep 0.1
   done
-  rm -rf /Applications/Snapnote.app
-  ditto "$app" /Applications/Snapnote.app
-  open /Applications/Snapnote.app
+  rm -rf /Applications/ShowAndAsk.app
+  ditto "$app" /Applications/ShowAndAsk.app
+  open /Applications/ShowAndAsk.app
 fi

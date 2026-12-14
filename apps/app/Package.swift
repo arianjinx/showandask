@@ -2,18 +2,18 @@
 import PackageDescription
 
 let package = Package(
-  name: "Snapnote",
+  name: "ShowAndAsk",
   platforms: [.macOS(.v26)],
   targets: [
-    .target(name: "SnapnoteCore"),
-    .target(name: "SnapnoteMac", dependencies: ["SnapnoteCore"]),
+    .target(name: "ShowAndAskCore"),
+    .target(name: "ShowAndAskMac", dependencies: ["ShowAndAskCore"]),
     .executableTarget(
-      name: "Snapnote",
-      dependencies: ["SnapnoteCore", "SnapnoteMac"],
+      name: "ShowAndAsk",
+      dependencies: ["ShowAndAskCore", "ShowAndAskMac"],
       swiftSettings: [.defaultIsolation(MainActor.self)]
     ),
-    .testTarget(name: "SnapnoteCoreTests", dependencies: ["SnapnoteCore"]),
-    .testTarget(name: "SnapnoteMacTests", dependencies: ["SnapnoteMac", "SnapnoteCore"]),
-    .testTarget(name: "SnapnoteTests", dependencies: ["Snapnote", "SnapnoteMac", "SnapnoteCore"]),
+    .testTarget(name: "ShowAndAskCoreTests", dependencies: ["ShowAndAskCore"]),
+    .testTarget(name: "ShowAndAskMacTests", dependencies: ["ShowAndAskMac", "ShowAndAskCore"]),
+    .testTarget(name: "ShowAndAskTests", dependencies: ["ShowAndAsk", "ShowAndAskMac", "ShowAndAskCore"]),
   ]
 )
