@@ -45,6 +45,11 @@ if grep -rnE 'URLSession|NWConnection|NSURLConnection|CFSocket' apps/app/Sources
   fail "the app makes a network call; ShowAndAsk sends nothing off the Mac"
 fi
 
+# Privacy: a shot and its prompt stay on this Mac, off Universal Clipboard and the user's other devices.
+if grep -rn 'clearContents()' apps/app/Sources; then
+  fail "write the clipboard after prepareForNewContents(with: .currentHostOnly), not clearContents(), so it never syncs to another device"
+fi
+
 # CGWindowListCreateImage returns gray on macOS 27.
 if grep -rn 'CGWindowListCreateImage' apps/app/Sources; then
   fail "CGWindowListCreateImage returns gray on macOS 27; capture with ScreenCaptureKit"

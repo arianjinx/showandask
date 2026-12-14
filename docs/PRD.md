@@ -275,6 +275,8 @@ One pasteboard item with these types, in this order:
 2. **public.utf8-plain-text:** the prompt text exactly as typed (only if non-empty and Also copy the prompt as text is on).
 3. **public.file-url:** a temp PNG in the app's caches folder, for apps that only accept files. Temp files older than 24 h are deleted at launch, before each new shot, and every hour while the app runs (Assumption).
 
+The item is written for this Mac only (`currentHostOnly`), so a shot and its prompt never sync to the user's other devices through Universal Clipboard.
+
 The spike (ticket T0) tests alternatives: separate items for image and text, an HTML type that embeds the image and the text, and a two-step paste. The winner becomes the default and this section is updated.
 
 ### Two-step paste (P1)

@@ -62,7 +62,7 @@ public final class ShotOutput {
     let export = PendingExport(
       shot: shot, frozen: frozen, options: RenderOptions(settings), text: ClipboardText.text(for: shot.prompt, settings: settings),
       fileURL: fileURL)
-    pasteboard.clearContents()
+    pasteboard.prepareForNewContents(with: .currentHostOnly)
     pasteboard.writeObjects([export.pasteboardItem()])
     pending = (export, pasteboard, pasteboard.changeCount)
     return ExportedShot(shot: shot, export: export)
@@ -88,7 +88,7 @@ public final class ShotOutput {
     guard let (export, pasteboard, changeCount) = pending else { return }
     pending = nil
     guard pasteboard.changeCount == changeCount, let item = export.eagerPasteboardItem() else { return }
-    pasteboard.clearContents()
+    pasteboard.prepareForNewContents(with: .currentHostOnly)
     pasteboard.writeObjects([item])
   }
 
