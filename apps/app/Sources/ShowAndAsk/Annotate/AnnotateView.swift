@@ -531,7 +531,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   }
 
   /// The move glyph, then the size, as one string so the label lays itself out. ANN-6.
-  private static func pillText(_ size: String) -> NSAttributedString {
+  static func pillText(_ size: String) -> NSAttributedString {
     let glyphFont = NSFont.systemFont(ofSize: 10, weight: .medium)
     let text = NSMutableAttributedString(
       attributedString: Keycap.symbol(moveGlyph, font: glyphFont, ink: NSColor.white.withAlphaComponent(0.85)))

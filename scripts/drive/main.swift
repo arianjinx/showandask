@@ -141,10 +141,71 @@ func render(_ directory: String) {
     card.show(promptCopied: true, delivery: .copy, saveFailed: false)
     card.showCountdown(left: 4, paused: false)
     snapshot(card, look, "\(directory)/thumbnail-\(name).png", background: .systemTeal)
+    let failed = ThumbnailCard()
+    failed.frame = NSRect(origin: .zero, size: failed.arrange(forImage: CGSize(width: 320, height: 200)))
+    failed.picture.image = card.picture.image
+    failed.show(promptCopied: true, delivery: .save, saveFailed: true)
+    failed.showCountdown(left: 4, paused: true)
+    snapshot(failed, look, "\(directory)/thumbnail-save-failed-\(name).png", background: .systemTeal)
     let toolbar = AnnotateToolbar()
     toolbar.show(tool: .arrow, color: MarkColor.allCases[0], canUndo: true, canRedo: false)
     snapshot(toolbar, look, "\(directory)/toolbar-\(name).png", background: .systemTeal)
+    for saves in [false, true] {
+      let panel = PromptPanel()
+      if saves { panel.savesInstead() }
+      panel.frame = NSRect(x: 0, y: 0, width: 440, height: panel.preferredHeight(width: 440))
+      snapshot(panel, look, "\(directory)/prompt\(saves ? "-save" : "")-\(name).png", background: .systemTeal)
+    }
+    let pill = NSTextField(labelWithAttributedString: AnnotateView.pillText("1280 × 720"))
+    pill.wantsLayer = true
+    pill.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.7).cgColor
+    pill.frame.size = pill.fittingSize
+    snapshot(pill, look, "\(directory)/move-pill-\(name).png", background: .systemTeal)
+    snapshot(settingsToolbar(), look, "\(directory)/settings-toolbar-\(name).png")
+    snapshot(warningRow(), look, "\(directory)/menu-warning-\(name).png")
   }
+}
+
+/// Each Settings toolbar item's image above its label, the way the preference toolbar stacks them.
+func settingsToolbar() -> NSView {
+  let window = SettingsWindow(store: freshStore(), onRecording: { _ in })
+  let bar = NSToolbar(identifier: "drive")
+  let cells = SettingsPane.allCases.map { pane -> NSView in
+    let item = window.toolbar(bar, itemForItemIdentifier: .init(pane.rawValue), willBeInsertedIntoToolbar: true)!
+    let image = NSImageView(image: item.image!)
+    image.contentTintColor = .secondaryLabelColor
+    let label = NSTextField(labelWithString: item.label)
+    label.font = .systemFont(ofSize: 11)
+    let cell = NSStackView(views: [image, label])
+    cell.orientation = .vertical
+    cell.spacing = 3
+    return cell
+  }
+  let row = NSStackView(views: cells)
+  row.spacing = 18
+  row.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
+  row.frame.size = row.fittingSize
+  return row
+}
+
+/// The menu's keys warning row: its image beside its title, at the menu font.
+func warningRow() -> NSView {
+  let settings = KeySet.choosing(systemKeys: true, in: AppSettings())
+  let menu = StatusMenu(model: {
+    MenuModel(settings: settings, active: KeySet.active(settings, systemKeysOn: true), granted: Set(Permission.allCases), systemKeysOn: true)
+  }, perform: { _ in })
+  let nsMenu = mirror(menu, "menu", as: NSMenu.self)
+  menu.menuNeedsUpdate(nsMenu)
+  let entry = nsMenu.items.first { $0.title == MenuModel.keysWarning }!
+  let image = NSImageView(image: entry.image!)
+  image.contentTintColor = .labelColor
+  let title = NSTextField(labelWithString: entry.title)
+  title.font = .menuFont(ofSize: 0)
+  let row = NSStackView(views: [image, title])
+  row.spacing = 6
+  row.edgeInsets = NSEdgeInsets(top: 4, left: 10, bottom: 4, right: 14)
+  row.frame.size = row.fittingSize
+  return row
 }
 
 func describe(_ item: NSMenuItem) -> String {
