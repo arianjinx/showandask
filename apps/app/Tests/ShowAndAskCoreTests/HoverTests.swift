@@ -20,7 +20,7 @@ enum HoverFixture {
   static let index = CandidateIndex(all)
 }
 
-@Suite struct Hover {
+struct Hover {
   @Test func picksTheSmallestCandidateAtLeast24pt() {
     let stack = HoverFixture.index.stack(at: Point(x: 230, y: 355), windowsOnly: false)
     #expect(stack.map(\.name) == ["Pay", "Checkout card", "Page", "Browser window"])

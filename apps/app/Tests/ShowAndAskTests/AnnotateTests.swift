@@ -5,11 +5,10 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct AnnotateKeyMap {
-  @Test func escCancelsFromEitherFocus() {
-    for focused in [true, false] {
-      #expect(AnnotateKeys.action(for: KeyPress(.escape), promptFocused: focused) == .cancel)
-    }
+struct AnnotateKeyMap {
+  @Test(arguments: [true, false])
+  func escCancelsFromEitherFocus(promptFocused: Bool) {
+    #expect(AnnotateKeys.action(for: KeyPress(.escape), promptFocused: promptFocused) == .cancel)
   }
 
   @Test func deleteRemovesOnlyFromTheCanvas() {
@@ -17,24 +16,22 @@ import Testing
     #expect(AnnotateKeys.action(for: KeyPress(.delete), promptFocused: true) == .passThrough)
   }
 
-  @Test func commandZUndoesAndShiftCommandZRedoesInEitherFocus() {
-    for focused in [true, false] {
-      #expect(AnnotateKeys.action(for: KeyPress(.character("z"), modifiers: .command), promptFocused: focused) == .undo)
-      #expect(AnnotateKeys.action(for: KeyPress(.character("z"), modifiers: [.command, .shift]), promptFocused: focused) == .redo)
-    }
+  @Test(arguments: [true, false])
+  func commandZUndoesAndShiftCommandZRedoesInEitherFocus(promptFocused: Bool) {
+    #expect(AnnotateKeys.action(for: KeyPress(.character("z"), modifiers: .command), promptFocused: promptFocused) == .undo)
+    #expect(AnnotateKeys.action(for: KeyPress(.character("z"), modifiers: [.command, .shift]), promptFocused: promptFocused) == .redo)
   }
 
-  @Test func eachToolKeyPicksItsToolOnTheCanvas() {
-    for tool in Tool.allCases {
-      let press = KeyPress(.character(Character(tool.rawValue)))
-      #expect(AnnotateKeys.action(for: press, promptFocused: false) == .pickTool(tool))
-      #expect(AnnotateKeys.action(for: press, promptFocused: true) == .passThrough)
-    }
+  @Test(arguments: Tool.allCases)
+  func eachToolKeyPicksItsToolOnTheCanvas(tool: Tool) {
+    let press = KeyPress(.character(Character(tool.rawValue)))
+    #expect(AnnotateKeys.action(for: press, promptFocused: false) == .pickTool(tool))
+    #expect(AnnotateKeys.action(for: press, promptFocused: true) == .passThrough)
   }
 }
 
 @MainActor
-@Suite struct AnnotateNudge {
+struct AnnotateNudge {
   @Test func arrowsMoveTheSelectionsBottomRightEdgesAndShiftMovesTen() throws {
     let view = try AnnotateFixture.view()
     AnnotateFixture.press(.arrow(.right), into: view)
@@ -52,7 +49,7 @@ import Testing
 }
 
 @MainActor
-@Suite struct AnnotateFocusFlow {
+struct AnnotateFocusFlow {
   @Test func tabMovesFocusBetweenPromptAndCanvas() throws {
     let view = try AnnotateFixture.view()
     #expect(view.focus == .canvas)
@@ -74,7 +71,7 @@ import Testing
 }
 
 @MainActor
-@Suite struct AnnotateShapes {
+struct AnnotateShapes {
   @Test func aClickNearAnArrowSelectsIt() {
     let arrow = Annotation(id: 7, shape: .arrow(from: Point(x: 0, y: 0), to: Point(x: 100, y: 0)), color: .red)
     let size: (String) -> Size = { _ in Size(width: 10, height: 10) }
@@ -112,7 +109,7 @@ import Testing
 }
 
 @MainActor
-@Suite struct AnnotateSizeLabel {
+struct AnnotateSizeLabel {
   @Test func readsPointsAndScale() {
     #expect(SizeLabel.text(for: Rect(x: 3, y: 4, width: 520, height: 360), scale: 2) == "520 × 360 · @2x")
     #expect(SizeLabel.text(for: Rect(x: 0, y: 0, width: 20.5, height: 10), scale: 1) == "20.5 × 10 · @1x")
@@ -157,7 +154,7 @@ import Testing
 }
 
 @MainActor
-@Suite struct AnnotateUndo {
+struct AnnotateUndo {
   @Test func undoingABoxKeepsTextTypedAfterIt() {
     let before = Shot(displayID: 1, scale: 2, selection: Rect(x: 0, y: 0, width: 50, height: 50), prompt: "")
     var current = before
@@ -178,7 +175,7 @@ import Testing
 }
 
 @MainActor
-@Suite struct AnnotatePromptPanel {
+struct AnnotatePromptPanel {
   @Test func growsWithTheTextUpToEightLinesThenScrolls() {
     let panel = PromptPanel()
     func height(lines: Int) -> Double {
@@ -196,7 +193,7 @@ import Testing
     let panel = PromptPanel()
     #expect(panel.showsPlaceholder)
     panel.text = "1. Make this bigger"
-    #expect(!panel.showsPlaceholder)
+    #expect(panel.showsPlaceholder == false)
     panel.textView.string = ""
     panel.textDidChange(Notification(name: NSText.didChangeNotification))
     #expect(panel.showsPlaceholder)
@@ -204,7 +201,7 @@ import Testing
 }
 
 @MainActor
-@Suite struct AnnotateToolbarLook {
+struct AnnotateToolbarLook {
   private func all<V: NSView>(_ type: V.Type, in view: NSView) -> [V] {
     view.subviews.flatMap { (($0 as? V).map { [$0] } ?? []) + all(type, in: $0) }
   }

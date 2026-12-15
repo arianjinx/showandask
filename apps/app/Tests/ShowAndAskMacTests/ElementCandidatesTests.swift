@@ -3,7 +3,7 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@Suite struct ElementTree {
+struct ElementTree {
   private let display = DisplayInfo(id: 1, quartzFrame: CGRect(x: 0, y: 0, width: 1512, height: 982), scale: 2)
 
   private func node(_ frame: CGRect?, parent: Int?, role: String = "AXGroup", description: String = "group", title: String = "") -> ElementNode {
@@ -66,7 +66,7 @@ import Testing
   }
 }
 
-@Suite struct ElementWalkLimits {
+struct ElementWalkLimits {
   private struct Fake {
     let depth: Int
     let path: [Int]

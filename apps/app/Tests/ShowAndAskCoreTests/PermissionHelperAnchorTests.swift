@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct PermissionHelperAnchorTests {
+struct PermissionHelperAnchorTests {
   let visible = Rect(x: 0, y: 25, width: 1512, height: 900)
   let panel = Size(width: 420, height: 100)
 
@@ -43,7 +43,7 @@ import Testing
 
   @Test func onlyALargeWindowIsTheMainWindow() {
     #expect(PermissionHelperAnchor.isMainWindow(Rect(x: 0, y: 0, width: 770, height: 600)))
-    #expect(!PermissionHelperAnchor.isMainWindow(Rect(x: 0, y: 0, width: 300, height: 600)))
-    #expect(!PermissionHelperAnchor.isMainWindow(Rect(x: 0, y: 0, width: 770, height: 200)))
+    #expect(PermissionHelperAnchor.isMainWindow(Rect(x: 0, y: 0, width: 300, height: 600)) == false)
+    #expect(PermissionHelperAnchor.isMainWindow(Rect(x: 0, y: 0, width: 770, height: 200)) == false)
   }
 }

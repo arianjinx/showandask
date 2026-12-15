@@ -2,7 +2,7 @@ import Foundation
 import ShowAndAskCore
 import Testing
 
-@Suite struct SettingsCoding {
+struct SettingsCoding {
   @Test func roundTrips() throws {
     var settings = AppSettings()
     settings.onboarded = true

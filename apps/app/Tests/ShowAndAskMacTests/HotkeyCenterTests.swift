@@ -20,29 +20,36 @@ private final class FakeRegistrar: HotkeyRegistrar {
 }
 
 @MainActor
-@Suite struct Hotkeys {
-  @Test func applyReplacesTheWholeSetAndReportsRefusedKeys() {
+struct Hotkeys {
+  @Test func applyReplacesTheWholeSetAndReportsRefusedKeys() throws {
     let registrar = FakeRegistrar()
     let center = HotkeyCenter(registrar: registrar) { _, _ in }
     #expect(center.apply(.takeover).isEmpty)
     #expect(Set(registrar.registered.values)
       == Set(ShortcutSet.takeover.bindings.values).union(ShortcutSet.takeover.savingBindings.values))
 
-    registrar.refused = [ShortcutSet.fallback.bindings[.openTray]!, ShortcutSet.fallback.bindings[.captureArea]!]
+    let fallback = ShortcutSet.fallback
+    let tray = try #require(fallback.bindings[.openTray])
+    let area = try #require(fallback.bindings[.captureArea])
+    registrar.refused = [tray, area]
     #expect(center.apply(.fallback) == [.captureArea, .openTray])
-    #expect(Set(registrar.registered.values) == [
-      ShortcutSet.fallback.bindings[.captureFullScreen]!, ShortcutSet.fallback.savingBindings[.captureFullScreen]!,
-    ])
+    let fullScreen = try #require(fallback.bindings[.captureFullScreen])
+    let savingFullScreen = try #require(fallback.savingBindings[.captureFullScreen])
+    #expect(Set(registrar.registered.values) == [fullScreen, savingFullScreen])
   }
 
-  @Test func aPressStartsItsAction() {
+  @Test func aPressStartsItsAction() throws {
     let registrar = FakeRegistrar()
     var started: [String] = []
     let center = HotkeyCenter(registrar: registrar) { started.append("\($0)\($1 ? " saves" : "")") }
     center.apply(.takeover)
-    func press(_ combo: KeyCombo) { registrar.onPress?(registrar.registered.first { $0.value == combo }!.key) }
-    press(ShortcutSet.takeover.bindings[.captureFullScreen]!)
-    press(ShortcutSet.takeover.savingBindings[.captureArea]!)
+    func press(_ binding: KeyCombo?) throws {
+      let combo = try #require(binding)
+      let id = try #require(registrar.registered.first(where: { $0.value == combo })?.key)
+      registrar.onPress?(id)
+    }
+    try press(ShortcutSet.takeover.bindings[.captureFullScreen])
+    try press(ShortcutSet.takeover.savingBindings[.captureArea])
     registrar.onPress?(999)
     #expect(started == ["captureFullScreen", "captureArea saves"])
   }

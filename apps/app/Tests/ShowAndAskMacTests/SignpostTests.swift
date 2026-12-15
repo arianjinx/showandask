@@ -2,7 +2,7 @@ import Testing
 
 @testable import ShowAndAskMac
 
-@Suite struct SignpostRecording {
+struct SignpostRecording {
   @Test func p95IsTheNearestRank() {
     var recorder = DurationRecorder()
     #expect(recorder.p95(.hotkeyToOverlay) == nil)
@@ -17,12 +17,13 @@ import Testing
     #expect(recorder.recent(.axPrefetch) == [.milliseconds(3), .milliseconds(4), .milliseconds(5)])
   }
 
-  @Test func anIntervalIsRecorded() {
+  @Test func anIntervalIsRecorded() throws {
     let before = Signposts.recent(.visionDetect).count
     let id = Signposts.begin(.visionDetect)
     Signposts.end(.visionDetect, id)
     let recent = Signposts.recent(.visionDetect)
     #expect(recent.count == before + 1)
-    #expect(recent.last.map { $0 >= .zero } == true)
+    let last = try #require(recent.last)
+    #expect(last >= .zero)
   }
 }

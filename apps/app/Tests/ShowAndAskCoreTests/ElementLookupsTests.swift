@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct ElementLookupsSuite {
+struct ElementLookupsSuite {
   private let front = Candidate(id: 1, frame: Rect(x: 0, y: 0, width: 400, height: 300), source: .window, name: "Front")
   private let back = Candidate(id: 2, frame: Rect(x: 0, y: 0, width: 800, height: 600), source: .window, name: "Back")
 

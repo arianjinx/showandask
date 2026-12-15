@@ -3,7 +3,7 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@MainActor @Suite final class Clipboard {
+@MainActor final class Clipboard {
   let pasteboard = NSPasteboard(name: NSPasteboard.Name("showandask-test-\(UUID().uuidString)"))
   let directory = FileManager.default.temporaryDirectory.appending(path: "showandask-test-\(UUID().uuidString)")
   let frozen = RenderTestImages.noisyDisplay(width: 400, height: 300, scale: 2)
@@ -93,7 +93,7 @@ import Testing
     #expect(file.deletingLastPathComponent().standardizedFileURL == saved.standardizedFileURL)
     #expect(file.lastPathComponent.hasPrefix("ShowAndAsk ") && file.pathExtension == "png")
     #expect(try Data(contentsOf: file) == (await exported.png()))
-    #expect(!exported.promptCopied)
+    #expect(exported.promptCopied == false)
     #expect(pasteboard.string(forType: .string) == "kept")
     pasteboard.releaseGlobally()
   }
@@ -142,7 +142,7 @@ import Testing
     for folder in [old, fresh] { try files.createDirectory(at: folder, withIntermediateDirectories: true) }
     try files.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -25 * 60 * 60)], ofItemAtPath: old.path)
     ShotOutput(directory: directory).cleanTemporaryFiles()
-    #expect(!files.fileExists(atPath: old.path))
+    #expect(files.fileExists(atPath: old.path) == false)
     #expect(files.fileExists(atPath: fresh.path))
   }
 
@@ -152,7 +152,7 @@ import Testing
     try files.createDirectory(at: old, withIntermediateDirectories: true)
     try files.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -25 * 60 * 60)], ofItemAtPath: old.path)
     _ = try copy(prompt: "")
-    #expect(!files.fileExists(atPath: old.path), "a login item can run for weeks, so launch alone never sweeps")
+    #expect(files.fileExists(atPath: old.path) == false, "a login item can run for weeks, so launch alone never sweeps")
     pasteboard.releaseGlobally()
   }
 
@@ -165,8 +165,7 @@ import Testing
       clock.measure { output.send(shot, from: frozen, settings: AppSettings(), pasteboard: pasteboard) }
     }.sorted()
     let p95 = durations[Int(Double(durations.count) * 0.95) - 1]
-    print("copy() return time over \(durations.count) runs: p50 \(durations[durations.count / 2]), p95 \(p95)")
-    #expect(p95 < .milliseconds(150))
+    #expect(p95 < .milliseconds(150), "copy() return time over \(durations.count) runs: p50 \(durations[durations.count / 2]), p95 \(p95)")
     output.flush()
     pasteboard.releaseGlobally()
   }

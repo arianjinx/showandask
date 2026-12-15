@@ -9,7 +9,7 @@ private func move(_ pointer: Point, press: Point = Point(x: 500, y: 350), lock: 
   SelectionMove.moved(rect, press: press, pointer: pointer, lockAxis: lock, in: display, grid: grid)
 }
 
-@Suite struct SelectionMoveTests {
+struct SelectionMoveTests {
   @Test func movesByThePointerOffsetAndKeepsItsSize() {
     #expect(move(Point(x: 530, y: 340)) == Rect(x: 430, y: 290, width: 200, height: 100))
   }

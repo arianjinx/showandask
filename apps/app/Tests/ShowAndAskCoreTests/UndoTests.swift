@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Undo {
+struct Undo {
   @Test func keepsFiftySteps() {
     var stack = UndoStack(0)
     for value in 1...60 { stack.push(value) }
@@ -21,12 +21,12 @@ import Testing
     stack.undo()
     stack.undo()
     #expect(stack.current == "a")
-    #expect(!stack.canUndo)
+    #expect(stack.canUndo == false)
     stack.redo()
     #expect(stack.current == "b")
     stack.redo()
     #expect(stack.current == "c")
-    #expect(!stack.canRedo)
+    #expect(stack.canRedo == false)
     stack.redo()
     #expect(stack.current == "c")
   }
@@ -38,7 +38,7 @@ import Testing
     stack.undo()
     #expect(stack.canRedo)
     stack.push(4)
-    #expect(!stack.canRedo)
+    #expect(stack.canRedo == false)
     stack.redo()
     #expect(stack.current == 4)
     stack.undo()

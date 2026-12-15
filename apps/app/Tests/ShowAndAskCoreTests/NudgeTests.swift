@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Nudge {
+struct Nudge {
   let display = Rect(x: 0, y: 0, width: 1440, height: 900)
   let grid = PixelGrid(scale: 2)
   let selection = Rect(x: 100, y: 100, width: 200, height: 100)

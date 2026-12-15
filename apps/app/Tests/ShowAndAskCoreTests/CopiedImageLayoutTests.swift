@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct CopiedImageLayout {
+struct CopiedImageLayout {
   static let display = Rect(x: 0, y: 0, width: 1440, height: 900)
 
   @Test func aSmallImageKeepsOnePixelPerPixelAndSitsInTheMiddle() {

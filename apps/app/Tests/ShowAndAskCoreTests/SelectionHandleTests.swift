@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct SelectionGrab {
+struct SelectionGrab {
   private let selection = Rect(x: 100, y: 100, width: 400, height: 300)
 
   private func grab(_ x: Double, _ y: Double) -> Set<Edge>? {

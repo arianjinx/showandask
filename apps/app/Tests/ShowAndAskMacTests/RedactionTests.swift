@@ -3,7 +3,7 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@Suite struct Redaction {
+struct Redaction {
   @Test func noOriginalPixelsRemain() throws {
     let frozen = RenderTestImages.noisyDisplay(width: 400, height: 300, scale: 2)
     let selection = Rect(x: 20, y: 20, width: 150, height: 100)

@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Docking {
+struct Docking {
   let display = Rect(x: 0, y: 0, width: 1512, height: 982)
   let toolbar = Size(width: 320, height: 40)
   let panel = Size(width: 480, height: 140)
@@ -20,21 +20,19 @@ import Testing
     #expect(chrome.toolbar.minX == selection.minX)
   }
 
-  @Test func bothStayOnScreenAtTheTopEdge() {
-    for height in [100.0, 500.0, 800.0, 982.0] {
-      let selection = Rect(x: 0, y: 0, width: 600, height: height)
-      expectOnScreenAndApart(ShowAndAskCore.Docking.place(toolbar: toolbar, panel: panel, around: selection, in: display))
-    }
+  @Test(arguments: [100.0, 500.0, 800.0, 982.0])
+  func bothStayOnScreenAtTheTopEdge(height: Double) {
+    let selection = Rect(x: 0, y: 0, width: 600, height: height)
+    expectOnScreenAndApart(ShowAndAskCore.Docking.place(toolbar: toolbar, panel: panel, around: selection, in: display))
     let short = ShowAndAskCore.Docking.place(
       toolbar: toolbar, panel: panel, around: Rect(x: 0, y: 0, width: 600, height: 100), in: display)
     #expect(short.toolbar.minY >= 100)
   }
 
-  @Test func bothStayOnScreenAtTheBottomEdge() {
-    for height in [100.0, 500.0, 800.0] {
-      let selection = Rect(x: 1200, y: 982 - height, width: 312, height: height)
-      expectOnScreenAndApart(ShowAndAskCore.Docking.place(toolbar: toolbar, panel: panel, around: selection, in: display))
-    }
+  @Test(arguments: [100.0, 500.0, 800.0])
+  func bothStayOnScreenAtTheBottomEdge(height: Double) {
+    let selection = Rect(x: 1200, y: 982 - height, width: 312, height: height)
+    expectOnScreenAndApart(ShowAndAskCore.Docking.place(toolbar: toolbar, panel: panel, around: selection, in: display))
     let short = ShowAndAskCore.Docking.place(
       toolbar: toolbar, panel: panel, around: Rect(x: 1200, y: 882, width: 312, height: 100), in: display)
     #expect(short.panel.maxY <= 882)
@@ -57,7 +55,7 @@ import Testing
 }
 
 /// A 14-inch MacBook Pro: the menu bar and the notch fill the top 37 points. CAP-4.
-@Suite struct HoverLabelPlacing {
+struct HoverLabelPlacing {
   let display = Rect(x: 0, y: 0, width: 1512, height: 982)
   let band = 37.0
   let label = Size(width: 180, height: 22)
@@ -101,14 +99,16 @@ import Testing
     #expect(placed.breadcrumb == Point(x: 0, y: 606))
   }
 
-  @Test func neitherPillEverEntersTheBandOrLeavesTheDisplay() {
+  @Test func neitherPillEverEntersTheBandOrLeavesTheDisplay() throws {
     let free = Rect(x: 0, y: band, width: display.width, height: display.height - band)
     for y in stride(from: 0.0, through: 960, by: 7) {
       for height in [4.0, 18, 37, 60, 300, 982] {
         for x in [0.0, 700, 1500] {
           let crop = Rect(x: x, y: y, width: 12, height: min(height, display.height - y))
           let placed = place(crop)
-          let pills = [Rect(origin: placed.label!, size: label), Rect(origin: placed.breadcrumb!, size: breadcrumb)]
+          let labelOrigin = try #require(placed.label, "crop \(crop)")
+          let breadcrumbOrigin = try #require(placed.breadcrumb, "crop \(crop)")
+          let pills = [Rect(origin: labelOrigin, size: label), Rect(origin: breadcrumbOrigin, size: breadcrumb)]
           for pill in pills { #expect(free.contains(pill), "crop \(crop) put a pill at \(pill)") }
         }
       }

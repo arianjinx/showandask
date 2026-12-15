@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct DragSnap {
+struct DragSnap {
   let display = Rect(x: 0, y: 0, width: 1440, height: 900)
   let grid = PixelGrid(scale: 2)
   let card = Candidate(id: 1, frame: Rect(x: 200, y: 200, width: 300, height: 200), source: .element, name: "Card")
@@ -15,7 +15,7 @@ import Testing
     let result = drag(Point(x: 196, y: 150), Point(x: 600, y: 600))
     #expect(result.rect == Rect(x: 200, y: 150, width: 400, height: 450))
     #expect(result.guides == [SnapGuide(edge: .left, position: 200, distancePixels: 8, reason: .candidateEdge)])
-    #expect(!result.equalPadding)
+    #expect(result.equalPadding == false)
   }
 
   @Test func equalPaddingSnapsAndIsReported() {
@@ -32,7 +32,7 @@ import Testing
     let held = drag(Point(x: 196, y: 150), Point(x: 600, y: 600), .noSnap)
     #expect(held.rect == raw)
     #expect(held.guides.isEmpty)
-    #expect(!held.equalPadding)
+    #expect(held.equalPadding == false)
 
     let settingOff = drag(Point(x: 196, y: 150), Point(x: 600, y: 600), snapping: false)
     #expect(settingOff.rect == raw)
@@ -55,8 +55,8 @@ import Testing
 
   @Test func aTinyDragCountsAsAClick() {
     #expect(SnapEngine.isClick(from: Point(x: 100, y: 100), to: Point(x: 103.5, y: 96.5)))
-    #expect(!SnapEngine.isClick(from: Point(x: 100, y: 100), to: Point(x: 104, y: 100)))
-    #expect(!SnapEngine.isClick(from: Point(x: 100, y: 100), to: Point(x: 100, y: 95)))
+    #expect(SnapEngine.isClick(from: Point(x: 100, y: 100), to: Point(x: 104, y: 100)) == false)
+    #expect(SnapEngine.isClick(from: Point(x: 100, y: 100), to: Point(x: 100, y: 95)) == false)
   }
 
   @Test func aDragPastTheDisplayEdgeClamps() {

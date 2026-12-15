@@ -26,13 +26,12 @@ enum OwnersDesk {
   static let hiddenAmp = windows[2]
 }
 
-@Suite struct Occlusion {
-  @Test func theOwnersDeskOutlinesTheFrontWindowNotTheSmallerOneBehindIt() {
+struct Occlusion {
+  @Test(arguments: [OwnersDesk.hiddenAmp.frame.center, Point(x: 300, y: 500), Point(x: 1800, y: 1000)])
+  func theOwnersDeskOutlinesTheFrontWindowNotTheSmallerOneBehindIt(point: Point) {
     let index = CandidateIndex(OwnersDesk.windows)
-    for point in [OwnersDesk.hiddenAmp.frame.center, Point(x: 300, y: 500), Point(x: 1800, y: 1000)] {
-      #expect(index.stack(at: point, windowsOnly: false) == [OwnersDesk.rex], "at \(point)")
-      #expect(index.stack(at: point, windowsOnly: true) == [OwnersDesk.rex], "at \(point)")
-    }
+    #expect(index.stack(at: point, windowsOnly: false) == [OwnersDesk.rex])
+    #expect(index.stack(at: point, windowsOnly: true) == [OwnersDesk.rex])
   }
 
   /// A front window over a larger back window, both read by Accessibility, and a Vision rectangle in both.
@@ -73,7 +72,7 @@ enum OwnersDesk {
 
   @Test func dragEdgesSnapOnlyToWhatCanBeSeen() {
     var index = CandidateIndex(OwnersDesk.windows)
-    #expect(!index.visible.contains(OwnersDesk.hiddenAmp))
+    #expect(index.visible.contains(OwnersDesk.hiddenAmp) == false)
     #expect(index.visible.contains(OwnersDesk.rex))
     index = Self.desk(frontElements: [Self.frontButton])
     #expect(Set(index.visible.map(\.name)) == ["Front", "Back", "Front button", "Back button", "Back pane"])

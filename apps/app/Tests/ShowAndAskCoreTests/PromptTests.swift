@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Prompt {
+struct Prompt {
   @Test func linesStartingWithANumberCarryTheirMarker() {
     let lines = PromptComposer.lines(of: "Fix these:\n1. the button\n12. the label\n3.\n4.no space\n05. zero\n")
     #expect(lines == [

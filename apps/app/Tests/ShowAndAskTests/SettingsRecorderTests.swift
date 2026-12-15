@@ -5,7 +5,7 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct SettingsRecorder {
+struct SettingsRecorder {
   @Test func aKeyPressBecomesACombo() {
     let combo = KeyPress.combo(keyCode: 21, flags: [.command, .shift, .capsLock])
     #expect(combo == KeyCombo(keyCode: 21, modifiers: [.command, .shift]))

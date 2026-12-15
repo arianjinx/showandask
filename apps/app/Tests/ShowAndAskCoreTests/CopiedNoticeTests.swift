@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct CopiedNoticeWords {
+struct CopiedNoticeWords {
   @Test func saysWhatWasCopied() {
     #expect(CopiedNotice.text(promptCopied: true, delivery: .copy, saveFailed: false) == "Copied image and prompt")
     #expect(CopiedNotice.text(promptCopied: false, delivery: .copy, saveFailed: false) == "Copied image")
@@ -22,7 +22,7 @@ import Testing
     #expect(ShotDelivery(savesOnly: false, settings: settings) == .copyAndSave)
     #expect(ShotDelivery(savesOnly: true, settings: settings) == .save)
     #expect(ShotDelivery.copyAndSave.copies && ShotDelivery.copyAndSave.saves)
-    #expect(!ShotDelivery.save.copies && !ShotDelivery.copy.saves)
+    #expect(ShotDelivery.save.copies == false && ShotDelivery.copy.saves == false)
   }
 
   @Test func countsDownInWholeSecondsAndSaysPausedWhileHovered() {

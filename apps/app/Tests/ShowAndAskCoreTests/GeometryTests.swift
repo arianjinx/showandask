@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Geometry {
+struct Geometry {
   @Test func aTwoXGridRoundsEdgesToHalfPoints() {
     let grid = PixelGrid(scale: 2)
     let rect = grid.round(Rect(x: 10.3, y: 4.74, width: 100.1, height: 50))

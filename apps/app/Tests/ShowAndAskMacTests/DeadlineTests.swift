@@ -3,12 +3,12 @@ import Testing
 
 @testable import ShowAndAskMac
 
-@Suite struct DeadlineSuite {
+struct DeadlineSuite {
   @Test func workThatIgnoresTheCancelTimesOutOnTime() async {
     let start = ContinuousClock.now
     await #expect(throws: CaptureError.timedOut) {
       try await withDeadline(.milliseconds(50)) { () async throws -> Int in
-        await Task.detached { try? await Task.sleep(for: .seconds(3)) }.value
+        await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in }
         return 1
       }
     }

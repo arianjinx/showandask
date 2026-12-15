@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct ShotEdit {
+struct ShotEdit {
   let base = Shot(displayID: 1, scale: 2, selection: Rect(x: 100, y: 100, width: 400, height: 300))
 
   @Test func addingAssignsIncreasingIDs() {
@@ -14,10 +14,10 @@ import Testing
 
   @Test func knowsWhenARedactionHidesPixels() {
     let (boxed, _) = base.adding(.box(Rect(x: 120, y: 120, width: 50, height: 40)), color: .red)
-    #expect(!boxed.hasRedactions)
+    #expect(boxed.hasRedactions == false)
     let (redacted, id) = boxed.adding(.redact(Rect(x: 200, y: 200, width: 50, height: 40)), color: .red)
     #expect(redacted.hasRedactions)
-    #expect(!redacted.removing(id).hasRedactions)
+    #expect(redacted.removing(id).hasRedactions == false)
   }
 
   @Test func moveResizeRecolorAndRemove() {

@@ -5,7 +5,7 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct Menu {
+struct Menu {
   static let handBuilt = ShortcutSet(bindings: [
     .captureArea: KeyCombo(keyCode: 0, modifiers: [.command, .option]),
     .captureFullScreen: KeyCombo(keyCode: 1, modifiers: [.control, .command]),
@@ -44,10 +44,11 @@ import Testing
     #expect(MenuModel.settingsRow.shortcut.text == "⌘,")
   }
 
-  @Test func theSeparatorFollowsRepeatLastArea() {
+  @Test func theSeparatorFollowsRepeatLastArea() throws {
     let rows = Self.model().rows
-    let at = rows.firstIndex { $0 == nil }
-    #expect(at != nil && rows[at! - 1]?.title == "Repeat Last Area")
+    let at = try #require(rows.firstIndex(where: { $0 == nil }))
+    try #require(at > 0)
+    #expect(rows[at - 1]?.title == "Repeat Last Area")
   }
 
   @Test func laterItemsAreShownDisabled() {
@@ -72,7 +73,7 @@ import Testing
   @Test func warnsWhenTakeoverWaitsOnTheSystemKeys() {
     let takeover = KeySet.choosing(systemKeys: true, in: AppSettings())
     #expect(Self.model(settings: takeover, systemKeysOn: true).warnsAboutSystemKeys)
-    #expect(!Self.model(settings: takeover, systemKeysOn: false).warnsAboutSystemKeys)
-    #expect(!Self.model(settings: AppSettings(), systemKeysOn: true).warnsAboutSystemKeys)
+    #expect(Self.model(settings: takeover, systemKeysOn: false).warnsAboutSystemKeys == false)
+    #expect(Self.model(settings: AppSettings(), systemKeysOn: true).warnsAboutSystemKeys == false)
   }
 }

@@ -3,7 +3,7 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@Suite struct VisionRectangles {
+struct VisionRectangles {
   @Test func normalizedBottomLeftBoxesBecomeTopLeftPoints() {
     let bounds = Rect(x: 0, y: 0, width: 1000, height: 500)
     let frame = VisionCandidates.frame(normalized: CGRect(x: 0.125, y: 0.25, width: 0.25, height: 0.5), in: bounds)
@@ -34,9 +34,9 @@ import Testing
   }
 
   private static func drawCard(_ card: Rect, canvasWidth: Int, canvasHeight: Int) -> CGImage? {
-    guard let context = CGContext(
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(
       data: nil, width: canvasWidth, height: canvasHeight, bitsPerComponent: 8, bytesPerRow: 0,
-      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
     ) else { return nil }
     context.setFillColor(gray: 0.45, alpha: 1)
     context.fill(CGRect(x: 0, y: 0, width: canvasWidth, height: canvasHeight))

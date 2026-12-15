@@ -5,13 +5,13 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct ThumbnailTiming {
+struct ThumbnailTiming {
   static let start = Date(timeIntervalSinceReferenceDate: 0)
 
   @Test func hidesAfterSixSeconds() {
     let clock = ThumbnailClock(startingAt: Self.start)
     #expect(clock.deadline == Self.start.addingTimeInterval(6))
-    #expect(!clock.isExpired(at: Self.start.addingTimeInterval(5.9)))
+    #expect(clock.isExpired(at: Self.start.addingTimeInterval(5.9)) == false)
     #expect(clock.isExpired(at: Self.start.addingTimeInterval(6)))
   }
 
@@ -19,10 +19,10 @@ import Testing
     var clock = ThumbnailClock(startingAt: Self.start)
     clock.pause(at: Self.start.addingTimeInterval(2))
     #expect(clock.deadline == nil)
-    #expect(!clock.isExpired(at: Self.start.addingTimeInterval(60)))
+    #expect(clock.isExpired(at: Self.start.addingTimeInterval(60)) == false)
     clock.resume(at: Self.start.addingTimeInterval(60))
     #expect(clock.deadline == Self.start.addingTimeInterval(64))
-    #expect(!clock.isExpired(at: Self.start.addingTimeInterval(63.9)))
+    #expect(clock.isExpired(at: Self.start.addingTimeInterval(63.9)) == false)
     #expect(clock.isExpired(at: Self.start.addingTimeInterval(64)))
   }
 
@@ -35,14 +35,14 @@ import Testing
 }
 
 @MainActor
-@Suite struct ThumbnailGestures {
+struct ThumbnailGestures {
   @Test func leftDismissesAndAnyOtherWayDragsTheFile() {
     #expect(ThumbnailGesture.classify(dx: -3, dy: 2) == .undecided)
     #expect(ThumbnailGesture.classify(dx: -10, dy: 3) == .dismiss)
     #expect(ThumbnailGesture.classify(dx: 10, dy: 0) == .dragFile)
     #expect(ThumbnailGesture.classify(dx: -4, dy: 12) == .dragFile)
     #expect(ThumbnailGesture.dismisses(dx: -40))
-    #expect(!ThumbnailGesture.dismisses(dx: -20))
+    #expect(ThumbnailGesture.dismisses(dx: -20) == false)
   }
 
   @Test func sitsBottomLeftAndFitsTheBox() {

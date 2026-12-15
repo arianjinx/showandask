@@ -4,7 +4,7 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct KeySetRules {
+struct KeySetRules {
   static let custom = ShortcutSet(bindings: [.captureArea: KeyCombo(keyCode: 21, modifiers: [.command, .option])])
 
   static func settings(useSystemKeys: Bool) -> AppSettings {
@@ -29,13 +29,13 @@ import Testing
     let on = KeySet.choosing(systemKeys: true, in: Self.settings(useSystemKeys: false))
     #expect(on.useSystemKeys && on.shortcuts == .takeover)
     let off = KeySet.choosing(systemKeys: false, in: on)
-    #expect(!off.useSystemKeys && off.shortcuts == .fallback)
+    #expect(off.useSystemKeys == false && off.shortcuts == .fallback)
   }
 
   @Test func takeoverIsUnfinishedWhileTheSystemKeysAreOn() {
     #expect(KeySet.takeoverUnfinished(Self.settings(useSystemKeys: true), systemKeysOn: true))
-    #expect(!KeySet.takeoverUnfinished(Self.settings(useSystemKeys: true), systemKeysOn: false))
-    #expect(!KeySet.takeoverUnfinished(Self.settings(useSystemKeys: false), systemKeysOn: true))
+    #expect(KeySet.takeoverUnfinished(Self.settings(useSystemKeys: true), systemKeysOn: false) == false)
+    #expect(KeySet.takeoverUnfinished(Self.settings(useSystemKeys: false), systemKeysOn: true) == false)
   }
 
   @Test func aRecordedKeyNeedsAModifierAndNoOtherActionsKey() {

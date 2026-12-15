@@ -3,14 +3,14 @@ import Testing
 
 @testable import ShowAndAskMac
 
-@Suite struct SystemKeys {
+struct SystemKeys {
   private func entry(_ enabled: Int) -> [String: Any] {
     ["enabled": NSNumber(value: enabled), "value": ["parameters": [52, 21, 1_179_648], "type": "standard"]]
   }
 
   @Test func everyScreenshotKeyOffMeansFree() {
     let hotKeys: [String: Any] = ["28": entry(0), "29": entry(0), "30": entry(0), "31": entry(0), "184": entry(0), "64": entry(1)]
-    #expect(!SystemScreenshotKeys.anyEnabled(in: hotKeys))
+    #expect(SystemScreenshotKeys.anyEnabled(in: hotKeys) == false)
   }
 
   @Test func oneKeyStillOnCounts() {
@@ -26,11 +26,11 @@ import Testing
   }
 }
 
-@Suite struct SystemKeysSwitch {
+struct SystemKeysSwitch {
   @Test func turningOffFreesEveryKeyAndLeavesOthersAlone() {
     let other: [String: Any] = ["enabled": NSNumber(value: 1)]
     let next = SystemScreenshotKeys.setting(["64": other], enabled: false)
-    #expect(!SystemScreenshotKeys.anyEnabled(in: next))
+    #expect(SystemScreenshotKeys.anyEnabled(in: next) == false)
     #expect((next["64"] as? [String: Any])?["enabled"] as? NSNumber == 1)
   }
 
@@ -50,7 +50,7 @@ import Testing
   }
 }
 
-@Suite struct SystemKeysRestore {
+struct SystemKeysRestore {
   private func entry(_ enabled: Int) -> [String: Any] {
     ["enabled": NSNumber(value: enabled), "value": ["parameters": [52, 21, 1_179_648], "type": "standard"]]
   }

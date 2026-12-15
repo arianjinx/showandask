@@ -3,7 +3,7 @@ import ShowAndAskCore
 @testable import ShowAndAskMac
 import Testing
 
-@Suite struct WindowCandidateRules {
+struct WindowCandidateRules {
   private let ownPID: pid_t = 42
   private let display = DisplayInfo(id: 2, quartzFrame: CGRect(x: 1512, y: 0, width: 1920, height: 1080), scale: 1)
 
@@ -64,7 +64,7 @@ import Testing
   }
 }
 
-@Suite struct AccessibilityTarget {
+struct AccessibilityTarget {
   private let ownPID: pid_t = 42
   private let point = CGPoint(x: 500, y: 400)
   private let frame = CGRect(x: 100, y: 100, width: 800, height: 600)

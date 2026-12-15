@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct CaptionSize {
+struct CaptionSize {
   @Test func scalesWithWidthAndNeverBelow12() {
     #expect(CaptionMetrics.fontPixels(imageWidth: 100, scale: 1) == 13)
     #expect(CaptionMetrics.fontPixels(imageWidth: 857, scale: 1) == 13)

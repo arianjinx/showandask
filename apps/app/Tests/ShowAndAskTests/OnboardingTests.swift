@@ -4,7 +4,7 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct OnboardingSteps {
+struct OnboardingSteps {
   static func next(_ step: OnboardingStep, _ event: OnboardingEvent, systemKeysOn: Bool = true) -> OnboardingStep {
     OnboardingFlow.next(from: step, on: event, systemKeysOn: systemKeysOn)
   }
@@ -29,7 +29,7 @@ import Testing
     #expect(Self.next(.keys, .useFallback) == .ready)
     #expect(Self.next(.freeingKeys, .useFallback) == .ready)
     let fallback = OnboardingFlow.settings(after: .useFallback, KeySet.choosing(systemKeys: true, in: AppSettings()))
-    #expect(!fallback.useSystemKeys && fallback.shortcuts == .fallback)
+    #expect(fallback.useSystemKeys == false && fallback.shortcuts == .fallback)
     let takeover = OnboardingFlow.settings(after: .useScreenshotKeys, AppSettings())
     #expect(takeover.useSystemKeys && takeover.shortcuts == .takeover)
   }

@@ -3,7 +3,7 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@Suite struct Caption {
+struct Caption {
   static let frozen = RenderTestImages.flatDisplay(width: 800, height: 600, scale: 2)
   static let selection = Rect(x: 50, y: 50, width: 200, height: 100)
 

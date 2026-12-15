@@ -3,17 +3,16 @@ import ShowAndAskCore
 import ShowAndAskMac
 import Testing
 
-@Suite struct Export {
-  @Test func twoXIsTwiceThePointSize() throws {
+struct Export {
+  @Test(arguments: [1.0, 2.0])
+  func twoXIsTwiceThePointSize(displayScale: Double) throws {
     let selection = Rect(x: 10, y: 12, width: 260, height: 140)
-    for displayScale in [1.0, 2.0] {
-      let frozen = RenderTestImages.flatDisplay(width: Int(400 * displayScale), height: Int(300 * displayScale), scale: displayScale)
-      let shot = Shot(displayID: 1, scale: displayScale, selection: selection)
-      let twoX = try #require(ShotRenderer.render(shot, from: frozen, options: RenderOptions(exportScale: 2, caption: false)))
-      let oneX = try #require(ShotRenderer.render(shot, from: frozen, options: RenderOptions(exportScale: 1, caption: false)))
-      #expect((twoX.width, twoX.height) == (520, 280))
-      #expect((oneX.width, oneX.height) == (260, 140))
-    }
+    let frozen = RenderTestImages.flatDisplay(width: Int(400 * displayScale), height: Int(300 * displayScale), scale: displayScale)
+    let shot = Shot(displayID: 1, scale: displayScale, selection: selection)
+    let twoX = try #require(ShotRenderer.render(shot, from: frozen, options: RenderOptions(exportScale: 2, caption: false)))
+    let oneX = try #require(ShotRenderer.render(shot, from: frozen, options: RenderOptions(exportScale: 1, caption: false)))
+    #expect((twoX.width, twoX.height) == (520, 280))
+    #expect((oneX.width, oneX.height) == (260, 140))
   }
 
   @Test func pngRoundTripsTheImage() throws {

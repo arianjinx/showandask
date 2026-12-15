@@ -32,7 +32,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   return machine
 }
 
-@Suite struct OverlayFlow {
+struct OverlayFlow {
   @Test func escCancelsFromEveryPhase() {
     var annotating = opened()
     annotating.send(.take(option: false))
@@ -188,7 +188,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
     let machine = opened()
     let scene = OverlayScene(machine, display: main.id)
     #expect(scene.neighbors == [window.frame])
-    #expect(!scene.neighbors.contains(card.frame))
+    #expect(scene.neighbors.contains(card.frame) == false)
     let windowMode = opened(.window)
     #expect(OverlayScene(windowMode, display: main.id).neighbors.isEmpty)
   }
@@ -225,7 +225,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   }
 }
 
-@Suite struct WindowPeekFlow {
+struct WindowPeekFlow {
   @Test func holdingCommandOutlinesTheWholeWindowAndReleasingRestoresTheElement() {
     var machine = opened()
     #expect(OverlayScene(machine, display: main.id).outline == card.frame)
@@ -292,7 +292,7 @@ private func opened(commandHeld: Bool) -> OverlayMachine {
   @Test func elementModeHintListsCommandClickForWholeWindow() {
     let items = OverlayScene.Hint.choosing(windowMode: false, paddingOn: false).items
     #expect(items[1] == HintItem("⌘ click", "Whole window"))
-    #expect(!items.contains { $0.key == "Space" })
+    #expect(items.contains(where: { $0.key == "Space" }) == false)
     #expect(OverlayScene.Hint.choosing(windowMode: true, paddingOn: false).items.map(\.key) == ["⏎", "drag", "Space", "P", "esc"])
   }
 }

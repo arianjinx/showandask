@@ -6,7 +6,7 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct PromptKeys {
+struct PromptKeys {
   @Test func returnCopiesAndShiftReturnAddsALine() throws {
     let view = try AnnotateFixture.view()
     var copied: [Shot] = []

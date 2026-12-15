@@ -5,7 +5,7 @@ import Testing
 @testable import ShowAndAsk
 
 @MainActor
-@Suite struct SettingsStoreSaving {
+struct SettingsStoreSaving {
   @Test func aChangeSurvivesANewStore() throws {
     let suite = "showandask.tests"
     let defaults = try #require(UserDefaults(suiteName: suite))

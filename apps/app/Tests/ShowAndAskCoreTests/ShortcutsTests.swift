@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Shortcuts {
+struct Shortcuts {
   private func combo(_ keyCode: UInt32, _ modifiers: KeyModifiers) -> KeyCombo {
     KeyCombo(keyCode: keyCode, modifiers: modifiers)
   }
@@ -17,17 +17,17 @@ import Testing
     #expect(ShortcutSet.fallback.bindings[.captureArea] == combo(0x13, [.command, .shift]))
   }
 
-  @Test func controlAddedToACaptureKeySavesUnlessAnotherActionHasThatKey() {
+  @Test func controlAddedToACaptureKeySavesUnlessAnotherActionHasThatKey() throws {
     #expect(ShortcutSet.takeover.savingBindings.mapValues(\.display) == [
       .captureArea: "⌃⇧⌘4", .captureFullScreen: "⌃⇧⌘3",
     ])
     #expect(ShortcutSet.fallback.savingBindings.mapValues(\.display) == [.captureFullScreen: "⌃⌥⇧⌘2"])
     var set = ShortcutSet.takeover
-    try? set.bind(.captureArea, to: combo(KeyCode.digit4, [.control, .option]))
+    try set.bind(.captureArea, to: combo(KeyCode.digit4, [.control, .option]))
     #expect(set.savingBindings[.captureArea] == nil)
   }
 
-  @Test func aConflictIsRefused() {
+  @Test func aConflictIsRefused() throws {
     var set = ShortcutSet.fallback
     let fullScreenKey = combo(KeyCode.digit2, [.option, .command, .shift])
     #expect(throws: ShortcutConflict.usedBy(.captureFullScreen)) {
@@ -39,7 +39,8 @@ import Testing
     #expect(throws: Never.self) { try set.bind(.repeatLastArea, to: free) }
     #expect(set.bindings[.repeatLastArea] == free)
 
-    #expect(throws: Never.self) { try set.bind(.captureArea, to: set.bindings[.captureArea]!) }
+    let area = try #require(set.bindings[.captureArea])
+    #expect(throws: Never.self) { try set.bind(.captureArea, to: area) }
   }
 
   @Test func displayUsesMacOrder() {

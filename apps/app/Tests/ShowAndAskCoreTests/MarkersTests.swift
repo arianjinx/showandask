@@ -1,7 +1,7 @@
 import ShowAndAskCore
 import Testing
 
-@Suite struct Markers {
+struct Markers {
   private func shot(withMarkers count: Int) -> Shot {
     var shot = Shot(displayID: 1, scale: 2, selection: Rect(x: 0, y: 0, width: 400, height: 300))
     for index in 0..<count {
@@ -29,34 +29,34 @@ import Testing
     #expect(PromptComposer.lines(of: third.shot.prompt).map(\.marker) == [1, 2, 3])
   }
 
-  @Test func deletingMarkerTwoRenumbersTheRest() {
+  @Test func deletingMarkerTwoRenumbersTheRest() throws {
     let shot = shot(withMarkers: 3)
     #expect(shot.prompt == "1. note 1\n2. note 2\n3. note 3")
-    let markerTwo = shot.annotations.first { $0.markerNumber == 2 }!
+    let markerTwo = try #require(shot.annotations.first(where: { $0.markerNumber == 2 }))
     let after = shot.removing(markerTwo.id)
     #expect(after.markerNumbers == [1, 2])
     #expect(after.prompt == "1. note 1\n2. note 3")
-    let movedMarker = after.annotations.first { $0.markerNumber == 2 }!
+    let movedMarker = try #require(after.annotations.first(where: { $0.markerNumber == 2 }))
     #expect(movedMarker.bounds.center == Point(x: 40, y: 10))
   }
 
-  @Test func numbersKeepCountingPastNine() {
+  @Test func numbersKeepCountingPastNine() throws {
     let shot = shot(withMarkers: 12)
     #expect(shot.markerNumbers == Array(1...12))
     let lines = PromptComposer.lines(of: shot.prompt)
     #expect(lines.map(\.marker) == Array(1...12).map(Optional.some))
     #expect(lines[10] == PromptLine(marker: 11, text: "note 11"))
-    let markerTen = shot.annotations.first { $0.markerNumber == 10 }!
+    let markerTen = try #require(shot.annotations.first(where: { $0.markerNumber == 10 }))
     let after = MarkerNumbering.remove(markerTen.id, from: shot)
     #expect(after.markerNumbers == Array(1...11))
     #expect(PromptComposer.lines(of: after.prompt)[9] == PromptLine(marker: 10, text: "note 11"))
     #expect(MarkerNumbering.addMarker(to: after, at: .zero, color: .red).shot.prompt.hasSuffix("\n12. "))
   }
 
-  @Test func deletingAMarkerWhoseLineWasEditedAwayKeepsOtherText() {
+  @Test func deletingAMarkerWhoseLineWasEditedAwayKeepsOtherText() throws {
     var shot = shot(withMarkers: 2)
     shot.prompt = "intro\n2. note 2"
-    let markerOne = shot.annotations.first { $0.markerNumber == 1 }!
+    let markerOne = try #require(shot.annotations.first(where: { $0.markerNumber == 1 }))
     #expect(shot.removing(markerOne.id).prompt == "intro\n1. note 2")
   }
 }
