@@ -52,7 +52,8 @@ final class OverlayCanvas: NSView {
     guideLines.lineWidth = Metric.guideWidth
     let layers: [CALayer] = [dim, neighborLines, crop, outline, selection, guideLines]
       + [label, breadcrumb, sizeLabel, equalPadding].map(\.layer) + guideLabels.map(\.layer) + [loupe.layer, loupe.label]
-    layers.forEach(layer!.addSublayer)
+    guard let root = layer else { preconditionFailure("wantsLayer gives the canvas its backing layer") }
+    layers.forEach(root.addSublayer)
   }
 
   @available(*, unavailable)
@@ -96,6 +97,7 @@ final class OverlayCanvas: NSView {
     }
   }
 
+  /// The crop is solid and tinted. The element sits dashed inside it, and drops out when ⌥ makes them equal.
   func draw(_ scene: OverlayScene) {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -108,7 +110,6 @@ final class OverlayCanvas: NSView {
     dim.frame = area
     dim.path = dimPath
 
-    // The crop is solid and tinted. The element sits dashed inside it, and drops out when ⌥ makes them equal.
     crop.path = scene.crop.map { CGPath(rect: $0.overlayFrame, transform: nil) }
     outline.path = scene.outline == scene.crop ? nil : scene.outline.map { CGPath(rect: $0.overlayFrame, transform: nil) }
     drawNeighbors(scene.neighbors)

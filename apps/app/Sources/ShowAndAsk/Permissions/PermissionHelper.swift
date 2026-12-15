@@ -14,46 +14,44 @@ final class PermissionHelper {
   /// How long to wait for Settings to appear after opening it.
   private static let missesBeforeGiveUp = 80
 
-  private var permission: Permission?
-  private var panel: PermissionHelperPanel?
-  private var watcher: PermissionWatcher?
-  private var timer: Timer?
-  private var seenSettings = false
-  private var misses = 0
+  /// One walk-through in progress: the card, the grant watcher, the timer that pins the card to
+  /// Settings, and how many reads in a row found no Settings window.
+  private struct Walkthrough {
+    let panel: PermissionHelperPanel
+    let watcher: PermissionWatcher
+    let timer: Timer
+    var seenSettings = false
+    var misses = 0
+  }
+
+  private var walkthrough: Walkthrough?
 
   /// The one entry point for every place that opens a Privacy pane.
   func guide(_ permission: Permission) {
     guard !permission.isGranted else { return }
     dismiss()
-    self.permission = permission
     permission.request()
     permission.openSettings()
     let panel = PermissionHelperPanel(
       offersRelaunchLink: permission == .screenRecording,
       onClose: { [weak self] in self?.dismiss() },
       onRelaunch: { AppRelaunch.relaunch() })
-    self.panel = panel
     let watcher = PermissionWatcher(permission) { [weak self] outcome in self?.handle(outcome) }
     watcher.start()
-    self.watcher = watcher
     let timer = Timer(timeInterval: Self.trackInterval, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.track() }
     }
     timer.tolerance = Self.trackInterval / 4
     RunLoop.main.add(timer, forMode: .common)
-    self.timer = timer
+    walkthrough = Walkthrough(panel: panel, watcher: watcher, timer: timer)
   }
 
   func dismiss() {
-    timer?.invalidate()
-    timer = nil
-    watcher?.stop()
-    watcher = nil
-    panel?.orderOut(nil)
-    panel = nil
-    permission = nil
-    seenSettings = false
-    misses = 0
+    guard let walkthrough else { return }
+    walkthrough.timer.invalidate()
+    walkthrough.watcher.stop()
+    walkthrough.panel.orderOut(nil)
+    self.walkthrough = nil
   }
 
   private func handle(_ outcome: PermissionWatcher.Outcome) {
@@ -63,19 +61,21 @@ final class PermissionHelper {
       SystemStatus.shared.refresh()
       NSApp.activate()
     case .needsRelaunch:
-      panel?.set(.relaunch)
+      walkthrough?.panel.set(.relaunch)
     }
   }
 
   private func track() {
-    guard let panel else { return }
+    guard let panel = walkthrough?.panel else { return }
     guard let settings = SettingsWindowLocator.frame() else {
-      misses += 1
-      if seenSettings ? misses >= Self.missesBeforeGone : misses >= Self.missesBeforeGiveUp { dismiss() }
+      walkthrough?.misses += 1
+      if let walkthrough, walkthrough.misses >= (walkthrough.seenSettings ? Self.missesBeforeGone : Self.missesBeforeGiveUp) {
+        dismiss()
+      }
       return
     }
-    misses = 0
-    seenSettings = true
+    walkthrough?.misses = 0
+    walkthrough?.seenSettings = true
     guard SettingsWindowLocator.isFrontmost else {
       panel.orderOut(nil)
       return

@@ -25,10 +25,16 @@ enum SettingsPane: String, CaseIterable {
     case .output: .shareUp
     }
   }
+}
 
-  @ViewBuilder
-  func view(store: SettingsStore, onRecording: @escaping (Bool) -> Void) -> some View {
-    switch self {
+/// One pane as the Settings window hosts it, one concrete type for every pane.
+struct SettingsPage: View {
+  let pane: SettingsPane
+  let store: SettingsStore
+  let onRecording: (Bool) -> Void
+
+  var body: some View {
+    switch pane {
     case .general: GeneralPane(store: store, status: .shared)
     case .shortcuts: ShortcutsPane(store: store, status: .shared, onRecording: onRecording)
     case .capture: CapturePane(store: store)

@@ -25,7 +25,7 @@ final class AnnotateToolbar: NSVisualEffectView {
   var onUndo: (() -> Void)?
   var onRedo: (() -> Void)?
 
-  private var toolButtons: [Tool: NSButton] = [:]
+  private var toolButtons: [Tool: ToolButton] = [:]
   private var swatches: [MarkColor: SwatchButton] = [:]
   private let undoButton = NSButton()
   private let redoButton = NSButton()
@@ -64,7 +64,7 @@ final class AnnotateToolbar: NSVisualEffectView {
   required init?(coder: NSCoder) { fatalError("AnnotateToolbar is built in code") }
 
   func show(tool: Tool, color: MarkColor, canUndo: Bool, canRedo: Bool) {
-    for (each, button) in toolButtons { (button as? ToolButton)?.isActive = each == tool }
+    for (each, button) in toolButtons { button.isActive = each == tool }
     for (each, swatch) in swatches { swatch.isCurrent = each == color }
     undoButton.isEnabled = canUndo
     redoButton.isEnabled = canRedo
@@ -171,8 +171,6 @@ final class ToolButton: NSButton {
 
   /// The glyph and letter are display only, so every click lands on the button.
   override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
-
-  
 }
 
 /// One of the four colors, a dot that gets a ring while it is the current color.

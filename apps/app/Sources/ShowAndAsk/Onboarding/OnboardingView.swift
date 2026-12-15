@@ -223,8 +223,8 @@ struct KeycapChip: View {
     .monospacedDigit()
     .padding(.horizontal, 6)
     .padding(.vertical, 2)
-    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.background))
-    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(.separator))
+    .background { RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.background) }
+    .overlay { RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(.separator) }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel([keys, second.map { "then " + $0 }].compactMap { $0 }.joined(separator: " "))
   }

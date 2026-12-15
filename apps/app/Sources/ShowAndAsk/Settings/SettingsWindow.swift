@@ -11,12 +11,12 @@ final class SettingsWindow: NSObject, NSToolbarDelegate, NSWindowDelegate {
   private let window = NSWindow(
     contentRect: NSRect(x: 0, y: 0, width: 480, height: 300), styleMask: [.titled, .closable], backing: .buffered, defer: true)
   private let toolbar = NSToolbar(identifier: "ShowAndAskSettings")
-  private let pages: [SettingsPane: NSHostingController<AnyView>]
+  private let pages: [SettingsPane: NSHostingController<SettingsPage>]
   private var shown = false
 
   init(store: SettingsStore, onRecording: @escaping (Bool) -> Void) {
     pages = Dictionary(uniqueKeysWithValues: SettingsPane.allCases.map { pane in
-      let page = NSHostingController(rootView: AnyView(pane.view(store: store, onRecording: onRecording)))
+      let page = NSHostingController(rootView: SettingsPage(pane: pane, store: store, onRecording: onRecording))
       page.sizingOptions = [.preferredContentSize]
       return (pane, page)
     })
