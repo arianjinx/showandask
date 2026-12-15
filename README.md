@@ -4,7 +4,7 @@
 
 macOS menu bar screenshot tool that turns a capture into a ready-to-paste AI prompt. One native Swift binary.
 
-<!-- Screenshot slot: save docs/screenshot.png, a capture being marked up with its prompt, then put ![A ShowAndAsk capture marked up with its prompt](docs/screenshot.png) here. -->
+![ShowAndAsk's markup toolbar and prompt panel](docs/screenshot.png)
 
 Press ⌘⇧4, click the window or element you mean, mark it up, type what you want, and press ⏎. One paste puts the picture, your marks and your words into any AI chat, coding agent or ticket.
 
