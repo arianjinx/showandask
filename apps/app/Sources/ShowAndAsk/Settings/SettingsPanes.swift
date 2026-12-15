@@ -139,7 +139,7 @@ struct GeneralPane: View {
   }
 }
 
-/// One permission: what it unlocks, and either Allowed or the button that walks through the grant.
+/// One permission: what it unlocks in one line, and either Allowed or the button that walks through the grant.
 struct PermissionRow: View {
   let permission: Permission
   let granted: Bool
@@ -155,7 +155,7 @@ struct PermissionRow: View {
       }
     } label: {
       Label {
-        RowLabel(title: permission.name, subtitle: granted ? permission.unlocks : permission.unlocks + " " + permission.without)
+        RowLabel(title: permission.name, subtitle: permission.unlocks)
       } icon: {
         Image(systemName: permission.symbol).foregroundStyle(.tint)
       }
@@ -187,9 +187,7 @@ struct ShortcutsPane: View {
             symbol: "info.circle", tint: .secondary, action: "Turn On macOS Keys", systemKeys: true)
         }
       } footer: {
-        Text(
-          "When on, \(KeySet.display(.captureArea, in: .takeover)) opens ShowAndAsk in place of the macOS tool, and \(KeySet.display(.captureFullScreen, in: .takeover)) captures the full screen. When off, ShowAndAsk uses \(KeySet.display(.captureArea, in: .fallback))."
-        )
+        Text("When off, ShowAndAsk uses \(KeySet.display(.captureArea, in: .fallback)).")
           .foregroundStyle(.secondary)
       }
       Section {
@@ -262,17 +260,18 @@ struct CapturePane: View {
   var body: some View {
     PaneFrame {
       Section {
-        LabeledContent("Snap padding around elements") {
+        LabeledContent {
           HStack {
             Text("\(Int(store.settings.padding)) pt").monospacedDigit()
             Stepper("Snap padding around elements", value: $store.settings.padding, in: AppSettings.paddingRange, step: 1)
               .labelsHidden()
           }
+        } label: {
+          RowLabel(title: "Snap padding around elements", subtitle: "A click takes an element tight. Press P while choosing to add this.")
         }
-        Toggle("Edge snapping", isOn: $store.settings.edgeSnapping)
-      } footer: {
-        Text("Clicks take a window or element tight. Press P while choosing to add this much space on every side. Edge snapping pulls the edge you drag to nearby edges.")
-          .foregroundStyle(.secondary)
+        Toggle(isOn: $store.settings.edgeSnapping) {
+          RowLabel(title: "Edge snapping", subtitle: "The edge you drag pulls to nearby edges")
+        }
       }
     }
   }
