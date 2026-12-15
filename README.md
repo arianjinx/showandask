@@ -18,8 +18,7 @@ ShowAndAsk runs in the menu bar and calls no AI model itself. Your screenshots s
 
 ShowAndAsk needs macOS 26 or later on a Mac with Apple silicon. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu or its Settings.
 
-> [!NOTE]
-> If macOS says it could not verify that ShowAndAsk is free of malware, open System Settings › Privacy & Security, scroll down and select Open Anyway next to ShowAndAsk. Then open ShowAndAsk again. macOS asks this only once, and only for a build that Apple has not notarized.
+Each release is signed and notarized by Apple, so it opens with no warning. A Homebrew cask is planned for a later release; until then, install from the DMG.
 
 ## Use
 
