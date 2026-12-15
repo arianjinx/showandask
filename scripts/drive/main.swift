@@ -1,0 +1,200 @@
+// The verification driver. scripts/drive.sh compiles it with the app's own shell files, so every render goes
+// through the real StatusMenu, OnboardingView, Settings panes, PermissionNotice, HintBar, ThumbnailCard and
+// AnnotateToolbar, drawn offscreen with cacheDisplay under each appearance.
+import AppKit
+import ShowAndAskCore
+import ShowAndAskMac
+import SwiftUI
+
+let looks: [(String, NSAppearance.Name)] = [("light", .aqua), ("dark", .darkAqua)]
+
+func write(_ rep: NSBitmapImageRep, _ path: String) {
+  try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+  print("wrote \(path)")
+}
+
+/// Lays out `view` in a window that is never shown, then draws it with the window background behind it.
+func snapshot(_ view: NSView, _ look: NSAppearance.Name, _ path: String, background: NSColor? = .windowBackgroundColor) {
+  let window = NSWindow(contentRect: NSRect(origin: .zero, size: view.frame.size), styleMask: [.borderless], backing: .buffered, defer: false)
+  window.appearance = NSAppearance(named: look)
+  let holder = NSView(frame: NSRect(origin: .zero, size: view.frame.size))
+  holder.wantsLayer = true
+  NSAppearance(named: look)!.performAsCurrentDrawingAppearance {
+    holder.layer?.backgroundColor = (background ?? .clear).cgColor
+  }
+  view.frame.origin = .zero
+  holder.addSubview(view)
+  window.contentView = holder
+  holder.layoutSubtreeIfNeeded()
+  RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+  holder.layoutSubtreeIfNeeded()
+  let rep = holder.bitmapImageRepForCachingDisplay(in: holder.bounds)!
+  NSAppearance(named: look)!.performAsCurrentDrawingAppearance { holder.cacheDisplay(in: holder.bounds, to: rep) }
+  write(rep, path)
+  view.removeFromSuperview()
+  window.close()
+}
+
+func hosted(_ view: some View, width: CGFloat? = nil) -> NSView {
+  let host = NSHostingView(rootView: view)
+  let size = host.fittingSize
+  host.frame = NSRect(x: 0, y: 0, width: width ?? size.width, height: size.height)
+  return host
+}
+
+func freshStore(_ change: (inout AppSettings) -> Void = { _ in }) -> SettingsStore {
+  let defaults = UserDefaults(suiteName: "drive.\(UUID().uuidString)")!
+  let store = SettingsStore(defaults: defaults)
+  change(&store.settings)
+  return store
+}
+
+func mirror<T>(_ value: Any, _ name: String, as type: T.Type) -> T {
+  Mirror(reflecting: value).children.first { $0.label == name }!.value as! T
+}
+
+/// The status item's own image, tinted the way the menu bar tints a template image, on a light and a dark bar,
+/// at rest and in the accent color while a capture is open.
+func glyph(_ directory: String) {
+  let menu = StatusMenu(model: { MenuModel(settings: AppSettings(), active: .fallback, granted: [], systemKeysOn: false) }, perform: { _ in })
+  let item = mirror(menu, "item", as: NSStatusItem.self)
+  let image = item.button!.image!
+  let scale: CGFloat = 4, bar: CGFloat = 24, cell: CGFloat = 60
+  let states: [(String, NSColor?)] = [("idle", nil), ("capturing", .controlAccentColor)]
+  let width = cell * CGFloat(states.count * 2), height = bar
+  let rep = NSBitmapImageRep(
+    bitmapDataPlanes: nil, pixelsWide: Int(width * scale), pixelsHigh: Int(height * scale), bitsPerSample: 8,
+    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+  rep.size = NSSize(width: width, height: height)
+  NSGraphicsContext.saveGraphicsState()
+  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+  var x: CGFloat = 0
+  for (_, tint) in states {
+    for (barColor, ink) in [(NSColor(white: 0.93, alpha: 1), NSColor.black), (NSColor(white: 0.16, alpha: 1), NSColor.white)] {
+      barColor.setFill()
+      NSRect(x: x, y: 0, width: cell, height: bar).fill()
+      let tinted = NSImage(size: image.size, flipped: false) { rect in
+        image.draw(in: rect)
+        (tint ?? ink).set()
+        rect.fill(using: .sourceAtop)
+        return true
+      }
+      tinted.draw(at: NSPoint(x: x + (cell - image.size.width) / 2, y: (bar - image.size.height) / 2), from: .zero, operation: .sourceOver, fraction: 1)
+      x += cell
+    }
+  }
+  NSGraphicsContext.restoreGraphicsState()
+  print("glyph \(image.size.width)x\(image.size.height) pt, states \(states.map(\.0).joined(separator: ", ")), light bar then dark bar")
+  write(rep, "\(directory)/glyph.png")
+}
+
+func render(_ directory: String) {
+  try! FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+  glyph(directory)
+  let status = SystemStatus.shared
+  let steps: [(String, OnboardingStep, Bool)] = [
+    ("keys", .keys, false), ("freeing", .freeingKeys, false), ("ready", .ready, false), ("relaunched", .ready, true),
+  ]
+  for (name, look) in looks {
+    for (step, value, relaunched) in steps {
+      let view = OnboardingView(store: freshStore(), status: status, relaunched: relaunched, finish: {}, step: value)
+      snapshot(hosted(view), look, "\(directory)/onboarding-\(step)-\(name).png")
+    }
+    for pane in SettingsPane.allCases {
+      snapshot(hosted(pane.view(store: freshStore(), onRecording: { _ in })), look, "\(directory)/settings-\(pane.rawValue)-\(name).png")
+    }
+    let rows = PaneFrame {
+      Section("Allowed") {
+        ForEach(Permission.allCases, id: \.self) { PermissionRow(permission: $0, granted: true) }
+      }
+      Section("Missing") {
+        ForEach(Permission.allCases, id: \.self) { PermissionRow(permission: $0, granted: false) }
+      }
+    }
+    snapshot(hosted(rows), look, "\(directory)/settings-permission-rows-\(name).png")
+    for markUp in [false, true] {
+      let notice = PermissionNotice(canMarkUpCopiedImage: markUp, onOpenSettings: {}, onMarkUp: {}, onCancel: {})
+      notice.frame = NSRect(x: 0, y: 0, width: 620, height: 440)
+      snapshot(notice, look, "\(directory)/notice-screen-recording\(markUp ? "-markup" : "")-\(name).png", background: .systemTeal)
+    }
+    for offer in [false, true] {
+      let bar = HintBar()
+      _ = bar.show(.choosing(windowMode: false, paddingOn: false))
+      bar.showsAccessibilityNotice = offer
+      bar.frame.size = bar.fittingSize
+      snapshot(bar, look, "\(directory)/hintbar\(offer ? "-accessibility" : "")-\(name).png", background: .systemTeal)
+    }
+    let helper = PermissionHelperPanel(offersRelaunchLink: true, onClose: {}, onRelaunch: {})
+    let content = helper.contentView!
+    content.frame = NSRect(origin: .zero, size: PermissionHelperPanel.size)
+    snapshot(content, look, "\(directory)/helper-\(name).png", background: .systemTeal)
+    let card = ThumbnailCard()
+    let size = card.arrange(forImage: CGSize(width: 320, height: 200))
+    card.frame = NSRect(origin: .zero, size: size)
+    card.picture.image = NSImage(size: NSSize(width: 320, height: 200), flipped: false) { rect in
+      NSColor.systemIndigo.setFill()
+      rect.fill()
+      NSColor.white.setFill()
+      rect.insetBy(dx: 40, dy: 40).fill()
+      return true
+    }
+    card.show(promptCopied: true, delivery: .copy, saveFailed: false)
+    card.showCountdown(left: 4, paused: false)
+    snapshot(card, look, "\(directory)/thumbnail-\(name).png", background: .systemTeal)
+    let toolbar = AnnotateToolbar()
+    toolbar.show(tool: .arrow, color: MarkColor.allCases[0], canUndo: true, canRedo: false)
+    snapshot(toolbar, look, "\(directory)/toolbar-\(name).png", background: .systemTeal)
+  }
+}
+
+func describe(_ item: NSMenuItem) -> String {
+  if item.isSeparatorItem { return "  ────" }
+  var line = "  " + (item.attributedTitle?.string.replacingOccurrences(of: "\t", with: "  ") ?? item.title)
+  if let badge = item.badge?.stringValue { line += "   [\(badge)]" }
+  if !item.keyEquivalent.isEmpty {
+    let mask = item.keyEquivalentModifierMask
+    let mods = [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+      .filter { mask.contains($0.0) }.map(\.1).joined()
+    line += "   \(mods)\(item.keyEquivalent.uppercased())"
+  }
+  if !item.isEnabled { line += "   (dimmed)" }
+  if item.isHidden { line += "   (hidden outside the installed app)" }
+  if let subtitle = item.subtitle { line += "\n      \(subtitle)" }
+  return line
+}
+
+func menus() {
+  let takeover = KeySet.choosing(systemKeys: true, in: AppSettings())
+  let all = Set(Permission.allCases)
+  let states: [(String, AppSettings, Set<Permission>, Bool)] = [
+    ("Ready, screenshot keys taken over", takeover, all, false),
+    ("Screen Recording missing", takeover, [.accessibility], false),
+    ("Accessibility missing only", takeover, [.screenRecording], false),
+    ("Takeover chosen, macOS keys still on", takeover, all, true),
+    ("Fallback keys", AppSettings(), all, true),
+  ]
+  for (name, settings, granted, systemKeysOn) in states {
+    let menu = StatusMenu(model: {
+      MenuModel(settings: settings, active: KeySet.active(settings, systemKeysOn: systemKeysOn), granted: granted, systemKeysOn: systemKeysOn)
+    }, perform: { _ in })
+    let nsMenu = mirror(menu, "menu", as: NSMenu.self)
+    menu.menuNeedsUpdate(nsMenu)
+    print("\(name):")
+    nsMenu.items.map(describe).forEach { print($0) }
+    print("")
+  }
+}
+
+func alert() {
+  let alert = GeneralPane.resetAlert()
+  print(alert.messageText)
+  print(alert.informativeText)
+  print(alert.buttons.map(\.title).joined(separator: " | "))
+}
+
+NSApplication.shared.setActivationPolicy(.accessory)
+switch CommandLine.arguments[1] {
+case "render": render(CommandLine.arguments[2])
+case "menus": menus()
+default: alert()
+}
