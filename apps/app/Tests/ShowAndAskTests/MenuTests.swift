@@ -26,12 +26,12 @@ import Testing
       func key(_ action: ShortcutAction) -> String { set.bindings[action]?.display ?? "" }
       let area = key(.captureArea)
       let expected: [(String, String)] = [
-        ("Capture area", area),
-        ("Capture window or element", area.isEmpty ? "" : "\(area)  Space"),
-        ("Capture full screen", key(.captureFullScreen)),
-        ("Repeat last area", key(.repeatLastArea)),
-        ("Open tray", key(.openTray)),
-        ("Copy tray as one image", ""),
+        ("Capture Area", area),
+        ("Capture Window or Element", area.isEmpty ? "" : "\(area)  Space"),
+        ("Capture Full Screen", key(.captureFullScreen)),
+        ("Repeat Last Area", key(.repeatLastArea)),
+        ("Open Tray", key(.openTray)),
+        ("Copy Tray as One Image", ""),
       ]
       #expect(rows.map(\.title) == expected.map(\.0))
       #expect(rows.map(\.shortcut.text) == expected.map(\.1))
@@ -47,14 +47,14 @@ import Testing
   @Test func theSeparatorFollowsRepeatLastArea() {
     let rows = Self.model().rows
     let at = rows.firstIndex { $0 == nil }
-    #expect(at != nil && rows[at! - 1]?.title == "Repeat last area")
+    #expect(at != nil && rows[at! - 1]?.title == "Repeat Last Area")
   }
 
   @Test func laterItemsAreShownDisabled() {
     let rows = Self.model().rows.compactMap { $0 }
     let enabled = rows.filter(\.isEnabled).map(\.title)
-    #expect(enabled == ["Capture area", "Capture window or element", "Capture full screen"])
-    #expect(rows.first { $0.title == "Capture window or element" }?.command == .capture(.window))
+    #expect(enabled == ["Capture Area", "Capture Window or Element", "Capture Full Screen"])
+    #expect(rows.first { $0.title == "Capture Window or Element" }?.command == .capture(.window))
   }
 
   @Test func headerAsksOnlyForScreenRecording() {

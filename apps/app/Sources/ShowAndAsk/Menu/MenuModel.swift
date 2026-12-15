@@ -56,11 +56,11 @@ enum MenuStatus: Hashable {
   }
 }
 
-/// Everything the status menu shows, as plain values. MENU-2, T1.2, T1.4.
+/// Everything the status menu shows, as plain values, with menu titles in title case. MENU-2, T1.2, T1.4.
 struct MenuModel: Hashable {
   static let appName = "ShowAndAsk"
-  static let keysWarning = "macOS screenshot keys are still on"
-  static let keysWarningDetail = "Click to turn them off and use \(KeySet.display(.captureArea, in: .takeover))"
+  static let keysWarning = "Turn Off macOS Screenshot Keys"
+  static let keysWarningDetail = "macOS still uses \(KeySet.display(.captureArea, in: .takeover)), so ShowAndAsk uses \(KeySet.display(.captureArea, in: .fallback)) for now"
 
   var status: MenuStatus
   /// Takeover is chosen but macOS still owns the screenshot keys. Section 11.
@@ -78,13 +78,13 @@ struct MenuModel: Hashable {
     func key(_ action: ShortcutAction) -> MenuShortcut { active.bindings[action].map(MenuShortcut.global) ?? .none }
     let area = active.bindings[.captureArea].map(MenuShortcut.globalThenSpace) ?? .none
     return [
-      MenuRow(title: ShortcutAction.captureArea.title, shortcut: key(.captureArea), command: .capture(.area), isEnabled: true),
-      MenuRow(title: "Capture window or element", shortcut: area, command: .capture(.window), isEnabled: true),
-      MenuRow(title: ShortcutAction.captureFullScreen.title, shortcut: key(.captureFullScreen), command: .capture(.fullScreen), isEnabled: true),
-      MenuRow(title: ShortcutAction.repeatLastArea.title, shortcut: key(.repeatLastArea), command: .repeatLastArea, isEnabled: false),
+      MenuRow(title: "Capture Area", shortcut: key(.captureArea), command: .capture(.area), isEnabled: true),
+      MenuRow(title: "Capture Window or Element", shortcut: area, command: .capture(.window), isEnabled: true),
+      MenuRow(title: "Capture Full Screen", shortcut: key(.captureFullScreen), command: .capture(.fullScreen), isEnabled: true),
+      MenuRow(title: "Repeat Last Area", shortcut: key(.repeatLastArea), command: .repeatLastArea, isEnabled: false),
       nil,
-      MenuRow(title: ShortcutAction.openTray.title, shortcut: key(.openTray), command: .openTray, isEnabled: false),
-      MenuRow(title: "Copy tray as one image", shortcut: .none, command: .copyTray, isEnabled: false),
+      MenuRow(title: "Open Tray", shortcut: key(.openTray), command: .openTray, isEnabled: false),
+      MenuRow(title: "Copy Tray as One Image", shortcut: .none, command: .copyTray, isEnabled: false),
     ]
   }
 
