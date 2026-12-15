@@ -128,6 +128,7 @@ private func carbonHotkeyPressed(
 public enum SystemScreenshotKeys {
   static let domain = "com.apple.symbolichotkeys"
   static let key = "AppleSymbolicHotKeys"
+  static let savedFlagsKey = "screenshotKeysBeforeTakeover"
   /// Each screenshot shortcut's id and its macOS default: character, virtual key code, modifier mask.
   /// ⇧⌘3 save, ⌃⇧⌘3 copy, ⇧⌘4 save, ⌃⇧⌘4 copy, ⇧⌘5 options.
   static let defaults: [String: [Int]] = [
@@ -149,13 +150,22 @@ public enum SystemScreenshotKeys {
     }
   }
 
-  /// `hotKeys` with every screenshot shortcut switched to `enabled`. A missing entry gets the macOS default
-  /// keys, and a user's own keys for that shortcut are kept. Other shortcuts are untouched.
-  static func setting(_ hotKeys: [String: Any]?, enabled: Bool) -> [String: Any] {
+  /// Each screenshot shortcut's on or off state, so turning them back on can return each to what it was.
+  static func flags(in hotKeys: [String: Any]?) -> [String: Bool] {
+    defaults.keys.reduce(into: [:]) { flags, id in
+      let entry = hotKeys?[id] as? [String: Any]
+      flags[id] = (entry?["enabled"] as? NSNumber)?.boolValue ?? true
+    }
+  }
+
+  /// `hotKeys` with every screenshot shortcut switched to `enabled`. Turning them on restores `before`, the
+  /// state saved when ShowAndAsk took the keys, so one the user had turned off stays off. A missing entry gets
+  /// the macOS default keys, and a user's own keys for that shortcut are kept. Other shortcuts are untouched.
+  static func setting(_ hotKeys: [String: Any]?, enabled: Bool, before: [String: Bool]? = nil) -> [String: Any] {
     var next = hotKeys ?? [:]
     for (id, parameters) in defaults {
       var entry = next[id] as? [String: Any] ?? [:]
-      entry["enabled"] = NSNumber(value: enabled)
+      entry["enabled"] = NSNumber(value: enabled && (before?[id] ?? true))
       if entry["value"] == nil { entry["value"] = ["parameters": parameters, "type": "standard"] }
       next[id] = entry
     }
@@ -166,8 +176,13 @@ public enum SystemScreenshotKeys {
   /// boxes in Keyboard Shortcuts › Screenshots. Returns whether they now match. ONB-2, SET-2.
   @discardableResult
   public static func setEnabled(_ enabled: Bool) -> Bool {
-    CFPreferencesSetAppValue(key as CFString, setting(current(), enabled: enabled) as CFDictionary, domain as CFString)
+    let now = current()
+    let store = UserDefaults.standard
+    if !enabled, anyEnabled(in: now) { store.set(flags(in: now), forKey: savedFlagsKey) }
+    let before = enabled ? store.dictionary(forKey: savedFlagsKey) as? [String: Bool] : nil
+    CFPreferencesSetAppValue(key as CFString, setting(now, enabled: enabled, before: before) as CFDictionary, domain as CFString)
     CFPreferencesAppSynchronize(domain as CFString)
+    if enabled { store.removeObject(forKey: savedFlagsKey) }
     let apply = Process()
     apply.executableURL = URL(fileURLWithPath: activateSettings)
     apply.arguments = ["-u"]

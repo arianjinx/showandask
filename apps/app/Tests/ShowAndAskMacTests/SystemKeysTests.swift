@@ -49,3 +49,23 @@ import Testing
     #expect(SystemScreenshotKeys.anyEnabled(in: next))
   }
 }
+
+@Suite struct SystemKeysRestore {
+  private func entry(_ enabled: Int) -> [String: Any] {
+    ["enabled": NSNumber(value: enabled), "value": ["parameters": [52, 21, 1_179_648], "type": "standard"]]
+  }
+
+  @Test func turningBackOnLeavesAKeyTheUserHadOffStillOff() {
+    let mine: [String: Any] = ["28": entry(1), "29": entry(1), "30": entry(1), "31": entry(0), "184": entry(1)]
+    let before = SystemScreenshotKeys.flags(in: mine)
+    let off = SystemScreenshotKeys.setting(mine, enabled: false)
+    let back = SystemScreenshotKeys.setting(off, enabled: true, before: before)
+    #expect(SystemScreenshotKeys.flags(in: back) == ["28": true, "29": true, "30": true, "31": false, "184": true])
+  }
+
+  @Test func withNothingSavedEveryKeyComesBackOn() {
+    let off = SystemScreenshotKeys.setting(nil, enabled: false)
+    let back = SystemScreenshotKeys.setting(off, enabled: true)
+    #expect(SystemScreenshotKeys.flags(in: back).values.allSatisfy { $0 })
+  }
+}
