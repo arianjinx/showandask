@@ -36,6 +36,8 @@ final class OverlayCanvas: NSView {
 
   var frozen: CGImage?
   var scale = 2.0
+  /// The menu bar and notch band the hover labels stay out of, read once per capture, never on hover.
+  var topBand = 0.0
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -135,26 +137,32 @@ final class OverlayCanvas: NSView {
     neighborLines.path = path
   }
 
+  /// The label and the breadcrumb stay out of the menu bar and the notch, so they never cover the menus. CAP-4.
   private func drawHoverLabels(_ scene: OverlayScene, in area: CGRect) {
-    guard let frame = scene.crop?.overlayFrame else {
+    guard let crop = scene.crop else {
       label.isHidden = true
       breadcrumb.isHidden = true
       return
     }
-    if let text = scene.label {
-      let size = label.set(text, chips: scene.labelChips)
-      let above = frame.minY - Metric.labelGap - size.height
-      label.place(at: CGPoint(x: frame.minX, y: above >= area.minY ? above : frame.minY + Metric.labelGap), inside: area)
-    } else {
-      label.isHidden = true
+    let labelSize = scene.label.map { label.set($0, chips: scene.labelChips) }
+    let breadcrumbSize = scene.breadcrumb.isEmpty ? nil : breadcrumb.set(path: scene.breadcrumb, chips: ["↑", "↓"])
+    let placement = HoverLabels.place(
+      label: labelSize.map { Size(width: $0.width, height: $0.height) },
+      breadcrumb: breadcrumbSize.map { Size(width: $0.width, height: $0.height) }, around: crop,
+      in: Rect(x: area.minX, y: area.minY, width: area.width, height: area.height), reserved: topBand)
+    for (pill, origin) in [(label, placement.label), (breadcrumb, placement.breadcrumb)] {
+      guard let origin else {
+        pill.isHidden = true
+        continue
+      }
+      pill.place(at: CGPoint(x: origin.x, y: origin.y), inside: area)
     }
-    if !scene.breadcrumb.isEmpty {
-      let size = breadcrumb.set(path: scene.breadcrumb, chips: ["↑", "↓"])
-      let below = frame.maxY + Metric.labelGap
-      breadcrumb.place(at: CGPoint(x: frame.minX, y: below + size.height <= area.maxY ? below : frame.maxY - Metric.labelGap - size.height), inside: area)
-    } else {
-      breadcrumb.isHidden = true
-    }
+  }
+
+  /// The points at the top of `screen` that the menu bar or the notch cover, also while the menu bar hides.
+  static func topBand(of screen: NSScreen?) -> Double {
+    guard let screen else { return 0 }
+    return max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top)
   }
 
   private func drawGuides(_ scene: OverlayScene, in area: CGRect) {

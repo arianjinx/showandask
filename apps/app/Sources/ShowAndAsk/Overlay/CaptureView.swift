@@ -42,6 +42,7 @@ final class CaptureView: NSView {
   func prepare(frozen: CGImage?, scale: Double, elementsAvailable: Bool) {
     canvas.frozen = frozen
     canvas.scale = scale
+    canvas.topBand = OverlayCanvas.topBand(of: window?.screen)
     hintBar.showsAccessibilityNotice = !elementsAvailable
     scene = nil
     spaceHeld = false
@@ -68,6 +69,7 @@ final class CaptureView: NSView {
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    canvas.topBand = OverlayCanvas.topBand(of: window?.screen)
     canvas.applyColors()
   }
 

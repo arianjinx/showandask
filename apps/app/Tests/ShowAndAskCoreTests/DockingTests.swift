@@ -55,3 +55,63 @@ import Testing
     #expect(chrome.toolbar.intersection(chrome.panel) == nil)
   }
 }
+
+/// A 14-inch MacBook Pro: the menu bar and the notch fill the top 37 points. CAP-4.
+@Suite struct HoverLabelPlacing {
+  let display = Rect(x: 0, y: 0, width: 1512, height: 982)
+  let band = 37.0
+  let label = Size(width: 180, height: 22)
+  let breadcrumb = Size(width: 240, height: 20)
+
+  private func place(_ crop: Rect, reserved: Double? = nil) -> HoverLabelPlacement {
+    HoverLabels.place(label: label, breadcrumb: breadcrumb, around: crop, in: display, reserved: reserved ?? band)
+  }
+
+  @Test func labelAboveAndBreadcrumbBelowWhenThereIsRoom() {
+    let placed = place(Rect(x: 200, y: 300, width: 600, height: 400))
+    #expect(placed.label == Point(x: 200, y: 272))
+    #expect(placed.breadcrumb == Point(x: 200, y: 706))
+  }
+
+  @Test func aMaximizedWindowKeepsItsLabelInsideAndOffTheMenuBar() {
+    let placed = place(Rect(x: 0, y: 37, width: 1512, height: 945))
+    #expect(placed.label == Point(x: 0, y: 43))
+    #expect(placed.breadcrumb == Point(x: 0, y: 956))
+  }
+
+  @Test func theMenuBarItselfGetsItsLabelBelowIt() {
+    let placed = place(Rect(x: 0, y: 0, width: 1512, height: 37))
+    #expect(placed.label == Point(x: 0, y: 43))
+    #expect(placed.breadcrumb == Point(x: 0, y: 71))
+  }
+
+  @Test func aShortElementUnderTheMenuBarGetsItsLabelBelowIt() {
+    let placed = place(Rect(x: 300, y: 40, width: 80, height: 18))
+    #expect(placed.label == Point(x: 300, y: 64))
+    #expect(placed.breadcrumb == Point(x: 300, y: 92))
+  }
+
+  @Test func theLabelStaysOnTheDisplayAtTheRightEdge() {
+    #expect(place(Rect(x: 1450, y: 500, width: 62, height: 100)).label?.x == 1332)
+  }
+
+  @Test func aDisplayWithNoBandUsesItsVeryTop() {
+    let placed = place(Rect(x: 0, y: 0, width: 800, height: 600), reserved: 0)
+    #expect(placed.label == Point(x: 0, y: 6))
+    #expect(placed.breadcrumb == Point(x: 0, y: 606))
+  }
+
+  @Test func neitherPillEverEntersTheBandOrLeavesTheDisplay() {
+    let free = Rect(x: 0, y: band, width: display.width, height: display.height - band)
+    for y in stride(from: 0.0, through: 960, by: 7) {
+      for height in [4.0, 18, 37, 60, 300, 982] {
+        for x in [0.0, 700, 1500] {
+          let crop = Rect(x: x, y: y, width: 12, height: min(height, display.height - y))
+          let placed = place(crop)
+          let pills = [Rect(origin: placed.label!, size: label), Rect(origin: placed.breadcrumb!, size: breadcrumb)]
+          for pill in pills { #expect(free.contains(pill), "crop \(crop) put a pill at \(pill)") }
+        }
+      }
+    }
+  }
+}
