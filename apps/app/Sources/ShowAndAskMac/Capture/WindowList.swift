@@ -42,9 +42,10 @@ public struct WindowRecord: Hashable, Sendable {
     )
   }
 
-  /// "Safari — Page title", or the app name alone when the window has no title.
+  /// "Safari — Page title", the app name alone when the window has no title, or "Menu bar".
   public var displayName: String {
-    switch (ownerName.isEmpty, title.isEmpty) {
+    if layer == WindowCandidates.menuBarLayer { return "Menu bar" }
+    return switch (ownerName.isEmpty, title.isEmpty) {
     case (false, false): "\(ownerName) — \(title)"
     case (true, false): title
     default: ownerName
@@ -55,13 +56,17 @@ public struct WindowRecord: Hashable, Sendable {
 /// The rules that turn the window server's list into snapping candidates. CAP-3.
 public enum WindowCandidates {
   public static let normalLayer = 0
+  public static let menuBarLayer = Int(CGWindowLevelForKey(.mainMenuWindow))
   public static let minimumSide = 40.0
 
-  /// Normal-layer, visible, not tiny windows of other apps, keeping the window server's front-to-back order.
-  public static func eligible(_ records: [WindowRecord], excludingPID ownPID: pid_t) -> [WindowRecord] {
+  /// The visible menu bar, and every visible, not tiny normal-layer window, ShowAndAsk's own Settings
+  /// and About included, keeping the window server's front-to-back order. The overlay and thumbnail sit
+  /// above the normal layer, so they never count.
+  public static func eligible(_ records: [WindowRecord]) -> [WindowRecord] {
     records.filter { record in
-      record.layer == normalLayer && record.ownerPID != ownPID && record.alpha > 0
-        && record.quartzFrame.width >= minimumSide && record.quartzFrame.height >= minimumSide
+      guard record.alpha > 0 else { return false }
+      if record.layer == menuBarLayer { return true }
+      return record.layer == normalLayer && record.quartzFrame.width >= minimumSide && record.quartzFrame.height >= minimumSide
     }
   }
 
@@ -113,7 +118,7 @@ public final class WindowList: @unchecked Sendable {
   }
 
   private func load() {
-    let fresh = WindowCandidates.eligible(Self.onScreenRecords(), excludingPID: getpid())
+    let fresh = WindowCandidates.eligible(Self.onScreenRecords())
     records.withLock { $0 = fresh }
   }
 

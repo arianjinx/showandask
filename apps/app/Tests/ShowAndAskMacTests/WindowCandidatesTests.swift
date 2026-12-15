@@ -13,17 +13,19 @@ import Testing
     WindowRecord(id: id, ownerPID: pid, ownerName: owner, title: title, quartzFrame: frame, layer: layer, alpha: alpha)
   }
 
-  @Test func keepsOnlyNormalVisibleWindowsOfOtherApps() {
+  @Test func keepsNormalVisibleWindowsOfEveryAppAndTheMenuBar() {
     let frame = CGRect(x: 1600, y: 100, width: 800, height: 600)
     let records = [
       window(1, frame: frame),
       window(2, frame: frame, layer: 25),
-      window(3, pid: ownPID, frame: frame),
+      window(3, pid: ownPID, owner: "ShowAndAsk", title: "Settings", frame: frame),
       window(4, frame: CGRect(x: 1600, y: 100, width: 30, height: 600)),
       window(5, frame: frame, alpha: 0),
-      window(6, frame: frame),
+      window(6, pid: ownPID, frame: frame, layer: 3),
+      window(7, pid: 1, owner: "Window Server", title: "Menubar", frame: CGRect(x: 0, y: 0, width: 1512, height: 33), layer: 24),
+      window(8, frame: frame, layer: 1001),
     ]
-    #expect(WindowCandidates.eligible(records, excludingPID: ownPID).map(\.id) == [1, 6])
+    #expect(WindowCandidates.eligible(records).map(\.id) == [1, 3, 7])
   }
 
   @Test func candidatesAreDisplayLocalFrontToBackAndCutToTheDisplay() {
@@ -41,6 +43,7 @@ import Testing
   @Test func namesJoinTheAppAndTheTitle() {
     #expect(window(1, owner: "Safari", title: "Page title", frame: .zero).displayName == "Safari — Page title")
     #expect(window(1, owner: "Finder", title: "", frame: .zero).displayName == "Finder")
+    #expect(window(1, owner: "Window Server", title: "Menubar", frame: .zero, layer: 24).displayName == "Menu bar")
   }
 
   @Test func parsesTheWindowServerInfo() {

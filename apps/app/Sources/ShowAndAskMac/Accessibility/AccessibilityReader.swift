@@ -32,8 +32,8 @@ struct AccessibilityReader {
     var pid: pid_t = 0
     AXUIElementGetPid(hit, &pid)
     if pid == getpid() {
-      let windows = WindowCandidates.eligible(WindowList.onScreenRecords(), excludingPID: pid)
-      guard let other = windows.first(where: { $0.quartzFrame.contains(point) }),
+      let windows = WindowCandidates.eligible(WindowList.onScreenRecords())
+      guard let other = windows.first(where: { $0.quartzFrame.contains(point) }), other.ownerPID != pid,
         let otherHit = hitTest(AXUIElementCreateApplication(other.ownerPID), at: point)
       else { return nil }
       hit = otherHit

@@ -11,6 +11,8 @@ Checks only a person on a real Mac can run. Tick each one with the date and the 
 - [ ] After granting Screen Recording and pressing Restart ShowAndAsk, a small window confirms Screen Recording is on. ONB-3
 - [ ] ⌘⇧4 shows the dimmed frozen overlay on every display, with no visible delay. CAP-1
 - [ ] Hover outlines windows; with Accessibility, buttons inside cards; ↑ goes to the parent. CAP-4, CAP-5
+- [ ] Hovering the menu bar outlines it as Menu bar, and its shot shows every menu bar icon, the ShowAndAsk icon included. CAP-1, CAP-3
+- [ ] With Settings, About or onboarding open, hover outlines that window and its shot shows it; the overlay, the thumbnail and the permission card never show in a shot. CAP-1, CAP-3
 - [ ] Space toggles window mode. CAP-7
 - [ ] Dragging near a card edge snaps with a pink guide; holding ⌘ releases it. SEL-1
 - [ ] The loupe and the size label follow the drag. SEL-3

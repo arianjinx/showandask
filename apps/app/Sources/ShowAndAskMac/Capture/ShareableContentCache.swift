@@ -16,34 +16,47 @@ enum ScreenTint {
   }
 }
 
-/// What a capture needs from the shareable content: each display, and the apps to leave out of it:
-/// ShowAndAsk itself and any app tinting that display.
+/// Which of ShowAndAsk's own windows a capture shows: its menu bar icon and its normal windows, such as
+/// Settings, About and onboarding. The overlay, the thumbnail, the permission card and open menus sit on
+/// other levels and stay out, so a shot never shows the tool taking it. CAP-1.
+enum OwnWindows {
+  static let normalLayer = 0
+  static let statusItemLayer = Int(CGWindowLevelForKey(.statusWindow))
+
+  static func showsInCapture(layer: Int) -> Bool {
+    layer == normalLayer || layer == statusItemLayer
+  }
+}
+
+/// What a capture needs from the shareable content: each display, and the windows to leave out of it:
+/// ShowAndAsk's capture tools and any window tinting that display.
 /// ScreenCaptureKit does not mark these objects Sendable, but they are never mutated after the fetch.
 struct CaptureTargets: @unchecked Sendable {
   let displays: [CGDirectDisplayID: SCDisplay]
-  let excluded: [CGDirectDisplayID: [SCRunningApplication]]
+  let excluded: [CGDirectDisplayID: [SCWindow]]
+  let tools: Set<CGWindowID>
 
   init(_ content: SCShareableContent, ownPID: pid_t) {
     displays = Dictionary(content.displays.map { ($0.displayID, $0) }, uniquingKeysWith: { first, _ in first })
-    let own = content.applications.filter { $0.processID == ownPID }
+    let own = content.windows.filter { $0.owningApplication?.processID == ownPID }
+    let toolWindows = own.filter { !OwnWindows.showsInCapture(layer: $0.windowLayer) }
+    tools = Set(toolWindows.map(\.windowID))
     excluded = displays.mapValues { display in
-      let tints = content.windows.compactMap { window -> SCRunningApplication? in
-        guard let app = window.owningApplication, app.processID != ownPID, window.isOnScreen,
-          ScreenTint.isTint(layer: window.windowLayer, frame: window.frame, on: display.frame)
-        else { return nil }
-        return app
+      toolWindows + content.windows.filter { window in
+        guard let app = window.owningApplication, app.processID != ownPID, window.isOnScreen else { return false }
+        return ScreenTint.isTint(layer: window.windowLayer, frame: window.frame, on: display.frame)
       }
-      var seen: Set<pid_t> = []
-      return (own + tints).filter { seen.insert($0.processID).inserted }
     }
   }
 
-  func covers(_ ids: [CGDirectDisplayID]) -> Bool {
-    ids.allSatisfy { displays[$0] != nil }
+  /// True when every display in `ids` is known, and so is every ShowAndAsk tool window on screen, so a
+  /// tool made after the last fetch, such as a new thumbnail, cannot slip into the shot.
+  func covers(_ ids: [CGDirectDisplayID], toolsOnScreen: Set<CGWindowID>) -> Bool {
+    ids.allSatisfy { displays[$0] != nil } && toolsOnScreen.isSubset(of: tools)
   }
 
   func filter(for id: CGDirectDisplayID) -> SCContentFilter? {
-    displays[id].map { SCContentFilter(display: $0, excludingApplications: excluded[id] ?? [], exceptingWindows: []) }
+    displays[id].map { SCContentFilter(display: $0, excludingWindows: excluded[id] ?? []) }
   }
 }
 
@@ -59,9 +72,13 @@ final class ShareableContentCache: Sendable {
     var pending: Task<CaptureTargets, any Error>?
   }
 
-  /// Cached targets when they include every display in `ids`; otherwise waits for a fresh fetch.
+  /// Cached targets when they include every display in `ids` and every ShowAndAsk tool window on screen;
+  /// otherwise waits for a fresh fetch.
   func targets(covering ids: [CGDirectDisplayID]) async throws -> CaptureTargets {
-    if let cached = state.withLock({ $0.targets }), cached.covers(ids) { return cached }
+    let ownPID = getpid()
+    let toolsOnScreen = Set(
+      WindowList.onScreenRecords().filter { $0.ownerPID == ownPID && !OwnWindows.showsInCapture(layer: $0.layer) }.map(\.id))
+    if let cached = state.withLock({ $0.targets }), cached.covers(ids, toolsOnScreen: toolsOnScreen) { return cached }
     return try await refresh().value
   }
 

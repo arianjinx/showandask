@@ -79,7 +79,7 @@ public enum ScreenCapture {
   /// The longest a capture waits for ScreenCaptureKit before it gives up.
   public static let timeLimit: Duration = .seconds(2)
 
-  /// Every display, frozen in parallel at its pixel size, without the cursor or ShowAndAsk's own windows.
+  /// Every display, frozen in parallel at its pixel size, without the cursor or ShowAndAsk's capture tools.
   /// Throws `CaptureError.timedOut` after `timeLimit`, and drops the shareable content fetch that may
   /// have hung, so the next capture starts a fresh one.
   public static func captureAll() async throws -> [FrozenDisplay] {
