@@ -141,11 +141,17 @@ struct OnboardingView: View {
     return store.settings.useSystemKeys ? "Your screenshot keys now open ShowAndAsk" : "ShowAndAsk is ready"
   }
 
+  /// What the app does, one benefit per row, then how permissions work and the one button.
   private var ready: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text(readyTitle).font(.title2.bold())
-      Text("Press \(key(.captureArea, in: active)) to capture an area, or \(key(.captureFullScreen, in: active)) for the full screen.")
-        .fixedSize(horizontal: false, vertical: true)
+      VStack(alignment: .leading, spacing: 12) {
+        benefit(
+          "Press \(key(.captureArea, in: active)) to capture",
+          "It snaps to windows and elements. \(key(.captureFullScreen, in: active)) takes the full screen.")
+        benefit("Mark it up and ask", "Draw on the shot, type your question, press ⏎.")
+        benefit("Paste once", "The shot and your question land in any chat together.")
+      }
       if !relaunched {
         Label {
           Text("ShowAndAsk asks for a permission only when a feature needs it, and keeps working if you say no. A shot leaves this Mac only when you paste it.")
@@ -162,6 +168,14 @@ struct OnboardingView: View {
         Button("Done") { send(.next) }.keyboardShortcut(.defaultAction)
       }
     }
+  }
+
+  private func benefit(_ title: String, _ subtitle: String) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(title).bold()
+      Text(subtitle).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+    .accessibilityElement(children: .combine)
   }
 
   private func choose(_ event: OnboardingEvent) {
