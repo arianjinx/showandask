@@ -15,7 +15,16 @@
     "check": "scripts/verify.sh",
     "bundle": "scripts/bundle.sh",
     "install:app": "scripts/bundle.sh --install",
-    "score": "scripts/score"
+    "score": "scripts/score",
+    "release": "scripts/release.sh"
   },
-  "trustedDependencies": []
+  "trustedDependencies": [],
+  "description": "macOS menu bar screenshot tool that turns a capture into a ready-to-paste AI prompt. One native Swift binary.",
+  "license": "MIT",
+  "cask": {
+    "desc": "Turns screenshots into ready-to-paste AI prompts",
+    "zap": [
+      "~/Library/Caches/me.arianpradana.showandask"
+    ]
+  }
 }
