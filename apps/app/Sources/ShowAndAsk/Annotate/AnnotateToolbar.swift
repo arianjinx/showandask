@@ -9,14 +9,14 @@ final class AnnotateToolbar: NSVisualEffectView {
   private static let buttonSize = 28.0
   private static let toolHeight = 38.0
 
-  private static func look(of tool: Tool) -> (symbol: String, name: String) {
+  private static func look(of tool: Tool) -> (glyph: Glyph, name: String) {
     switch tool {
-    case .arrow: ("arrow.up.right", "Arrow")
-    case .box: ("rectangle", "Box")
-    case .highlight: ("highlighter", "Highlight")
-    case .marker: ("1.circle", "Numbered marker")
-    case .text: ("t.square", "Text")
-    case .redact: ("rectangle.checkered", "Redact")
+    case .arrow: (.arrowUpRight, "Arrow")
+    case .box: (.box, "Box")
+    case .highlight: (.highlighter, "Highlight")
+    case .marker: (.marker, "Numbered marker")
+    case .text: (.text, "Text")
+    case .redact: (.redact, "Redact")
     }
   }
 
@@ -41,8 +41,8 @@ final class AnnotateToolbar: NSVisualEffectView {
 
     let tools = Tool.allCases.map(makeToolButton)
     let colors = MarkColor.allCases.map(makeSwatch)
-    configure(undoButton, symbol: "arrow.uturn.backward", tip: "Undo (⌘Z)", action: #selector(undo))
-    configure(redoButton, symbol: "arrow.uturn.forward", tip: "Redo (⇧⌘Z)", action: #selector(redo))
+    configure(undoButton, glyph: .undo, tip: "Undo (⌘Z)", action: #selector(undo))
+    configure(redoButton, glyph: .redo, tip: "Redo (⇧⌘Z)", action: #selector(redo))
 
     let stack = NSStackView(views: tools + [separator()] + colors + [separator(), undoButton, redoButton])
     stack.orientation = .horizontal
@@ -72,7 +72,7 @@ final class AnnotateToolbar: NSVisualEffectView {
 
   private func makeToolButton(_ tool: Tool) -> NSButton {
     let look = Self.look(of: tool)
-    let button = ToolButton(symbol: look.symbol, key: String(tool.key), name: look.name)
+    let button = ToolButton(glyph: look.glyph, key: String(tool.key), name: look.name)
     button.toolTip = "\(look.name) (\(tool.key))"
     button.target = self
     button.action = #selector(pickTool)
@@ -97,8 +97,8 @@ final class AnnotateToolbar: NSVisualEffectView {
     return swatch
   }
 
-  private func configure(_ button: NSButton, symbol: String, tip: String, action: Selector) {
-    button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
+  private func configure(_ button: NSButton, glyph: Glyph, tip: String, action: Selector) {
+    button.image = glyph.image(16, label: tip)
     button.imagePosition = .imageOnly
     button.bezelStyle = .accessoryBar
     button.isBordered = true
@@ -139,7 +139,7 @@ final class ToolButton: NSButton {
     }
   }
 
-  init(symbol: String, key: String, name: String) {
+  init(glyph: Glyph, key: String, name: String) {
     super.init(frame: .zero)
     title = ""
     isBordered = false
@@ -147,20 +147,19 @@ final class ToolButton: NSButton {
     wantsLayer = true
     layer?.cornerRadius = 6
     layer?.cornerCurve = .continuous
-    glyph.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-      .withSymbolConfiguration(.init(pointSize: 15, weight: .regular))
-    glyph.contentTintColor = .labelColor
+    self.glyph.image = glyph.image(18)
+    self.glyph.contentTintColor = .labelColor
     letter.stringValue = key
     letter.font = .systemFont(ofSize: 8, weight: .medium)
     letter.textColor = .tertiaryLabelColor
     letter.alignment = .center
-    for view in [glyph, letter] {
+    for view in [self.glyph, letter] {
       view.translatesAutoresizingMaskIntoConstraints = false
       addSubview(view)
     }
     NSLayoutConstraint.activate([
-      glyph.centerXAnchor.constraint(equalTo: centerXAnchor),
-      glyph.topAnchor.constraint(equalTo: topAnchor, constant: 5),
+      self.glyph.centerXAnchor.constraint(equalTo: centerXAnchor),
+      self.glyph.topAnchor.constraint(equalTo: topAnchor, constant: 4),
       letter.centerXAnchor.constraint(equalTo: centerXAnchor),
       letter.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -3),
     ])

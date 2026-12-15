@@ -28,13 +28,13 @@ final class ThumbnailCard: NSVisualEffectView {
     layer?.masksToBounds = true
     let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
     dragChip.setContent(
-      leading: Keycap.symbol("circle.grid.3x3.fill", font: font, ink: .white), title: "Drag into any chat", font: font)
+      leading: Keycap.glyph(.dragHandle, font: font, ink: .white), title: "Drag into any chat", font: font)
     copied.font = .systemFont(ofSize: NSFont.systemFontSize - 1, weight: .semibold)
     countdown.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
     countdown.textColor = .secondaryLabelColor
     countdown.alignment = .right
     edit.setLabel(
-      leading: [Keycap.symbol("pencil", font: font)], title: "Edit", trailing: [Keycap.attributed("E", font: font)])
+      leading: [Keycap.glyph(.pencil, font: font)], title: "Edit", trailing: [Keycap.attributed("E", font: font)])
     edit.toolTip = "Edit (E)"
     edit.target = self
     edit.action = #selector(editPressed)
@@ -57,8 +57,8 @@ final class ThumbnailCard: NSVisualEffectView {
   func show(promptCopied: Bool, delivery: ShotDelivery, saveFailed: Bool) {
     let font = copied.font ?? .systemFont(ofSize: 12)
     let mark = saveFailed
-      ? Keycap.symbol("exclamationmark.triangle.fill", font: font, palette: [.black, .systemYellow])
-      : Keycap.symbol("checkmark.circle.fill", font: font, palette: [.white, .systemGreen])
+      ? Keycap.glyph(.warning, font: font, ink: .systemYellow, filled: true, mark: .black)
+      : Keycap.glyph(.check, font: font, ink: .systemGreen, filled: true, mark: .white)
     let text = NSMutableAttributedString(attributedString: mark)
     let words = CopiedNotice.text(promptCopied: promptCopied, delivery: delivery, saveFailed: saveFailed)
     text.append(NSAttributedString(string: "  " + words, attributes: [.font: font, .foregroundColor: NSColor.labelColor]))

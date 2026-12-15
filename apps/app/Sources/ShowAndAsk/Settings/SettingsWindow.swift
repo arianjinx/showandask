@@ -76,7 +76,7 @@ final class SettingsWindow: NSObject, NSToolbarDelegate, NSWindowDelegate {
     guard let pane = SettingsPane(rawValue: itemIdentifier.rawValue) else { return nil }
     let item = NSToolbarItem(itemIdentifier: itemIdentifier)
     item.label = pane.title
-    item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
+    item.image = pane.glyph.image(18, label: pane.title)
     item.target = self
     item.action = #selector(paneChosen(_:))
     return item

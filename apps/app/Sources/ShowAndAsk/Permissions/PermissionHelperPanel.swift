@@ -14,7 +14,7 @@ final class PermissionHelperPanel: NSPanel {
   }
 
   private let hint = NSTextField(labelWithString: "")
-  private let arrow = NSImageView(image: NSImage(systemSymbolName: "arrow.up", accessibilityDescription: nil) ?? NSImage())
+  private let arrow = NSImageView(image: Glyph.arrowUp.image(16))
   private let chip = AppDragChip()
   private let relaunch = NSButton(title: "Restart ShowAndAsk", target: nil, action: nil)
   private let alreadyOn = NSButton(title: "Already on? Restart", target: nil, action: nil)
@@ -66,7 +66,6 @@ final class PermissionHelperPanel: NSPanel {
     card.layer?.cornerRadius = 18
     card.layer?.cornerCurve = .continuous
 
-    arrow.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 14, weight: .bold)
     arrow.contentTintColor = .controlAccentColor
     hint.font = .systemFont(ofSize: 14, weight: .semibold)
     hint.lineBreakMode = .byTruncatingTail
@@ -92,7 +91,7 @@ final class PermissionHelperPanel: NSPanel {
     stack.translatesAutoresizingMaskIntoConstraints = false
     card.addSubview(stack)
 
-    let close = NSButton(image: NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "Close") ?? NSImage(), target: self, action: #selector(closePressed))
+    let close = NSButton(image: Glyph.close.image(16, filled: true, label: "Close"), target: self, action: #selector(closePressed))
     close.isBordered = false
     close.contentTintColor = .tertiaryLabelColor
     close.translatesAutoresizingMaskIntoConstraints = false

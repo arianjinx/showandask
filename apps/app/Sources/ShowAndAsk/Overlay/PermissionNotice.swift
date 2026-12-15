@@ -41,8 +41,7 @@ final class PermissionNotice: NSView {
 
   private func buildCard(canMarkUpCopiedImage: Bool) {
     let permission = Permission.screenRecording
-    let icon = NSImageView(image: NSImage(systemSymbolName: permission.symbol, accessibilityDescription: nil) ?? NSImage())
-    icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 32, weight: .regular)
+    let icon = NSImageView(image: permission.glyph.image(32))
     icon.contentTintColor = .controlAccentColor
     let title = NSTextField(labelWithString: "Allow Screen Recording to capture")
     title.font = .systemFont(ofSize: 15, weight: .semibold)

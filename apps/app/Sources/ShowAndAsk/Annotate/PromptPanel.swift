@@ -222,7 +222,7 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
 
   private func configureButtons() {
     let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize + 1)
-    dragOut.setLabel(leading: [Keycap.symbol("circle.grid.3x3.fill", font: font, ink: .secondaryLabelColor)], title: "Drag out")
+    dragOut.setLabel(leading: [Keycap.glyph(.dragHandle, font: font, ink: .secondaryLabelColor)], title: "Drag out")
     dragOut.toolTip = "Drag the shot into another app"
     dragOut.onPress = { [weak self] event in self?.onDragOut?(event) }
     cancel.setLabel(leading: [Keycap.attributed("esc", font: font)], title: "Cancel")
@@ -230,7 +230,7 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
     cancel.target = self
     cancel.action = #selector(cancelPressed)
     copyButton.setLabel(
-      leading: [Keycap.symbol("doc.on.doc", font: font, ink: .white)], title: "Copy",
+      leading: [Keycap.glyph(.copy, font: font, ink: .white)], title: "Copy",
       trailing: [Keycap.attributed("⏎", font: font, ink: .white)])
     copyButton.toolTip = "Copy image and prompt (⏎)"
     copyButton.target = self
@@ -241,7 +241,7 @@ final class PromptPanel: NSVisualEffectView, NSTextViewDelegate {
   func savesInstead() {
     let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize + 1)
     copyButton.setLabel(
-      leading: [Keycap.symbol("square.and.arrow.down", font: font, ink: .white)], title: "Save",
+      leading: [Keycap.glyph(.saveDown, font: font, ink: .white)], title: "Save",
       trailing: [Keycap.attributed("⏎", font: font, ink: .white)])
     copyButton.toolTip = "Save to Pictures › ShowAndAsk (⏎)"
     placeholder.stringValue = "Ask your AI… ⏎ saves"

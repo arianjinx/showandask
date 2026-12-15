@@ -35,16 +35,34 @@ enum Keycap {
 }
 
 extension Keycap {
-  /// An SF Symbol as an inline attachment sized to `font`, tinted with `ink`.
-  static func symbol(_ name: String, font: NSFont, ink: NSColor = .labelColor, palette: [NSColor]? = nil) -> NSAttributedString {
-    let configuration = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .medium)
-      .applying(.init(paletteColors: palette ?? [ink]))
-    guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) else {
-      return NSAttributedString()
+  /// A glyph as an inline attachment sized to `font`, in `ink`. `mark` fills the cutout of a filled glyph,
+  /// so its inner mark stays readable on any background.
+  static func glyph(
+    _ glyph: Glyph, font: NSFont, size: CGFloat? = nil, ink: NSColor = .labelColor, filled: Bool = false, mark: NSColor? = nil
+  ) -> NSAttributedString {
+    let side = size ?? (font.pointSize * 1.2).rounded()
+    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+      if let mark {
+        tinted(mark, rect) {
+          glyph.draw(in: rect, filled: true)
+          glyph.draw(in: rect)
+        }
+      }
+      tinted(ink, rect) { glyph.draw(in: rect, filled: filled) }
+      return true
     }
     let attachment = NSTextAttachment()
     attachment.image = image
-    attachment.bounds = CGRect(x: 0, y: (font.capHeight - image.size.height) / 2, width: image.size.width, height: image.size.height)
+    attachment.bounds = CGRect(x: 0, y: (font.capHeight - side) / 2, width: side, height: side)
     return NSAttributedString(attachment: attachment)
+  }
+
+  private static func tinted(_ color: NSColor, _ rect: NSRect, _ draw: () -> Void) {
+    guard let context = NSGraphicsContext.current?.cgContext else { return }
+    context.beginTransparencyLayer(auxiliaryInfo: nil)
+    draw()
+    color.set()
+    rect.fill(using: .sourceAtop)
+    context.endTransparencyLayer()
   }
 }

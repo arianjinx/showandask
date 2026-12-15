@@ -25,10 +25,10 @@ extension Permission {
     }
   }
 
-  var symbol: String {
+  var glyph: Glyph {
     switch self {
-    case .screenRecording: "rectangle.dashed.badge.record"
-    case .accessibility: "cursorarrow.rays"
+    case .screenRecording: .screenRecord
+    case .accessibility: .cursorRays
     }
   }
 

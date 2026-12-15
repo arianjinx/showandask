@@ -47,7 +47,7 @@ struct OnboardingView: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// The app icon on the key question, a symbol for the steps after it.
+  /// The app icon on the key question, a glyph for the steps after it.
   @ViewBuilder private var header: some View {
     if step == .keys {
       Image(nsImage: NSApp.applicationIconImage)
@@ -55,17 +55,17 @@ struct OnboardingView: View {
         .frame(width: 64, height: 64)
         .accessibilityHidden(true)
     } else {
-      Image(systemName: symbol)
-        .font(.system(size: 40, weight: .regular))
+      Image(nsImage: glyph.image(40))
+        .renderingMode(.template)
         .foregroundStyle(.tint)
         .accessibilityHidden(true)
     }
   }
 
-  private var symbol: String {
+  private var glyph: Glyph {
     switch step {
-    case .keys, .freeingKeys: "keyboard"
-    case .ready, .finished: "checkmark.circle"
+    case .keys, .freeingKeys: .keyboard
+    case .ready, .finished: .check
     }
   }
 
@@ -95,7 +95,11 @@ struct OnboardingView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       if status.systemKeysOn {
-        Label("ShowAndAsk turns off the macOS screenshot shortcuts for you.", systemImage: "info.circle")
+        Label {
+          Text("ShowAndAsk turns off the macOS screenshot shortcuts for you.")
+        } icon: {
+          Image(nsImage: Glyph.info.image(16)).renderingMode(.template)
+        }
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -147,17 +151,18 @@ struct OnboardingView: View {
       Text(readyTitle).font(.title2.bold())
       VStack(alignment: .leading, spacing: 12) {
         benefit(
+          .viewfinder,
           "Press \(key(.captureArea, in: active)) to capture",
           "It snaps to windows and elements. \(key(.captureFullScreen, in: active)) takes the full screen.")
-        benefit("Mark it up and ask", "Draw on the shot, type your question, press ⏎.")
-        benefit("Paste once", "The shot and your question land in any chat together.")
+        benefit(.pencil, "Mark it up and ask", "Draw on the shot, type your question, press ⏎.")
+        benefit(.copy, "Paste once", "The shot and your question land in any chat together.")
       }
       if !relaunched {
         Label {
           Text("ShowAndAsk asks for a permission only when a feature needs it, and keeps working if you say no. A shot leaves this Mac only when you paste it.")
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
-          Image(systemName: "lock.shield").foregroundStyle(.tint)
+          Image(nsImage: Glyph.lockShield.image(16)).renderingMode(.template).foregroundStyle(.tint)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,10 +175,14 @@ struct OnboardingView: View {
     }
   }
 
-  private func benefit(_ title: String, _ subtitle: String) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(title).bold()
-      Text(subtitle).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+  private func benefit(_ glyph: Glyph, _ title: String, _ subtitle: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 10) {
+      Image(nsImage: glyph.image(16)).renderingMode(.template).foregroundStyle(.tint)
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).bold()
+        Text(subtitle).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      }
     }
     .accessibilityElement(children: .combine)
   }

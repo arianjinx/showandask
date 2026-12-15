@@ -4,7 +4,6 @@ import ShowAndAskMac
 
 /// The menu bar item and its menu, rebuilt from `MenuModel` each time it opens. MENU-1, MENU-2.
 final class StatusMenu: NSObject, NSMenuDelegate {
-  private static let symbol = "text.viewfinder"
   /// One right-aligned stop for the window row's two-step key.
   private static let rightTab: NSParagraphStyle = {
     let style = NSMutableParagraphStyle()
@@ -21,9 +20,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     self.model = model
     self.perform = perform
     super.init()
-    let image = NSImage(systemSymbolName: Self.symbol, accessibilityDescription: MenuModel.appName)
-    image?.isTemplate = true
-    item.button?.image = image
+    item.button?.image = Glyph.viewfinderBubble.image(18, label: MenuModel.appName)
     menu.delegate = self
     menu.autoenablesItems = false
     item.menu = menu
@@ -65,7 +62,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
   private func keysWarning() -> NSMenuItem {
     let entry = NSMenuItem(title: MenuModel.keysWarning, action: nil, keyEquivalent: "")
     entry.subtitle = MenuModel.keysWarningDetail
-    entry.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Warning")
+    entry.image = Glyph.warning.image(16, label: "Warning")
     wire(entry, to: .turnOffSystemKeys)
     return entry
   }

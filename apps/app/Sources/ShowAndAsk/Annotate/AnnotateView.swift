@@ -12,7 +12,6 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   private static let panelWidths = 360.0...560.0
   private static let labelPadding = NSSize(width: 6, height: 3)
   private static let pillReach = 4.0
-  private static let moveGlyph = "arrow.up.and.down.and.arrow.left.and.right"
   private static let moveHint = "Drag to move, or hold Space and drag inside"
 
   private enum Gesture {
@@ -534,7 +533,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
   static func pillText(_ size: String) -> NSAttributedString {
     let glyphFont = NSFont.systemFont(ofSize: 10, weight: .medium)
     let text = NSMutableAttributedString(
-      attributedString: Keycap.symbol(moveGlyph, font: glyphFont, ink: NSColor.white.withAlphaComponent(0.85)))
+      attributedString: Keycap.glyph(.move, font: glyphFont, size: 11, ink: NSColor.white.withAlphaComponent(0.85)))
     text.addAttribute(.kern, value: 4, range: NSRange(location: 0, length: text.length))
     text.append(NSAttributedString(string: size, attributes: [
       .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium),

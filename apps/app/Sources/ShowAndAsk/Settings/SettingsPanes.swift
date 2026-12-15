@@ -17,12 +17,12 @@ enum SettingsPane: String, CaseIterable {
     }
   }
 
-  var symbol: String {
+  var glyph: Glyph {
     switch self {
-    case .general: "gearshape"
-    case .shortcuts: "keyboard"
-    case .capture: "viewfinder"
-    case .output: "square.and.arrow.up"
+    case .general: .gear
+    case .shortcuts: .keyboard
+    case .capture: .viewfinder
+    case .output: .shareUp
     }
   }
 
@@ -147,9 +147,13 @@ struct PermissionRow: View {
   var body: some View {
     LabeledContent {
       if granted {
-        Label("Allowed", systemImage: "checkmark.circle.fill")
-          .labelStyle(.titleAndIcon)
-          .foregroundStyle(.secondary)
+        Label {
+          Text("Allowed")
+        } icon: {
+          Image(nsImage: Glyph.check.image(16, filled: true)).renderingMode(.template)
+        }
+        .labelStyle(.titleAndIcon)
+        .foregroundStyle(.secondary)
       } else {
         Button("Allow…") { PermissionHelper.shared.guide(permission) }
       }
@@ -157,7 +161,7 @@ struct PermissionRow: View {
       Label {
         RowLabel(title: permission.name, subtitle: permission.unlocks)
       } icon: {
-        Image(systemName: permission.symbol).foregroundStyle(.tint)
+        Image(nsImage: permission.glyph.image(16)).renderingMode(.template).foregroundStyle(.tint)
       }
     }
   }
@@ -180,11 +184,11 @@ struct ShortcutsPane: View {
         if KeySet.takeoverUnfinished(store.settings, systemKeysOn: status.systemKeysOn) {
           notice(
             "macOS still uses \(KeySet.screenshotKeys), so ShowAndAsk uses \(KeySet.display(.captureArea, in: .fallback)) for now.",
-            symbol: "exclamationmark.triangle.fill", tint: .orange, action: "Turn Off macOS Keys", systemKeys: false)
+            glyph: .warning, filled: true, tint: .orange, action: "Turn Off macOS Keys", systemKeys: false)
         } else if !store.settings.useSystemKeys && !status.systemKeysOn {
           notice(
             "ShowAndAsk no longer uses \(KeySet.screenshotKeys), and the macOS screenshot keys are still off.",
-            symbol: "info.circle", tint: .secondary, action: "Turn On macOS Keys", systemKeys: true)
+            glyph: .info, filled: false, tint: .secondary, action: "Turn On macOS Keys", systemKeys: true)
         }
       } footer: {
         Text("When off, ShowAndAsk uses \(KeySet.display(.captureArea, in: .fallback)).")
@@ -228,9 +232,9 @@ struct ShortcutsPane: View {
       })
   }
 
-  private func notice(_ text: String, symbol: String, tint: some ShapeStyle, action: String, systemKeys: Bool) -> some View {
+  private func notice(_ text: String, glyph: Glyph, filled: Bool, tint: some ShapeStyle, action: String, systemKeys: Bool) -> some View {
     HStack(alignment: .firstTextBaseline) {
-      Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
+      Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(nsImage: glyph.image(16, filled: filled)).renderingMode(.template).foregroundStyle(tint) }
       Spacer()
       Button(action) { switchSystemKeys(on: systemKeys) }
     }
