@@ -2,8 +2,8 @@ import Foundation
 
 /// Where the toolbar and the prompt panel sit around a selection. ANN-1, T4.4.
 public struct DockedChrome: Hashable, Sendable {
-  public var toolbar: Rect
-  public var panel: Rect
+  public let toolbar: Rect
+  public let panel: Rect
 
   public init(toolbar: Rect, panel: Rect) {
     self.toolbar = toolbar
@@ -25,11 +25,7 @@ public enum Docking {
   }
 
   private static func alignedX(_ width: Double, _ selection: Rect, _ display: Rect) -> Double {
-    clamp(selection.minX, from: display.minX, to: display.maxX - width)
-  }
-
-  static func clamp(_ value: Double, from low: Double, to high: Double) -> Double {
-    max(low, min(value, high))
+    selection.minX.clamped(display.minX, display.maxX - width)
   }
 
   /// The vertical placements, tried in order of preference.
@@ -65,8 +61,8 @@ public enum Docking {
 
     /// The last resort when nothing fits: the toolbar at the top of the display, the panel at the bottom.
     var fallback: (Double, Double) {
-      let toolbarY = clamp(display.minY + gap, from: display.minY, to: display.maxY - toolbar)
-      let panelY = clamp(display.maxY - gap - panel, from: toolbarY + toolbar, to: display.maxY - panel)
+      let toolbarY = (display.minY + gap).clamped(display.minY, display.maxY - toolbar)
+      let panelY = (display.maxY - gap - panel).clamped(toolbarY + toolbar, display.maxY - panel)
       return (toolbarY, panelY)
     }
 
@@ -82,8 +78,11 @@ public enum Docking {
 
 /// The caption bar's font size: 1.4% of the image width, at least 13 points at the export scale. Section 11.
 public enum CaptionMetrics {
+  static let minimumPoints = 13.0
+  static let widthFraction = 0.014
+
   public static func fontPixels(imageWidth: Int, scale: Double) -> Double {
-    max(13 * scale, Double(imageWidth) * 0.014)
+    max(minimumPoints * scale, Double(imageWidth) * widthFraction)
   }
 }
 

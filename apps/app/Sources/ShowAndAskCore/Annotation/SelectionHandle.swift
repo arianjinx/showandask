@@ -25,8 +25,8 @@ public struct SelectionHandle: Hashable, Sendable {
   }
 
   public func position(on rect: Rect) -> Point {
-    let x = edges.contains(.left) ? rect.minX : edges.contains(.right) ? rect.maxX : rect.center.x
-    let y = edges.contains(.top) ? rect.minY : edges.contains(.bottom) ? rect.maxY : rect.center.y
+    let x = if edges.contains(.left) { rect.minX } else if edges.contains(.right) { rect.maxX } else { rect.center.x }
+    let y = if edges.contains(.top) { rect.minY } else if edges.contains(.bottom) { rect.maxY } else { rect.center.y }
     return Point(x: x, y: y)
   }
 

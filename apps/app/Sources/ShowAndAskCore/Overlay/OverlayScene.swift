@@ -2,8 +2,8 @@ import Foundation
 
 /// One key of a hint bar and what it does. CAP-8.
 public struct HintItem: Hashable, Sendable {
-  public var key: String
-  public var action: String
+  public let key: String
+  public let action: String
 
   public init(_ key: String, _ action: String) {
     self.key = key

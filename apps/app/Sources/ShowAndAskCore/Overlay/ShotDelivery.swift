@@ -6,7 +6,7 @@ public enum ShotDelivery: Hashable, Sendable {
   case copy, copyAndSave, save
 
   public init(savesOnly: Bool, settings: AppSettings) {
-    self = savesOnly ? .save : settings.savePNG ? .copyAndSave : .copy
+    self = if savesOnly { .save } else if settings.savePNG { .copyAndSave } else { .copy }
   }
 
   public var copies: Bool { self != .save }

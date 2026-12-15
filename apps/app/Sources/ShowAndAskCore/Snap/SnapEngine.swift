@@ -19,10 +19,10 @@ public enum Crop {
 public struct SnapGuide: Hashable, Sendable {
   public enum Reason: Hashable, Sendable { case candidateEdge, equalPadding }
 
-  public var edge: Edge
-  public var position: Double
-  public var distancePixels: Int
-  public var reason: Reason
+  public let edge: Edge
+  public let position: Double
+  public let distancePixels: Int
+  public let reason: Reason
 
   public init(edge: Edge, position: Double, distancePixels: Int, reason: Reason) {
     self.edge = edge
@@ -44,9 +44,9 @@ public struct DragModifiers: OptionSet, Hashable, Sendable {
 
 /// The selection a drag produces, with the guides that explain each snap. SEL-1.
 public struct DragResult: Hashable, Sendable {
-  public var rect: Rect
-  public var guides: [SnapGuide]
-  public var equalPadding: Bool
+  public let rect: Rect
+  public let guides: [SnapGuide]
+  public let equalPadding: Bool
 
   public init(rect: Rect, guides: [SnapGuide], equalPadding: Bool) {
     self.rect = rect
@@ -136,23 +136,23 @@ public enum SnapEngine {
 
 /// One edge's move to a snap target.
 struct EdgeSnap: Hashable {
-  var edge: Edge
-  var position: Double
-  var jump: Double
-  var reason: SnapGuide.Reason
-  var padding: Double
+  let edge: Edge
+  let position: Double
+  let jump: Double
+  let reason: SnapGuide.Reason
+  let padding: Double
 }
 
 /// The snaps a drag chose, at most one per edge, with the moves they imply.
 struct ChosenSnaps {
-  var snaps: [EdgeSnap]
-  var mirrors: [Edge: Double]
+  let snaps: [EdgeSnap]
+  let mirrors: [Edge: Double]
 
   func apply(to rect: Rect) -> Rect {
-    var edges = Dictionary(uniqueKeysWithValues: Edge.allCases.map { ($0, rect.value(of: $0)) })
-    for snap in snaps { edges[snap.edge] = snap.position }
-    for (edge, position) in mirrors { edges[edge] = position }
-    let left = edges[.left]!, right = edges[.right]!, top = edges[.top]!, bottom = edges[.bottom]!
+    func value(_ edge: Edge) -> Double {
+      mirrors[edge] ?? snaps.last(where: { $0.edge == edge })?.position ?? rect.value(of: edge)
+    }
+    let left = value(.left), right = value(.right), top = value(.top), bottom = value(.bottom)
     let (x0, x1) = left < right ? (left, right) : (rect.minX, rect.maxX)
     let (y0, y1) = top < bottom ? (top, bottom) : (rect.minY, rect.maxY)
     return Rect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
@@ -169,6 +169,9 @@ struct ChosenSnaps {
 
 /// Finds the snap targets for each edge of a drawn selection. SEL-1.
 struct EdgeSnapper {
+  /// Room for floating-point error when comparing paddings that sit on the pixel grid.
+  static let roundingSlack = 1e-9
+
   let rect: Rect
   let candidates: [Candidate]
   let display: Rect
@@ -209,7 +212,7 @@ struct EdgeSnapper {
   func hasEqualPadding(_ selection: Rect, grid: PixelGrid) -> Bool {
     guard let inner, selection.contains(inner.frame) else { return false }
     let gaps = Edge.allCases.map { Self.gap($0, outer: selection, inner: inner.frame) }
-    return gaps.max()! - gaps.min()! <= 1 / grid.scale + 1e-9
+    return gaps.max()! - gaps.min()! <= 1 / grid.scale + Self.roundingSlack
   }
 
   private func candidateEdgeSnap(_ edge: Edge) -> EdgeSnap? {

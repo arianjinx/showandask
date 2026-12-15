@@ -2,8 +2,8 @@ import Foundation
 
 /// One line of the prompt, with the marker number it starts with, if any. OUT-2.
 public struct PromptLine: Hashable, Sendable {
-  public var marker: Int?
-  public var text: String
+  public let marker: Int?
+  public let text: String
 
   public init(marker: Int?, text: String) {
     self.marker = marker

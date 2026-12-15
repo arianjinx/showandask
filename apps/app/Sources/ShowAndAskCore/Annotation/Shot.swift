@@ -23,8 +23,12 @@ public enum MarkColor: String, CaseIterable, Hashable, Sendable, Codable {
   public static let initial = MarkColor.red
 
   public var next: MarkColor {
-    let all = Self.allCases
-    return all[(all.firstIndex(of: self)! + 1) % all.count]
+    switch self {
+    case .red: .yellow
+    case .yellow: .blue
+    case .blue: .green
+    case .green: .red
+    }
   }
 }
 

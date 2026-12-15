@@ -7,8 +7,8 @@ public struct ElementLookups: Sendable {
   public static let limit = 32
 
   private struct Key: Hashable {
-    var display: UInt32
-    var window: Int?
+    let display: UInt32
+    let window: Int?
   }
 
   private var done: Set<Key> = []
@@ -27,8 +27,8 @@ public struct ElementLookups: Sendable {
 
 /// One claimed Accessibility read: its number, from 1, and the window candidate it reads, nil for the bare display.
 public struct ElementLookup: Hashable, Sendable {
-  public var number: Int
-  public var window: Int?
+  public let number: Int
+  public let window: Int?
 
   public init(number: Int, window: Int?) {
     self.number = number

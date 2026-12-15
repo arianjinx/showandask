@@ -7,9 +7,9 @@ public enum CaptureMode: Hashable, Sendable {
 
 /// One display the overlay covers, in its own local points.
 public struct OverlayDisplay: Hashable, Sendable {
-  public var id: UInt32
-  public var bounds: Rect
-  public var grid: PixelGrid
+  public let id: UInt32
+  public let bounds: Rect
+  public let grid: PixelGrid
 
   public init(id: UInt32, bounds: Rect, grid: PixelGrid) {
     self.id = id
@@ -20,8 +20,8 @@ public struct OverlayDisplay: Hashable, Sendable {
 
 /// A point on one display, in that display's local points.
 public struct DisplayPoint: Hashable, Sendable {
-  public var display: UInt32
-  public var point: Point
+  public let display: UInt32
+  public let point: Point
 
   public init(display: UInt32, point: Point) {
     self.display = display
