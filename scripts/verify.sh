@@ -55,6 +55,27 @@ if grep -rn 'CGWindowListCreateImage' apps/app/Sources; then
   fail "CGWindowListCreateImage returns gray on macOS 27; capture with ScreenCaptureKit"
 fi
 
+# Swift style: the rules of the Swift guideline that a grep can hold. A third argument names the only lines allowed to match.
+swift_lint() {
+  local hits
+  hits=$(grep -rnE --include='*.swift' -e "$2" apps/app/Sources apps/app/Tests | grep -vE -e "${3:-^$}" || true)
+  if [ -n "$hits" ]; then printf '%s\n' "$hits" >&2; fail "$1"; fi
+}
+swift_lint "a plain // comment; name things so the code needs none, or write a /// doc comment" '^[[:space:]]*//([^/]|$)' ''
+swift_lint "print; log with Logger from os, or put the text in the #expect message" '(^|[^A-Za-z0-9_.])print\(' ''
+swift_lint "Task.detached; move work off the main actor with a nonisolated @concurrent func" 'Task\.detached' ''
+swift_lint "DispatchQueue.main; hop with Task { @MainActor in } or MainActor.assumeIsolated" 'DispatchQueue\.main' ''
+swift_lint "nonisolated(unsafe); use a let, the main actor or a Mutex" 'nonisolated\(unsafe\)' ''
+swift_lint "ObservableObject or @Published; use @Observable" 'ObservableObject|@Published' ''
+swift_lint "AnyView; give the view one concrete type" 'AnyView' ''
+swift_lint "deprecated SwiftUI modifier; use foregroundStyle or clipShape" '\.(foregroundColor|cornerRadius)\(' ''
+swift_lint "try! or as!; unwrap with guard, or a precondition that states the invariant" '(try|as)!' ''
+swift_lint "@unchecked Sendable; make it Sendable, or isolate it to an actor" '@unchecked Sendable' 'struct CaptureTargets: @unchecked Sendable|final class WindowList: @unchecked Sendable'
+swift_lint "a class that is not final; mark it final" '^[[:space:]]*((open|public|package|internal|fileprivate|private)[[:space:]]+)?class [A-Z]' 'class PanelButton: NSButton'
+swift_lint "XCTest; write Swift Testing with @Test and #expect" 'import XCTest|XCT(Assert|Fail|estCase)' ''
+swift_lint "#expect(!...); write == false so a failure shows the value" '#(expect|require)\([[:space:]]*!' ''
+swift_lint "a bare @Suite; a suite needs @Suite only for a name or traits" '@Suite[[:space:]]+(struct|final|class|enum)' ''
+
 if [ "${VERIFY_SKIP_APP:-}" = 1 ]; then
   echo "verify: app not built (needs Mac)"
 else

@@ -41,6 +41,7 @@ GOAL.md is this repo's goal, a ladder of rungs measured against the PRD's accept
 
 - Never silence a check, weaken a test, or edit `scripts/score` to raise a number. Fix the code, not the check.
 - Put any logic that can be pure into ShowAndAskCore and test it there.
+- The gate's `swift_lint` lines hold the Swift guideline a grep can check: no plain `//` comments (`///` docs stay), no `print`, `Task.detached`, `DispatchQueue.main`, `AnyView`, `try!` or `as!`, final classes, Swift Testing only. Fix the code; an allowed line needs a reason the guideline itself accepts.
 - Speed budgets are requirements: hotkey to overlay p95 under 100 ms, ⏎ to clipboard p95 under 150 ms, hover at 120 Hz. Wrap each in a signpost. Never create a window or capture on hover.
 - Never block the main thread on Accessibility; use cached frames and timeouts.
 - Capture with ScreenCaptureKit only. Never CGWindowListCreateImage, which returns gray on macOS 27.
