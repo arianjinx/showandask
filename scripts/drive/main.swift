@@ -163,6 +163,51 @@ func render(_ directory: String) {
     snapshot(pill, look, "\(directory)/move-pill-\(name).png", background: .systemTeal)
     snapshot(settingsToolbar(), look, "\(directory)/settings-toolbar-\(name).png")
     snapshot(warningRow(), look, "\(directory)/menu-warning-\(name).png")
+    hover(directory, name, look)
+  }
+}
+
+/// The hover label and breadcrumb on a 14-inch MacBook Pro, whose menu bar and notch fill the top 37 points:
+/// a maximized window, the menu bar itself, a short element under it and a window at the right edge.
+func hover(_ directory: String, _ name: String, _ look: NSAppearance.Name) {
+  let display = NSSize(width: 1512, height: 982)
+  let band = 37.0
+  let cases: [(String, Rect, String)] = [
+    ("maximized", Rect(x: 0, y: band, width: 1512, height: 945), "Safari  1512 × 945"),
+    ("menubar", Rect(x: 0, y: 0, width: 1512, height: band), "Menu bar  1512 × 37"),
+    ("short", Rect(x: 60, y: 40, width: 80, height: 18), "Back button  80 × 18"),
+    ("right", Rect(x: 1300, y: band, width: 212, height: 400), "Inspector  212 × 400"),
+  ]
+  for (label, crop, text) in cases {
+    let desktop = NSImageView(frame: NSRect(origin: .zero, size: display))
+    desktop.image = NSImage(size: display, flipped: true) { rect in
+      NSColor.systemTeal.setFill()
+      rect.fill()
+      NSColor.windowBackgroundColor.withAlphaComponent(0.85).setFill()
+      NSRect(x: 0, y: 0, width: rect.width, height: band).fill()
+      let menus = "  File   Edit   View   History   Bookmarks   Window   Help" as NSString
+      menus.draw(at: NSPoint(x: 12, y: 9), withAttributes: [.font: NSFont.menuBarFont(ofSize: 0), .foregroundColor: NSColor.labelColor])
+      NSColor.black.setFill()
+      NSBezierPath(roundedRect: NSRect(x: rect.midX - 100, y: -8, width: 200, height: band + 8), xRadius: 8, yRadius: 8).fill()
+      return true
+    }
+    let canvas = OverlayCanvas(frame: NSRect(origin: .zero, size: display))
+    canvas.topBand = band
+    let holder = NSView(frame: NSRect(origin: .zero, size: display))
+    holder.addSubview(desktop)
+    holder.addSubview(canvas)
+    var scene = OverlayScene()
+    scene.hole = crop
+    scene.outline = crop
+    scene.crop = crop
+    scene.label = text
+    scene.labelChips = ["click"]
+    scene.breadcrumb = ["Safari", "Window", String(text.split(separator: " ")[0])]
+    NSAppearance(named: look)!.performAsCurrentDrawingAppearance {
+      canvas.applyColors()
+      canvas.draw(scene)
+    }
+    snapshot(holder, look, "\(directory)/hover-\(label)-\(name).png", background: nil)
   }
 }
 
