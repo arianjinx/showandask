@@ -12,7 +12,7 @@ public enum AppRelaunch {
     configuration.arguments = [resumeArgument]
     NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
       guard error == nil else { return }
-      DispatchQueue.main.async { NSApp.terminate(nil) }
+      Task { @MainActor in NSApp.terminate(nil) }
     }
   }
 }

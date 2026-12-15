@@ -69,7 +69,7 @@ public final class PermissionWatcher {
   private func probeCapture() {
     guard !probing else { return }
     probing = true
-    Task { @MainActor in
+    Task {
       let works = await Self.captureWorks()
       probing = false
       report(works ? .granted : .needsRelaunch)

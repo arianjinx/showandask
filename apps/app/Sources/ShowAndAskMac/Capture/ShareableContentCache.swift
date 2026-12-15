@@ -91,7 +91,7 @@ final class ShareableContentCache: Sendable {
   private func refresh() -> Task<CaptureTargets, any Error> {
     state.withLock { state in
       if let pending = state.pending { return pending }
-      let task = Task.detached(priority: .utility) { [weak self] in
+      let task = Task(priority: .utility) { [weak self] in
         defer { self?.finish() }
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
         let targets = CaptureTargets(content, ownPID: getpid())

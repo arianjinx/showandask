@@ -12,7 +12,7 @@ public enum VisionCandidates {
   public static let quadratureToleranceDegrees: Float = 10
   public static let name = "Rectangle"
 
-  public static func rectangles(in frozen: FrozenDisplay, firstID: Int) async -> [Candidate] {
+  @concurrent public static func rectangles(in frozen: FrozenDisplay, firstID: Int) async -> [Candidate] {
     let signpost = Signposts.begin(.visionDetect)
     defer { Signposts.end(.visionDetect, signpost) }
     var request = DetectRectanglesRequest()

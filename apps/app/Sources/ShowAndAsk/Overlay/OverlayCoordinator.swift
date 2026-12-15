@@ -166,10 +166,8 @@ final class OverlayCoordinator {
   private func prefetch(around cursor: DisplayPoint, session: Int) {
     prefetchElements(under: cursor)
     for display in frozen.values {
-      prefetches.append(Task { [weak self] in
-        let found = await Task.detached(priority: .utility) {
-          await VisionCandidates.rectangles(in: display, firstID: FirstID.vision)
-        }.value
+      prefetches.append(Task(priority: .utility) { [weak self] in
+        let found = await VisionCandidates.rectangles(in: display, firstID: FirstID.vision)
         self?.arrived(found, display: display.info.id, session: session)
       })
     }
@@ -183,10 +181,8 @@ final class OverlayCoordinator {
     let firstID = FirstID.elements + lookup.number * FirstID.elementStride
     let quartz = CGPoint(x: info.quartzFrame.minX + cursor.point.x, y: info.quartzFrame.minY + cursor.point.y)
     let session = session
-    prefetches.append(Task { [weak self] in
-      let found = await Task.detached(priority: .userInitiated) {
-        await ElementCandidates.prefetch(at: quartz, display: info, firstID: firstID)
-      }.value
+    prefetches.append(Task(priority: .userInitiated) { [weak self] in
+      let found = await ElementCandidates.prefetch(at: quartz, display: info, firstID: firstID)
       guard let self, session == self.session, self.stage == .open else { return }
       self.apply(.elementsArrived(found, window: lookup.window, display: info.id))
     })

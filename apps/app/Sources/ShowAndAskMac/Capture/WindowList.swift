@@ -81,6 +81,7 @@ public enum WindowCandidates {
 
 /// On-screen windows as candidates, cached and refreshed when windows change. CAP-3.
 /// Reads window info only; the window image call is never used.
+/// `records` is behind a Mutex. `observers` is written once in `init` and read only in `deinit`.
 public final class WindowList: @unchecked Sendable {
   private static let refreshNotifications: [Notification.Name] = [
     NSWorkspace.didActivateApplicationNotification,
@@ -113,7 +114,7 @@ public final class WindowList: @unchecked Sendable {
   }
 
   /// Refreshes the cache now. Call on launch, on the hotkey and when windows change.
-  public func refresh() async {
+  @concurrent public func refresh() async {
     load()
   }
 

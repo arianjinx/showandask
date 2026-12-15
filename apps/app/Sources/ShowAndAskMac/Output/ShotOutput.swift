@@ -91,8 +91,8 @@ public final class ShotOutput {
     return ExportedShot(shot: shot, export: export, delivery: delivery, saving: saving)
   }
 
-  private static func save(_ export: PendingExport, in directory: URL, at date: Date) -> Task<URL?, Never> {
-    Task.detached(priority: .userInitiated) {
+  private nonisolated static func save(_ export: PendingExport, in directory: URL, at date: Date) -> Task<URL?, Never> {
+    Task(priority: .userInitiated) {
       guard let png = await export.readyPNG() else { return nil }
       return save(png, in: directory, at: date)
     }

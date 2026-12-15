@@ -39,7 +39,7 @@ public struct DisplayInfo: Hashable, Sendable {
 }
 
 /// A display frozen at the moment of the hotkey. `image` is in device pixels at `info.scale`. CAP-1, CAP-2.
-public struct FrozenDisplay: @unchecked Sendable {
+public struct FrozenDisplay: Sendable {
   public var info: DisplayInfo
   public var image: CGImage
 
@@ -82,7 +82,7 @@ public enum ScreenCapture {
   /// Every display, frozen in parallel at its pixel size, without the cursor or ShowAndAsk's capture tools.
   /// Throws `CaptureError.timedOut` after `timeLimit`, and drops the shareable content fetch that may
   /// have hung, so the next capture starts a fresh one.
-  public static func captureAll() async throws -> [FrozenDisplay] {
+  @concurrent public static func captureAll() async throws -> [FrozenDisplay] {
     do {
       return try await withDeadline(timeLimit) { try await captureAllNow() }
     } catch CaptureError.timedOut {

@@ -60,7 +60,7 @@ public enum ElementCandidates {
   /// The elements of the frontmost window under `point` (global Quartz points) on `display`, ids from
   /// `firstID`, each linked to its parent. Sets AXManualAccessibility on Electron apps first. Returns []
   /// without Accessibility permission or when the target app does not answer in time.
-  public static func prefetch(at point: CGPoint, display: DisplayInfo, firstID: Int, limits: Limits = Limits()) async -> [Candidate] {
+  @concurrent public static func prefetch(at point: CGPoint, display: DisplayInfo, firstID: Int, limits: Limits = Limits()) async -> [Candidate] {
     guard AXIsProcessTrusted() else { return [] }
     let signpost = Signposts.begin(.axPrefetch)
     defer { Signposts.end(.axPrefetch, signpost) }
