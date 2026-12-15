@@ -128,7 +128,7 @@ enum Glyph: String, CaseIterable {
       filled ? body.fill() : pen(body)
       pen(line(13, 17.5, 17.5, 13))
     case .dragHandle:
-      for y in [7.0, 12.0, 17.0] { for x in [7.0, 12.0, 17.0] { circle(x, y, 1.6).fill() } }
+      for y in [7.0, 12.0, 17.0] { for x in [7.0, 12.0, 17.0] { circle(x, y, 1.95).fill() } }
     case .move:
       pen(line(12, 3, 12, 21))
       pen(line(3, 12, 21, 12))
