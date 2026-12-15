@@ -10,13 +10,16 @@ final class OverlayCoordinator {
   /// Called after a copy, with the exported shot and the frozen display it came from.
   var onCopied: ((ExportedShot, FrozenDisplay) -> Void)?
 
-  /// Called with true when a capture starts and with false once it has closed.
+  /// Called with true once the overlay shows, after the shot is taken, and with false once it has
+  /// closed. A tinted menu bar icon drops out of a shot on macOS 27, so the tint waits for the shot.
   var onOpenChange: ((Bool) -> Void)?
 
   var isOpen: Bool { stage != .idle }
 
   private enum Stage: Equatable {
     case idle, capturing(CaptureMode), open, notice
+
+    var isShown: Bool { self == .open || self == .notice }
   }
 
   /// Each candidate source numbers its ids from its own base, so merged ids never collide.
@@ -30,7 +33,7 @@ final class OverlayCoordinator {
 
   private var stage = Stage.idle {
     didSet {
-      if (oldValue != .idle) != isOpen { onOpenChange?(isOpen) }
+      if oldValue.isShown != stage.isShown { onOpenChange?(stage.isShown) }
     }
   }
   private var machine = OverlayMachine(padding: AppSettings().padding, snapping: AppSettings().edgeSnapping)
