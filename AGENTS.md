@@ -1,6 +1,6 @@
 # ShowAndAsk
 
-A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt: capture with window and element snapping, annotate in place, type the ask, press ⏎, paste once. Kind: native Swift, a SwiftPM menu-bar app in `apps/app` of a Bun workspace, because it needs ScreenCaptureKit, Accessibility and an AppKit overlay above every app. Early: there is no `LAUNCH.md`, and the app runs only on the owner's Mac.
+A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt: capture with window and element snapping, annotate in place, type the ask, press ⏎, paste once. Kind: native Swift, a SwiftPM menu-bar app in `apps/app` of a Bun workspace, because it needs ScreenCaptureKit, Accessibility and an AppKit overlay above every app. Early: there is no `LAUNCH.md`, no launch date and no paying user.
 
 `docs/PRD.md` is the source of truth. Cite its requirement IDs (CAP-3, OUT-2…) in commits.
 
@@ -8,7 +8,6 @@ A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready
 - `apps/app/Sources/ShowAndAskMac`: macOS services. Capture (ScreenCaptureKit, the window list, `DisplayInfo` converts global Quartz frames to display-local points), Accessibility, Vision, Render, Output (clipboard, temp files, drag), Hotkeys (Carbon), Permissions, Telemetry (os_signpost).
 - `apps/app/Sources/ShowAndAsk`: the AppKit shell. `AppDelegate` wires the hotkeys, `OverlayCoordinator` (one pre-made panel per display), `AnnotateView`, `ThumbnailPanel`, the menu, onboarding and the SwiftUI Settings window. `SettingsStore` owns `AppSettings` and saves the whole value under one UserDefaults key.
 - `apps/app/Sources/ShowAndAsk/Signature.swift` is the maker's standard, the same in each of his menubar apps: the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu, the About panel and the credit line. Change it only as part of changing that standard, in every app at once.
-- The brand every menu bar app follows, for the name, the app icon, its colours, the menu bar glyph, the credit and the README header, is [menubar-apps.md](https://github.com/arianjinx/standards/blob/main/brand/menubar-apps.md) in the standards repository. Its [icon prompts](https://github.com/arianjinx/standards/blob/main/brand/icon-prompt.md) make this app's icon. A brand change lands there first.
 
 ## Commands
 
@@ -30,7 +29,7 @@ A push lands straight on `main`: `git pull --rebase && scripts/verify.sh && git 
 
 ## Deploys
 
-None. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again.
+None. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release; the owner publishes it.
 
 ## Goal
 

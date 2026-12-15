@@ -26,7 +26,7 @@ Source of truth for facts: `docs/PRD.md`. Every claim below comes from it. Copy 
 **What it does:** Capture with window and element snapping, annotate in place, type the prompt, press ⏎. The image and the prompt go to the clipboard together, or out by drag.
 **Product category:** Mac screenshot tool for AI prompts.
 **Product type:** Native macOS menu bar app, distributed outside the Mac App Store.
-**Business model:** Not decided. The app runs only on the owner's Mac for now.
+**Business model:** Not decided. The app is free and open source under MIT, as a notarized DMG on GitHub Releases.
 
 ## Target Audience
 
