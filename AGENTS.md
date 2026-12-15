@@ -8,6 +8,7 @@ A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready
 - `apps/app/Sources/ShowAndAskMac`: macOS services. Capture (ScreenCaptureKit, the window list, `DisplayInfo` converts global Quartz frames to display-local points), Accessibility, Vision, Render, Output (clipboard, temp files, drag), Hotkeys (Carbon), Permissions, Telemetry (os_signpost).
 - `apps/app/Sources/ShowAndAsk`: the AppKit shell. `AppDelegate` wires the hotkeys, `OverlayCoordinator` (one pre-made panel per display), `AnnotateView`, `ThumbnailPanel`, the menu, onboarding and the SwiftUI Settings window. `SettingsStore` owns `AppSettings` and saves the whole value under one UserDefaults key.
 - `apps/app/Sources/ShowAndAsk/Signature.swift` is the maker's standard, the same in each of his menubar apps: the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu, the About panel and the credit line. Change it only as part of changing that standard, in every app at once.
+- The brand every menu bar app follows, for the name, the app icon, its colours, the menu bar glyph, the credit and the README header, is [menubar-apps.md](https://github.com/arianjinx/standards/blob/main/brand/menubar-apps.md) in the standards repository. Its [icon prompts](https://github.com/arianjinx/standards/blob/main/brand/icon-prompt.md) make this app's icon. A brand change lands there first.
 
 ## Commands
 
