@@ -1,6 +1,6 @@
 import CoreGraphics
 import ShowAndAskCore
-import ShowAndAskMac
+@testable import ShowAndAskMac
 import Testing
 
 @Suite struct WindowCandidateRules {
@@ -61,5 +61,35 @@ import Testing
         == WindowRecord(id: 9, ownerPID: 7, ownerName: "Notes", title: "Groceries", quartzFrame: CGRect(x: 10, y: 20, width: 300, height: 200), layer: 0, alpha: 1)
     )
     #expect(WindowRecord(info: [kCGWindowNumber as String: CGWindowID(9)]) == nil)
+  }
+}
+
+@Suite struct AccessibilityTarget {
+  private let ownPID: pid_t = 42
+  private let point = CGPoint(x: 500, y: 400)
+  private let frame = CGRect(x: 100, y: 100, width: 800, height: 600)
+
+  private func window(_ id: CGWindowID, pid: pid_t, layer: Int = 0) -> WindowRecord {
+    WindowRecord(id: id, ownerPID: pid, ownerName: "App", title: "", quartzFrame: frame, layer: layer, alpha: 1)
+  }
+
+  @Test func ownSettingsWindowInFrontIsNeverRead() {
+    let records = [window(1, pid: ownPID), window(2, pid: 7)]
+    #expect(AccessibilityReader.targetPID(at: point, in: records, ownPID: ownPID) == nil)
+  }
+
+  @Test func ownOverlayAboveIsLookedThroughToTheAppBelow() {
+    let records = [window(1, pid: ownPID, layer: 1000), window(2, pid: 7), window(3, pid: 9)]
+    #expect(AccessibilityReader.targetPID(at: point, in: records, ownPID: ownPID) == 7)
+  }
+
+  @Test func anotherAppAboveOwnWindowIsRead() {
+    let records = [window(1, pid: 7), window(2, pid: ownPID)]
+    #expect(AccessibilityReader.targetPID(at: point, in: records, ownPID: ownPID) == 7)
+  }
+
+  @Test func nothingUnderThePointReadsNothing() {
+    let records = [window(1, pid: 7)]
+    #expect(AccessibilityReader.targetPID(at: CGPoint(x: 5, y: 5), in: records, ownPID: ownPID) == nil)
   }
 }

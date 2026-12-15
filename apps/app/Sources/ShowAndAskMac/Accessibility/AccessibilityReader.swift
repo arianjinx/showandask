@@ -27,18 +27,20 @@ struct AccessibilityReader {
     return ElementCandidates.walk(from: window, limits: limits, read: read)
   }
 
+  /// The app that owns the front snapping window at `point`, or nil when that window is ShowAndAsk's own.
+  /// An Accessibility read of this process runs in-process on the calling thread, which is never main
+  /// here, so its AppKit views would trap on their main-actor check. Its windows still snap from the window list.
+  static func targetPID(at point: CGPoint, in records: [WindowRecord], ownPID: pid_t) -> pid_t? {
+    guard let front = WindowCandidates.eligible(records).first(where: { $0.quartzFrame.contains(point) }),
+      front.ownerPID != ownPID
+    else { return nil }
+    return front.ownerPID
+  }
+
   private func window(at point: CGPoint) -> AXUIElement? {
-    guard var hit = hitTest(AXUIElementCreateSystemWide(), at: point) else { return nil }
-    var pid: pid_t = 0
-    AXUIElementGetPid(hit, &pid)
-    if pid == getpid() {
-      let windows = WindowCandidates.eligible(WindowList.onScreenRecords())
-      guard let other = windows.first(where: { $0.quartzFrame.contains(point) }), other.ownerPID != pid,
-        let otherHit = hitTest(AXUIElementCreateApplication(other.ownerPID), at: point)
-      else { return nil }
-      hit = otherHit
-      pid = other.ownerPID
-    }
+    guard let pid = Self.targetPID(at: point, in: WindowList.onScreenRecords(), ownPID: getpid()),
+      var hit = hitTest(AXUIElementCreateApplication(pid), at: point)
+    else { return nil }
     if ElectronApps.enableAccessibility(pid: pid, timeout: limits.perCallTimeout),
       let fresh = hitTest(AXUIElementCreateApplication(pid), at: point) {
       hit = fresh
