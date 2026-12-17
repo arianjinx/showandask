@@ -12,7 +12,6 @@ final class OverlayPanel: NSPanel {
     super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.assistiveTechHighWindow)))
     collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-    isFloatingPanel = true
     becomesKeyOnlyIfNeeded = false
     hidesOnDeactivate = false
     isReleasedWhenClosed = false
