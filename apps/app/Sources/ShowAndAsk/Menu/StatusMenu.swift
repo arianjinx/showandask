@@ -20,7 +20,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     self.model = model
     self.perform = perform
     super.init()
-    item.button?.image = Glyph.viewfinderBubble.image(18, label: MenuModel.appName)
+    item.button?.image = Glyph.viewfinderBubble.menuBarImage(label: MenuModel.appName)
     menu.delegate = self
     menu.autoenablesItems = false
     item.menu = menu
