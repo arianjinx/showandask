@@ -2,15 +2,17 @@
 # The meter for GOAL.md. Prints one JSON object with a score and a first_fail for each rung.
 #   scripts/score          R0 and R1, offline, about 10 seconds
 #   scripts/score --all    lists every failing rule of R1, not only the first
+#   scripts/score --device also R4: the footprint of the running /Applications/ShowAndAsk.app
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-all=0
+all=0 device=0
 for arg in "$@"; do
   case $arg in
 
     --all) all=1 ;;
-    *) echo "usage: scripts/score [--all]" >&2; exit 2 ;;
+    --device) device=1 ;;
+    *) echo "usage: scripts/score [--all] [--device]" >&2; exit 2 ;;
   esac
 done
 
@@ -89,4 +91,16 @@ if [ "$all" = 1 ]; then
   for f in "${r1_fails[@]+"${r1_fails[@]}"}"; do out+="$sep$(json_str "$f")"; sep=","; done
   out+="]"
 fi
-printf '%s}}\n' "$out"
+out+="}"
+if [ "$device" = 1 ]; then
+  pid=$(pgrep -f '^/Applications/ShowAndAsk.app/Contents/MacOS/ShowAndAsk$' | head -1 || true)
+  if [ -z "$pid" ]; then
+    out+=",\"R4\":{\"score\":null,\"first_fail\":$(json_str "/Applications/ShowAndAsk.app is not running; run bun run install:app")}"
+  else
+    mb=$(footprint -p "$pid" 2>/dev/null | awk '/phys_footprint:/ { v = $2; u = $3; if (u == "KB") v /= 1024; if (u == "GB") v *= 1024; printf "%.1f", v; exit }')
+    r4_fail=""
+    awk -v v="$mb" 'BEGIN { exit !(v != "" && v < 20) }' || r4_fail="footprint ${mb:-unread} MB, the floor is under 20 MB"
+    out+=",\"R4\":{\"score\":${mb:-null},\"unit\":\"MB footprint, lower is better\",\"frontier\":20,\"first_fail\":$(json_str "$r4_fail")}"
+  fi
+fi
+printf '%s}\n' "$out"

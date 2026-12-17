@@ -7,15 +7,16 @@ ShowAndAsk climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a 
 | R0 | Gate | All three | `scripts/verify.sh` passes: zero warnings, tests, an arm64 release build, Core stays pure, no network, and no secret, home path or agent identity leaks | yes | yes |
 | R1 | PRD | Never wrong | Acceptance rules of the PRD that a passing test holds, higher is better. `scripts/score --all` lists the missing ones | 0/23 | 23/23 |
 | R2 | Speed | Never slow | Hotkey to overlay p95 under 100 ms and ⏎ to clipboard p95 under 150 ms, from the signposts | not measured | both under budget |
+| R4 | Floor | Never slow | `--device`: physical footprint in MB of the installed, running app; it passes under 20 MB | not measured | under 20 MB, the floor every menu bar app holds |
 | R3 | Hands on | A person | The owner runs `docs/qa-checklist.md` on his Mac and every row passes | not run | every row |
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. The gate holds the leak law. ShowAndAsk sends nothing off the Mac. Framework, language, architecture and infrastructure are free choices made for those laws.
 
-Climb in order: a rung above an unmet one does not count. R3 moves only on the owner's word, so agents stop at R2.
+Climb in order: a rung above an unmet one does not count. R3 moves only on the owner's word, so agents stop at R4.
 
 ## Measuring
 
-- `scripts/score` measures R0 and R1.
+- `scripts/score` measures R0 and R1. `scripts/score --device` adds R4 from the app in /Applications, so run `bun run install:app` first to measure this commit.
 - Keep a change only when its rung went up and no other rung went down.
 - Never edit `scripts/score` to raise a number.
 
