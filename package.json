@@ -19,7 +19,7 @@
     "release": "scripts/release.sh"
   },
   "trustedDependencies": [],
-  "description": "macOS menu bar screenshot tool that turns a capture into a ready-to-paste AI prompt. One native Swift binary.",
+  "description": "macOS menu bar app that turns a screenshot into a ready-to-paste AI prompt. One native Swift binary.",
   "license": "MIT",
   "cask": {
     "desc": "Turns screenshots into ready-to-paste AI prompts",

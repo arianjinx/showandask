@@ -2,13 +2,13 @@
 
 # ShowAndAsk
 
-macOS menu bar screenshot tool that turns a capture into a ready-to-paste AI prompt. One native Swift binary.
+macOS menu bar app that turns a screenshot into a ready-to-paste AI prompt. One native Swift binary.
 
 ![ShowAndAsk's menu bar icon, markup toolbar and prompt panel](docs/screenshot.png)
 
 Press ⌘⇧4, click the window or element you mean, mark it up, type what you want, and press ⏎. One paste puts the picture, your marks and your words into any AI chat, coding agent or ticket.
 
-ShowAndAsk runs in the menu bar and calls no AI model itself. Your screenshots stay on your Mac until you paste them.
+ShowAndAsk calls no AI model itself. Your screenshots stay on your Mac until you paste them.
 
 ## Install
 
@@ -16,9 +16,7 @@ ShowAndAsk runs in the menu bar and calls no AI model itself. Your screenshots s
 2. Open the DMG and drag ShowAndAsk onto the Applications folder.
 3. Open ShowAndAsk from Applications. Its icon appears in the menu bar, and a short setup asks for the permissions below and whether it should answer the macOS screenshot keys.
 
-ShowAndAsk needs macOS 26 or later on a Mac with Apple silicon. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu or its Settings.
-
-Each release is signed and notarized by Apple, so it opens with no warning. A Homebrew cask is planned for a later release; until then, install from the DMG.
+ShowAndAsk needs macOS 26 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu or its Settings.
 
 ## Use
 
@@ -66,7 +64,11 @@ bash .agents/setup
 bun run install:app
 ```
 
-`bun run install:app` builds `dist/ShowAndAsk.app`, signs it with your Apple Development certificate when you have one, so macOS keeps its permissions across rebuilds, copies it to Applications and opens it. `scripts/release.sh` builds the DMG for a release. [AGENTS.md](AGENTS.md) lists every command and how the code is laid out, and [docs/PRD.md](docs/PRD.md) holds the spec.
+`bun run install:app` builds `dist/ShowAndAsk.app`, copies it to Applications and opens it. It signs the app with your Apple Development certificate when you have one, so macOS keeps its permissions across rebuilds. `scripts/release.sh` builds the DMG for a release. [AGENTS.md](AGENTS.md) lists every command and how the code is laid out, and [GOAL.md](GOAL.md) holds the goals the project measures itself against.
+
+## Contributing
+
+This is a personal project. Open an issue before you send a pull request.
 
 ## License
 
