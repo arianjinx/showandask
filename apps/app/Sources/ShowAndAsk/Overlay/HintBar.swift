@@ -1,5 +1,6 @@
 import AppKit
 import ShowAndAskCore
+import ShowAndAskMac
 
 /// The bar near the bottom of the overlay that lists the keys of the current phase, with a one-line
 /// offer of element snapping while Accessibility is off and not yet asked for. CAP-8.
@@ -54,12 +55,13 @@ final class HintBar: NSVisualEffectView {
     return true
   }
 
-  /// "A  Also snap to buttons and panels · asks for Accessibility", quieter than the keys above it.
+  /// "A  Also snap to buttons and panels · asks for Device Control and Data Access" on macOS 27, quieter
+  /// than the keys above it.
   private static func offer() -> NSAttributedString {
     let font = NSFont.systemFont(ofSize: 11)
     let line = NSMutableAttributedString(attributedString: Keycap.attributed("A", font: font))
     line.append(NSAttributedString(
-      string: " Also snap to buttons and panels · asks for Accessibility",
+      string: " Also snap to buttons and panels · asks for \(Permission.accessibility.name)",
       attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]))
     return line
   }

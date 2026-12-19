@@ -1,16 +1,10 @@
 import ShowAndAskMac
 
 /// What each permission unlocks and what still works without it, in the words every surface shows.
+/// Its name comes from `Permission.name`, the list's name in System Settings on the running macOS.
 /// Each claim matches the code: capture is the only reader of screen pixels, the Accessibility reader
 /// only reads frames, and the gate refuses any network call.
 extension Permission {
-  var name: String {
-    switch self {
-    case .screenRecording: "Screen Recording"
-    case .accessibility: "Accessibility"
-    }
-  }
-
   var unlocks: String {
     switch self {
     case .screenRecording: "Capture any window, element or area on your screen."

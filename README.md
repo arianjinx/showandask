@@ -14,9 +14,9 @@ ShowAndAsk calls no AI model itself. Your screenshots stay on your Mac until you
 
 1. Download `ShowAndAsk-<version>.dmg` from the [latest release](https://github.com/arianjinx/showandask/releases/latest).
 2. Open the DMG and drag ShowAndAsk onto the Applications folder.
-3. Open ShowAndAsk from Applications. Its icon appears in the menu bar, and a short setup asks for the permissions below and whether it should answer the macOS screenshot keys.
+3. Open ShowAndAsk from Applications. Its icon appears in the menu bar, and a short setup asks whether it should answer the macOS screenshot keys. It asks for each permission below only when a feature first needs it.
 
-ShowAndAsk needs macOS 26 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu or its Settings.
+ShowAndAsk needs macOS 26 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to System Settings › General › Login Items & Extensions, so it starts each time you log in. Turn that off with Start at Login in its menu or its Settings.
 
 ## Use
 
@@ -30,10 +30,12 @@ Change the keys and the output in Settings, from the menu bar icon.
 
 ## Permissions
 
+Each permission is a list in System Settings › Privacy & Security. ShowAndAsk names the list the way your macOS does.
+
 | Permission | When it asks | Why |
 | --- | --- | --- |
-| Screen & System Audio Recording | During setup, or at your first capture | To capture any window, element or area on your screen. Without it, you can still mark up an image you copy. ShowAndAsk records no audio. |
-| Accessibility | During setup. It is optional. | To snap to the buttons, cards and panels inside a window. Without it, whole windows and shapes still snap. |
+| Screen & System Audio Recording | At your first capture | To capture any window, element or area on your screen. Without it, you can still mark up an image you copy. ShowAndAsk records no audio. |
+| Device Control and Data Access on macOS 27, Accessibility on macOS 26 | Only when you press A on the capture hint, once, or Allow in its Settings. It is optional. | To snap to the buttons, cards and panels inside a window. Without it, whole windows and shapes still snap. ShowAndAsk only reads where things sit on screen. It never clicks or types for you. |
 
 If you let ShowAndAsk answer ⌘⇧3, ⌘⇧4 and ⌘⇧5, it turns off those macOS screenshot shortcuts for you, the same as the boxes in System Settings › Keyboard › Keyboard Shortcuts › Screenshots. Turning off "Use macOS screenshot keys" in its Settings turns them back on.
 

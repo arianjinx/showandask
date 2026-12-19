@@ -141,7 +141,7 @@ struct OnboardingView: View {
   private var active: ShortcutSet { KeySet.active(store.settings, systemKeysOn: status.systemKeysOn) }
 
   private var readyTitle: String {
-    if relaunched { return "Screen Recording is on" }
+    if relaunched { return "\(Permission.screenRecording.name) is on" }
     return store.settings.useSystemKeys ? "Your screenshot keys now open ShowAndAsk" : "ShowAndAsk is ready"
   }
 

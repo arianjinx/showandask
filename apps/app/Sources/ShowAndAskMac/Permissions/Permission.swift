@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
+import ShowAndAskCore
 
 /// The two permissions ShowAndAsk asks for. Screen Recording is required, Accessibility optional.
 public enum Permission: String, CaseIterable, Sendable {
@@ -30,22 +31,26 @@ public enum Permission: String, CaseIterable, Sendable {
     if let url = settingsURL { NSWorkspace.shared.open(url) }
   }
 
-  /// Where each permission lives in System Settings. The one table to change when a macOS update
-  /// moves a list (27.3 may split Accessibility).
-  struct Pane: Sendable {
-    let anchor: String
-    let name: String
+  /// The name of its list in System Settings › Privacy & Security on the running macOS. `PrivacyList`
+  /// is the one table to change when a macOS update renames or moves a list (27.3 may split Accessibility).
+  public var name: String {
+    let list: PrivacyList = switch self {
+    case .screenRecording: .screenRecording
+    case .accessibility: .accessibility
+    }
+    return list.name(macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
   }
 
-  var pane: Pane {
+  /// The deep-link anchor of each list. macOS 27 kept Privacy_Accessibility for the renamed list.
+  var anchor: String {
     switch self {
-    case .screenRecording: Pane(anchor: "Privacy_ScreenCapture", name: "Screen & System Audio Recording")
-    case .accessibility: Pane(anchor: "Privacy_Accessibility", name: "Accessibility")
+    case .screenRecording: "Privacy_ScreenCapture"
+    case .accessibility: "Privacy_Accessibility"
     }
   }
 
   var settingsURL: URL? {
-    URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(pane.anchor)")
+    URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(anchor)")
   }
 
   static let accessibilityPromptOption = "AXTrustedCheckOptionPrompt"

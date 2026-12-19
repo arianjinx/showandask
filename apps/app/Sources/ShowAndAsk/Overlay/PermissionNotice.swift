@@ -43,7 +43,7 @@ final class PermissionNotice: NSView {
     let permission = Permission.screenRecording
     let icon = NSImageView(image: permission.glyph.image(32))
     icon.contentTintColor = .controlAccentColor
-    let title = NSTextField(labelWithString: "Allow Screen Recording to capture")
+    let title = NSTextField(labelWithString: "Allow \(Permission.screenRecording.name) to capture")
     title.font = .systemFont(ofSize: 15, weight: .semibold)
     let body = Self.paragraph(permission.unlocks + " " + permission.safety, color: .labelColor)
     let without = Self.paragraph(

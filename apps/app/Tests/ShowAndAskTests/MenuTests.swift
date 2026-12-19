@@ -66,7 +66,7 @@ struct Menu {
     #expect(noAccessibility.fix == nil)
     let nothing = Self.model(granted: []).status
     #expect(nothing == .missing(.screenRecording))
-    #expect(nothing.word == "Allow Screen Recording…")
+    #expect(nothing.word == "Allow Screen & System Audio Recording…")
     #expect(nothing.fix == .fix(.screenRecording))
   }
 
