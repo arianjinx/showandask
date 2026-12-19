@@ -15,7 +15,7 @@ A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready
 - Score: `scripts/score`, or `scripts/score --all` for every failing rule.
 - Test: `bun run test`. Core alone, also on Linux: `swift test --package-path apps/app --filter ShowAndAskCoreTests`.
 - Run: `bun run start`.
-- Package: `scripts/bundle.sh` builds `dist/ShowAndAsk.app`, signed with the Mac's Apple Development identity so macOS keeps its permission grants across rebuilds. `scripts/bundle.sh --install` also copies it to /Applications and opens it.
+- Package: `scripts/bundle.sh` builds `dist/ShowAndAsk.app`, signed with the Mac's Developer ID identity, the one release builds use, so macOS keeps its permission grants across rebuilds and releases. Apple Development is only the fallback: a grant given to one identity does not carry to the other. `scripts/bundle.sh --install` also copies it to /Applications and opens it.
 - Setup, safe to run twice: `bash .agents/setup`.
 
 ## Where work runs

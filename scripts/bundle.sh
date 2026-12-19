@@ -39,9 +39,13 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# A stable signing identity keeps the Screen Recording and Accessibility grants across rebuilds.
-# Ad-hoc signing changes the code identity on every build, so macOS would ask again each time.
-identity=$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development|Developer ID Application/ { print $2; exit }')
+# macOS ties each privacy grant to the signing identity that was granted. Developer ID comes first,
+# as the release builds use it: a build signed with Apple Development instead does not match a grant
+# given to a Developer ID build, so macOS ignores the switch in System Settings and asks again.
+# An ad hoc signature changes the code identity on every build.
+ids=$(security find-identity -v -p codesigning 2>/dev/null || true)
+identity=$(awk '/Developer ID Application/ { print $2; exit }' <<<"$ids")
+[ -n "$identity" ] || identity=$(awk '/Apple Development/ { print $2; exit }' <<<"$ids")
 codesign --force --options runtime --timestamp=none --sign "${identity:--}" "$app"
 codesign --verify --strict "$app"
 signature=$(codesign -dv "$app" 2>&1)
@@ -52,11 +56,11 @@ if [[ $entitlements == *get-task-allow* ]]; then
   exit 1
 fi
 signed_with="ad hoc"
-[ -n "$identity" ] && signed_with="a development identity"
+[ -z "$identity" ] || signed_with=$(awk -v id="$identity" '$2 == id { sub(/^[^"]*"/, ""); sub(/".*/, ""); print; exit }' <<<"$ids")
 if [ -z "$identity" ]; then
   printf '\n!!! WARNING: no signing identity found, so this build is signed ad hoc.\n' >&2
   printf '!!! macOS will drop the Screen Recording and Accessibility grants for it.\n' >&2
-  printf '!!! Install an Apple Development certificate in Keychain, then build again.\n\n' >&2
+  printf '!!! Install a Developer ID Application certificate in Keychain, then build again.\n\n' >&2
 fi
 echo "built $app (signed with $signed_with)"
 
