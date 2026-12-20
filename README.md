@@ -35,7 +35,7 @@ Each permission is a list in System Settings › Privacy & Security. ShowAndAsk 
 | Permission | When it asks | Why |
 | --- | --- | --- |
 | Screen & System Audio Recording | At your first capture | To capture any window, element or area on your screen. Without it, you can still mark up an image you copy. ShowAndAsk records no audio. |
-| Device Control and Data Access on macOS 27, Accessibility on macOS 26 | Only when you press A on the capture hint, once, or Allow in its Settings. It is optional. | To snap to the buttons, cards and panels inside a window. Without it, whole windows and shapes still snap. ShowAndAsk only reads where things sit on screen. It never clicks or types for you. |
+| System & App Protection Override on macOS 27.3 and later (Device Control and Data Access on 27.0 to 27.2, Accessibility on 26) | Only when you press A on the capture hint, once, or Allow in its Settings. It is optional. | To snap to the buttons, cards and panels inside a window. Without it, whole windows and shapes still snap. ShowAndAsk only reads where things sit on screen. It never clicks or types for you. |
 
 If you let ShowAndAsk answer ⌘⇧3, ⌘⇧4 and ⌘⇧5, it turns off those macOS screenshot shortcuts for you, the same as the boxes in System Settings › Keyboard › Keyboard Shortcuts › Screenshots. Turning off "Use macOS screenshot keys" in its Settings turns them back on.
 

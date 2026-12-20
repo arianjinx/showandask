@@ -38,7 +38,7 @@ public enum Permission: String, CaseIterable, Sendable {
     case .screenRecording: .screenRecording
     case .accessibility: .accessibility
     }
-    return list.name(macOSMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+    return list.name(macOS: ProcessInfo.processInfo.operatingSystemVersion)
   }
 
   /// The deep-link anchor of each list. macOS 27 kept Privacy_Accessibility for the renamed list.

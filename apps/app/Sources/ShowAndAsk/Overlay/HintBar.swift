@@ -55,8 +55,8 @@ final class HintBar: NSVisualEffectView {
     return true
   }
 
-  /// "A  Also snap to buttons and panels · asks for Device Control and Data Access" on macOS 27, quieter
-  /// than the keys above it.
+  /// "A  Also snap to buttons and panels · asks for System & App Protection Override" on macOS 27.3,
+  /// quieter than the keys above it.
   private static func offer() -> NSAttributedString {
     let font = NSFont.systemFont(ofSize: 11)
     let line = NSMutableAttributedString(attributedString: Keycap.attributed("A", font: font))
