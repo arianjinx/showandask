@@ -20,11 +20,5 @@
   },
   "trustedDependencies": [],
   "description": "macOS menu bar app that turns a screenshot into a ready-to-paste AI prompt. One native Swift binary.",
-  "license": "MIT",
-  "cask": {
-    "desc": "Turns screenshots into ready-to-paste AI prompts",
-    "zap": [
-      "~/Library/Caches/me.arianpradana.showandask"
-    ]
-  }
+  "license": "MIT"
 }
