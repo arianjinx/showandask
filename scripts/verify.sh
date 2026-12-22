@@ -107,6 +107,28 @@ if printf '%s\n' "$who" | grep -iE "$agent" >&2; then
   exit 1
 fi
 
+# Advisories: no package in a tracked lockfile has a known advisory in OSV. It runs on every call and never from a
+# cache, so a new advisory against an unchanged lockfile still fails. osv-scanner comes from .agents/setup and needs
+# api.osv.dev; without either the gate fails and says so. Accept an advisory only in an osv-scanner.toml beside its
+# lockfile, with a reason and an ignoreUntil date.
+lockfiles=()
+while IFS= read -r lockfile; do lockfiles+=(-L "$lockfile"); done < <(git ls-files -- ':(glob)**/bun.lock' ':(glob)**/package-lock.json' \
+  ':(glob)**/pnpm-lock.yaml' ':(glob)**/yarn.lock' ':(glob)**/Cargo.lock' ':(glob)**/go.mod' ':(glob)**/uv.lock' \
+  ':(glob)**/poetry.lock' ':(glob)**/Package.resolved' ':(glob)**/Gemfile.lock' ':(glob)**/pubspec.lock')
+if [ "${#lockfiles[@]}" -gt 0 ]; then
+  if ! command -v osv-scanner >/dev/null; then
+    echo "verify: install osv-scanner with .agents/setup to check the lockfiles for advisories" >&2
+    exit 1
+  fi
+  osv=0
+  osv-scanner scan source "${lockfiles[@]}" >&2 || osv=$?
+  case "$osv" in
+    0) ;;
+    1) echo "verify: a locked package has a known advisory; bump it, or accept it in osv-scanner.toml with a reason" >&2 && exit 1 ;;
+    *) echo "verify: osv-scanner exited $osv and checked nothing; it needs api.osv.dev" >&2 && exit 1 ;;
+  esac
+fi
+
 # Secrets: none in any commit or in the changes not yet committed.
 # A secret found in history stays a leak after the line is gone: rotate it,
 # then add its fingerprint to .gitleaksignore.
