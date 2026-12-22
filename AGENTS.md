@@ -1,6 +1,6 @@
 # ShowAndAsk
 
-A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt: capture with window and element snapping, annotate in place, type the ask, press ⏎, paste once. Kind: native Swift, a SwiftPM menu-bar app in `apps/app` of a Bun workspace, because it needs ScreenCaptureKit, Accessibility and an AppKit overlay above every app. Early: `LAUNCH.md` records stage 4, with no launch date and no paying user.
+A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready-to-paste AI prompt: capture with window and element snapping, annotate in place, type the ask, press ⏎, paste once. Kind: desktop app in native Swift, a SwiftPM menu-bar app in `apps/app` of a Bun workspace, because it needs ScreenCaptureKit, Accessibility and an AppKit overlay above every app. Early: `LAUNCH.md` records stage 4, with no launch date and no paying user.
 
 `docs/PRD.md` is the source of truth. Cite its requirement IDs (CAP-3, OUT-2…) in commits.
 
