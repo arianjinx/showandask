@@ -20,6 +20,8 @@ A macOS menu bar app that takes over ⌘⇧4 and turns a screenshot into a ready
 
 ## Where work runs
 
+Run `scripts/where` first and say which machine this is. Load the `arianjinx-mode` skill when this session has it.
+
 - An orb or Linux changes and tests Core only, with `VERIFY_SKIP_APP=1`, and says which macOS checks remain.
 - The Mac runs the full gate, `scripts/score` and `scripts/bundle.sh`. Overlay feel, permissions and paste results go in `docs/qa-checklist.md` for a person.
 
