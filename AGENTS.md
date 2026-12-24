@@ -27,7 +27,7 @@ Run `scripts/where` first and say which machine this is. Load the `arianjinx-mod
 
 ## Landing
 
-A push lands straight on `main`: `git pull --rebase && scripts/verify.sh && git push`. `.githooks/pre-push` runs the gate on the pushed commit, and `.githooks/commit-msg` refuses an agent in a commit. A push deploys nothing.
+A push lands straight on `main`: `git pull --rebase && git push`. `.githooks/pre-push` runs the gate on the pushed commit, and `.githooks/commit-msg` refuses an agent in a commit. A push deploys nothing.
 
 ## Deploys
 
