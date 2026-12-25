@@ -107,12 +107,20 @@ if printf '%s\n' "$who" | grep -iE "$agent" >&2; then
   exit 1
 fi
 
-# Advisories: no package in a tracked lockfile has a known advisory in OSV. It runs on every call and never from a
-# cache, so a new advisory against an unchanged lockfile still fails. osv-scanner comes from .agents/setup and needs
-# api.osv.dev; without either the gate fails and says so. Accept an advisory only in an osv-scanner.toml beside its
-# lockfile, with a reason and an ignoreUntil date.
+# Advisories: no lockfile this push changes locks a package with a known advisory in OSV. It scans each tracked lockfile
+# that differs, itself or through the osv-scanner.toml beside it, from where this branch left origin/main, committed or
+# not. A warning published later against an unchanged lockfile waits for the daily run of the repo guide's
+# scripts/advisories.py. ADVISORIES=all, or no origin/main to compare with, scans every lockfile. osv-scanner comes from
+# .agents/setup and needs api.osv.dev; without either a scan fails and says so. Accept an advisory only in an
+# osv-scanner.toml beside its lockfile, with a reason and an ignoreUntil date.
+landed=
+[ "${ADVISORIES:-}" = all ] || landed=$(git merge-base HEAD refs/remotes/origin/main 2>/dev/null) || landed=
 lockfiles=()
-while IFS= read -r lockfile; do lockfiles+=(-L "$lockfile"); done < <(git ls-files -- ':(glob)**/bun.lock' ':(glob)**/package-lock.json' \
+while IFS= read -r -d '' lockfile; do
+  if [ -z "$landed" ] || ! git --literal-pathspecs diff --quiet "$landed" -- "$lockfile" "$(dirname "$lockfile")/osv-scanner.toml"; then
+    lockfiles+=(-L "$lockfile")
+  fi
+done < <(git ls-files -z -- ':(glob)**/bun.lock' ':(glob)**/package-lock.json' \
   ':(glob)**/pnpm-lock.yaml' ':(glob)**/yarn.lock' ':(glob)**/Cargo.lock' ':(glob)**/go.mod' ':(glob)**/uv.lock' \
   ':(glob)**/poetry.lock' ':(glob)**/Package.resolved' ':(glob)**/Gemfile.lock' ':(glob)**/pubspec.lock')
 if [ "${#lockfiles[@]}" -gt 0 ]; then
@@ -121,7 +129,8 @@ if [ "${#lockfiles[@]}" -gt 0 ]; then
     exit 1
   fi
   osv=0
-  osv-scanner scan source "${lockfiles[@]}" >&2 || osv=$?
+  # The flag passes a lockfile with 0 packages. A file it cannot read or a dead network still exits 127.
+  osv-scanner scan source --allow-no-lockfiles "${lockfiles[@]}" >&2 || osv=$?
   case "$osv" in
     0) ;;
     1) echo "verify: a locked package has a known advisory; bump it, or accept it in osv-scanner.toml with a reason" >&2 && exit 1 ;;
