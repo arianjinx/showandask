@@ -66,7 +66,7 @@ bash .agents/setup
 bun run install:app
 ```
 
-`bun run install:app` builds `dist/ShowAndAsk.app`, copies it to Applications and opens it. It signs the app with your Developer ID certificate, the one releases use, so macOS keeps its permissions across rebuilds and releases. Without one it falls back to your Apple Development certificate, and then macOS asks again for any permission you gave a release. `scripts/release.sh` builds the DMG for a release. [AGENTS.md](AGENTS.md) lists every command and how the code is laid out, and [GOAL.md](GOAL.md) holds the goals the project measures itself against.
+`bun run install:app` builds `dist/ShowAndAsk.app`, copies it to Applications and opens it. It signs the app with your Developer ID certificate, the one releases use, so macOS keeps its permissions across rebuilds and releases. Without one it falls back to your Apple Development certificate, and then macOS asks again for any permission you gave a release. Without either, run `scripts/bundle.sh` and open the app in `dist/`. `scripts/release.sh` builds the DMG for a release. [AGENTS.md](AGENTS.md) lists every command and how the code is laid out, and [GOAL.md](GOAL.md) holds the goals the project measures itself against.
 
 ## Contributing
 
