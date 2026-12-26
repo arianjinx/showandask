@@ -28,7 +28,6 @@ Climb in order: a rung above an unmet one does not count. R3 moves only on the o
 
 ## Out of scope
 
-- Notarization, Sparkle and a DMG (M7) until the owner has a Developer ID.
 - The tray, recent shots and other P1 rows of the PRD, until every P0 rung is at its frontier.
 - `Signature.swift`, unless the owner changes the standard it holds.
 
