@@ -281,7 +281,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
 
   override func mouseDragged(with event: NSEvent) {
     let point = location(of: event)
-    let inside = AnnotationGeometry.clamp(point, to: shot.selection)
+    let inside = OverlayScene.clamp(point, to: shot.selection)
     switch gesture {
     case .idle:
       return
@@ -313,7 +313,7 @@ final class AnnotateView: NSView, NSTextFieldDelegate {
     case .idle:
       break
     case .drawing(_, let start, let before):
-      let end = AnnotationGeometry.clamp(location(of: event), to: before.selection)
+      let end = OverlayScene.clamp(location(of: event), to: before.selection)
       if AnnotationGeometry.distance(from: start, to: end) < Self.minimumDrag { apply(before) } else { commit(shot) }
     case .moving(_, _, let before), .reshaping(_, _, let before), .resizingSelection(_, let before),
       .movingSelection(_, let before, _):

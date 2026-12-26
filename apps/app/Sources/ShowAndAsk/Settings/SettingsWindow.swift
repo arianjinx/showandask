@@ -41,11 +41,6 @@ final class SettingsWindow: NSObject, NSToolbarDelegate, NSWindowDelegate {
     window.makeKeyAndOrderFront(nil)
   }
 
-  func show(_ pane: SettingsPane) {
-    select(pane)
-    show()
-  }
-
   private func select(_ pane: SettingsPane) {
     guard let page = pages[pane] else { return }
     UserDefaults.standard.set(pane.rawValue, forKey: Self.paneKey)

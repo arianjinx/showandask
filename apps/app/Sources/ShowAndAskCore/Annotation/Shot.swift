@@ -42,70 +42,9 @@ public enum AnnotationShape: Hashable, Sendable, Codable {
   case redact(Rect)
 }
 
-/// Sizes the canvas draws marks at, shared by hit-testing and bounds.
+/// Sizes the canvas and the renderer draw marks at.
 public enum MarkMetrics {
-  public static let markerRadius = 12.0
   public static let textFontSize = 16.0
-  public static let textLineHeight = 20.0
-  public static let textAdvance = 0.6
-}
-
-extension AnnotationShape {
-  /// The smallest rectangle that covers the drawn mark.
-  public var bounds: Rect {
-    switch self {
-    case .arrow(let from, let to): Rect(corner: from, corner: to)
-    case .box(let rect), .highlight(let rect), .redact(let rect): rect
-    case .marker(let center, _):
-      Rect(
-        x: center.x - MarkMetrics.markerRadius, y: center.y - MarkMetrics.markerRadius,
-        width: 2 * MarkMetrics.markerRadius, height: 2 * MarkMetrics.markerRadius)
-    case .text(let origin, let string):
-      Rect(origin: origin, size: Self.textSize(string))
-    }
-  }
-
-  public func moved(dx: Double, dy: Double) -> AnnotationShape {
-    let shift = { (p: Point) in Point(x: p.x + dx, y: p.y + dy) }
-    return switch self {
-    case .arrow(let from, let to): .arrow(from: shift(from), to: shift(to))
-    case .box(let rect): .box(rect.offset(dx: dx, dy: dy))
-    case .highlight(let rect): .highlight(rect.offset(dx: dx, dy: dy))
-    case .redact(let rect): .redact(rect.offset(dx: dx, dy: dy))
-    case .marker(let center, let number): .marker(center: shift(center), number: number)
-    case .text(let origin, let string): .text(origin: shift(origin), string: string)
-    }
-  }
-
-  /// The same mark fitted to `rect`. Box-like marks take the rectangle; an arrow maps its ends from
-  /// the old bounds to the new; a marker or text keeps its size and moves to the new position.
-  public func resized(to rect: Rect) -> AnnotationShape {
-    switch self {
-    case .box: .box(rect)
-    case .highlight: .highlight(rect)
-    case .redact: .redact(rect)
-    case .arrow(let from, let to):
-      .arrow(from: bounds.map(from, into: rect), to: bounds.map(to, into: rect))
-    case .marker(_, let number): .marker(center: rect.center, number: number)
-    case .text(_, let string): .text(origin: rect.origin, string: string)
-    }
-  }
-
-  static func textSize(_ string: String) -> Size {
-    let lines = string.split(separator: "\n", omittingEmptySubsequences: false)
-    let longest = lines.map(\.count).max() ?? 0
-    return Size(
-      width: Double(max(longest, 1)) * MarkMetrics.textFontSize * MarkMetrics.textAdvance,
-      height: Double(lines.count) * MarkMetrics.textLineHeight)
-  }
-}
-
-extension Rect {
-  func map(_ point: Point, into target: Rect) -> Point {
-    let u = width > 0 ? (point.x - minX) / width : 0
-    let v = height > 0 ? (point.y - minY) / height : 0
-    return Point(x: target.minX + u * target.width, y: target.minY + v * target.height)
-  }
 }
 
 /// One mark on a shot.
@@ -119,8 +58,6 @@ public struct Annotation: Hashable, Sendable, Codable, Identifiable {
     self.shape = shape
     self.color = color
   }
-
-  public var bounds: Rect { shape.bounds }
 
   public var markerNumber: Int? {
     if case .marker(_, let number) = shape { number } else { nil }

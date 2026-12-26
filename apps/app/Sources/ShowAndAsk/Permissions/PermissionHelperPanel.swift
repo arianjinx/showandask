@@ -38,7 +38,7 @@ final class PermissionHelperPanel: NSPanel {
     hasShadow = true
     isReleasedWhenClosed = false
     isMovableByWindowBackground = false
-    contentView = buildContent(offersRelaunchLink: offersRelaunchLink)
+    contentView = buildContent()
     set(.turnOn)
   }
 
@@ -58,7 +58,7 @@ final class PermissionHelperPanel: NSPanel {
     alreadyOn.isHidden = !(offersRelaunchLink && mode == .turnOn)
   }
 
-  private func buildContent(offersRelaunchLink: Bool) -> NSView {
+  private func buildContent() -> NSView {
     let card = NSVisualEffectView()
     card.material = .popover
     card.state = .active

@@ -86,10 +86,6 @@ enum AnnotationGeometry {
     }
   }
 
-  static func clamp(_ point: Point, to rect: Rect) -> Point {
-    Point(x: min(max(point.x, rect.minX), rect.maxX), y: min(max(point.y, rect.minY), rect.maxY))
-  }
-
   static func distance(from a: Point, to b: Point) -> Double {
     hypot(a.x - b.x, a.y - b.y)
   }
@@ -123,7 +119,7 @@ enum SizeLabel {
   static let inset = 12.0
 
   static func text(for selection: Rect, scale: Double) -> String {
-    "\(points(selection.width)) × \(points(selection.height)) · @\(points(scale))x"
+    "\(OverlayScene.size(selection)) · @\(OverlayScene.points(scale))x"
   }
 
   /// The first spot clear of the toolbar and the panel: inside the selection's bottom-right corner, then its
@@ -147,10 +143,6 @@ enum SizeLabel {
     let x = min(max(display.minX, right), display.maxX - size.width)
     let y = min(max(display.minY, blocking - size.height - Docking.gap / 2), display.maxY - size.height)
     return Point(x: x, y: y)
-  }
-
-  private static func points(_ value: Double) -> String {
-    value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
   }
 }
 

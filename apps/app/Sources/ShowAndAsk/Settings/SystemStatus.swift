@@ -18,8 +18,6 @@ final class SystemStatus {
   @ObservationIgnored private var timer: Timer?
   @ObservationIgnored private var watchers = 0
 
-  func missing(_ permission: Permission) -> Bool { !granted.contains(permission) }
-
   func refresh() {
     let keys = SystemScreenshotKeys.anyEnabled()
     if keys != systemKeysOn { systemKeysOn = keys }

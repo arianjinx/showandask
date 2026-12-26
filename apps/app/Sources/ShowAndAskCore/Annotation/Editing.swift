@@ -38,8 +38,8 @@ public struct UndoStack<State: Sendable>: Sendable {
   }
 }
 
-/// Edits on a shot, each returning a new shot. Annotations stay in display-local points, so
-/// re-cropping the selection leaves them at their screen positions. ANN-3, ANN-6.
+/// Adding a mark returns a new shot. Annotations stay in display-local points, so re-cropping
+/// the selection leaves them at their screen positions. ANN-3, ANN-6.
 extension Shot {
   public func adding(_ shape: AnnotationShape, color: MarkColor) -> (shot: Shot, id: Int) {
     var shot = self
@@ -47,37 +47,6 @@ extension Shot {
     shot.annotations.append(Annotation(id: id, shape: shape, color: color))
     shot.nextAnnotationID += 1
     return (shot, id)
-  }
-
-  public func moving(_ id: Int, dx: Double, dy: Double) -> Shot {
-    updating(id) { $0.shape = $0.shape.moved(dx: dx, dy: dy) }
-  }
-
-  public func resizing(_ id: Int, to rect: Rect) -> Shot {
-    updating(id) { $0.shape = $0.shape.resized(to: rect) }
-  }
-
-  public func recoloring(_ id: Int, to color: MarkColor) -> Shot {
-    updating(id) { $0.color = color }
-  }
-
-  /// Removes a mark. Removing a marker renumbers the later markers and their prompt lines. ANN-5.
-  public func removing(_ id: Int) -> Shot {
-    MarkerNumbering.remove(id, from: self)
-  }
-
-  /// Sets a new selection. Annotations keep their display-local positions. ANN-6.
-  public func recropped(to selection: Rect) -> Shot {
-    var shot = self
-    shot.selection = selection
-    return shot
-  }
-
-  private func updating(_ id: Int, _ change: (inout Annotation) -> Void) -> Shot {
-    var shot = self
-    guard let index = shot.annotations.firstIndex(where: { $0.id == id }) else { return self }
-    change(&shot.annotations[index])
-    return shot
   }
 }
 

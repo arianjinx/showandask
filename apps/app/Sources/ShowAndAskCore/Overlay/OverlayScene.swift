@@ -130,11 +130,11 @@ public struct OverlayScene: Hashable, Sendable {
     "\(points(rect.width)) × \(points(rect.height))"
   }
 
-  static func clamp(_ point: Point, to bounds: Rect) -> Point {
+  public static func clamp(_ point: Point, to bounds: Rect) -> Point {
     Point(x: min(max(point.x, bounds.minX), bounds.maxX), y: min(max(point.y, bounds.minY), bounds.maxY))
   }
 
-  static func points(_ value: Double) -> String {
+  public static func points(_ value: Double) -> String {
     value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
   }
 }

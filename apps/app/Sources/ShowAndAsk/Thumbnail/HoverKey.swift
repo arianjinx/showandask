@@ -17,8 +17,6 @@ final class HoverKey {
     self.onPress = onPress
   }
 
-  var isActive: Bool { hotKey != nil }
-
   func activate() {
     guard hotKey == nil else { return }
     var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))

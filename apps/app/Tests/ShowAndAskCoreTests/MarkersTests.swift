@@ -33,11 +33,11 @@ struct Markers {
     let shot = shot(withMarkers: 3)
     #expect(shot.prompt == "1. note 1\n2. note 2\n3. note 3")
     let markerTwo = try #require(shot.annotations.first(where: { $0.markerNumber == 2 }))
-    let after = shot.removing(markerTwo.id)
+    let after = MarkerNumbering.remove(markerTwo.id, from: shot)
     #expect(after.markerNumbers == [1, 2])
     #expect(after.prompt == "1. note 1\n2. note 3")
     let movedMarker = try #require(after.annotations.first(where: { $0.markerNumber == 2 }))
-    #expect(movedMarker.bounds.center == Point(x: 40, y: 10))
+    #expect(movedMarker.shape == .marker(center: Point(x: 40, y: 10), number: 2))
   }
 
   @Test func numbersKeepCountingPastNine() throws {
@@ -57,6 +57,6 @@ struct Markers {
     var shot = shot(withMarkers: 2)
     shot.prompt = "intro\n2. note 2"
     let markerOne = try #require(shot.annotations.first(where: { $0.markerNumber == 1 }))
-    #expect(shot.removing(markerOne.id).prompt == "intro\n1. note 2")
+    #expect(MarkerNumbering.remove(markerOne.id, from: shot).prompt == "intro\n1. note 2")
   }
 }
